@@ -126,6 +126,7 @@ final class HomepageCategoryListingCards
 
         $priority = [];
         $fill = [];
+        $categoryCardByImage = [];
 
         foreach ($contexts as $context) {
             $counts = $countsByContext[$context];
@@ -148,10 +149,26 @@ final class HomepageCategoryListingCards
                 }
 
                 $fill[] = $card;
+                $categoryCardByImage[$card['image']] ??= $card;
                 if ($counts === null || ($counts[$row->category_id] ?? 0) === 0) {
                     $priority[] = $card;
                 }
             }
+        }
+
+        if ($shape === 'entity') {
+            // A listing's card shows its category's picture (and only the picture, on the
+            // homepage), so it opens that category's listings, as the picture's own card does,
+            // rather than the one business it was picked for
+            $entityCards = array_map(function (array $card) use ($categoryCardByImage): array {
+                $categoryCard = $categoryCardByImage[(string) ($card['image'] ?? '')] ?? null;
+                if ($categoryCard !== null) {
+                    $card['url'] = $categoryCard['url'];
+                    $card['link_label'] = $categoryCard['link_label'];
+                }
+
+                return $card;
+            }, $entityCards);
         }
 
         // Empty categories first, then live listings, then the other category images. One card
@@ -321,6 +338,7 @@ final class HomepageCategoryListingCards
 
         return [
             'url' => $url,
+            'link_label' => $displayName,
             'image' => $image,
             'title' => $displayName,
             'description' => 'Browse '.$displayName.' listings',

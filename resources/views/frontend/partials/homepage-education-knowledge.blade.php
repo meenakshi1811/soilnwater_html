@@ -30,7 +30,8 @@
 
             <div class="homepage-education-knowledge__grid">
                 @foreach($cards as $card)
-                    <a href="{{ $card['url'] }}" class="homepage-education-knowledge-card">
+                    {{-- The picture only: no name or tags under it (those stay on the Offers, Ads and Community cards) --}}
+                    <a href="{{ $card['url'] }}" class="homepage-education-knowledge-card homepage-education-knowledge-card--image-only" aria-label="{{ $card['link_label'] ?? $card['category_label'] }}">
                         <div class="homepage-education-knowledge-card__media">
                             <img
                                 src="{{ $card['image'] }}"
@@ -40,41 +41,6 @@
                                 width="640"
                                 height="360"
                             >
-                            <span class="homepage-education-knowledge-card__category homepage-education-knowledge-card__category--{{ $card['category_tone'] }}">
-                                <i class="fa-solid {{ $card['category_icon'] }}" aria-hidden="true"></i>
-                                {{ $card['category_label'] }}
-                            </span>
-                        </div>
-                        <div class="homepage-education-knowledge-card__body">
-                            <div class="homepage-education-knowledge-card__title-row">
-                                {{-- An image card has no title; the blank line keeps the cards aligned --}}
-                                <h3 class="homepage-education-knowledge-card__title">@if(filled($card['title'])){{ $card['title'] }}@else&nbsp;@endif</h3>
-                                @if($card['rating_count'] > 0)
-                                    <p class="homepage-education-knowledge-card__rating">
-                                        <i class="fa-solid fa-star" aria-hidden="true"></i>
-                                        {{ number_format($card['rating_score'], 1) }}
-                                    </p>
-                                @endif
-                            </div>
-                            <span class="homepage-card-pill homepage-card-pill--tag">{{ $card['category_label'] }}</span>
-                            <div class="homepage-education-knowledge-card__desc-row">
-                                <p class="homepage-education-knowledge-card__desc">{{ $card['description'] }}</p>
-                                @if($card['rating_count'] > 0)
-                                    <span class="homepage-education-knowledge-card__reviews">({{ number_format($card['rating_count']) }})</span>
-                                @endif
-                            </div>
-                            @if(filled($card['experience'] ?? null))
-                                <p class="homepage-education-knowledge-card__experience">
-                                    <i class="fa-solid fa-briefcase" aria-hidden="true"></i>
-                                    {{ $card['experience'] }}
-                                </p>
-                            @endif
-                            @if(filled($card['location']))
-                                <p class="homepage-education-knowledge-card__location">
-                                    <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
-                                    {{ $card['location'] }}
-                                </p>
-                            @endif
                         </div>
                     </a>
                 @endforeach

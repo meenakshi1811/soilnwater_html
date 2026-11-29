@@ -125,15 +125,20 @@ final class HomepageEducationKnowledgeCards
 
     /**
      * An Education image nothing else shows, on its own: no listing to name, so no title (as
-     * for the vendor category cards); it opens the section's "See all" page.
+     * for the vendor category cards); it opens the listing page of its category's kind
+     * (teachers & tutors, institutes or schools).
      *
-     * @param  array{image: string, name: string}  $row
+     * @param  array{image: string, name: string, modules: list<string>}  $row
      * @return array<string, mixed>
      */
     private static function imageCard(array $row): array
     {
+        $module = collect(['educators', 'institutes', 'schools'])
+            ->first(fn (string $module): bool => in_array($module, $row['modules'], true));
+
         return [
-            'url' => route('schools.index'),
+            'url' => $module !== null ? self::moduleUrl($module) : route('education.hub'),
+            'link_label' => $row['name'],
             'image' => $row['image'],
             'title' => '',
             'description' => 'Teachers, institutes and schools',
@@ -217,17 +222,46 @@ final class HomepageEducationKnowledgeCards
      * module's categories (shuffled, so cards of a kind get different ones; the card is then
      * labelled with that category), the listing's own photo, then a stock picture.
      *
-     * @return list<array{image: string, label: ?string}>
+     * The card shows only the picture on the homepage, so it opens what the picture shows: a
+     * category picture or a stock one opens the listing page of the module (teachers & tutors,
+     * institutes, schools), the listing's own photo opens the listing (url null: as it is).
+     *
+     * @return list<array{image: string, label: ?string, url: ?string, link_label?: string}>
      */
     private static function imageOptions(string $module, ?string $ownImage, string $stockImage): array
     {
         $categoryImages = HomepageCategoryCardImage::educationImagesForModule($module);
         shuffle($categoryImages);
+        $moduleUrl = self::moduleUrl($module);
 
         return array_merge(
-            array_map(fn (array $row): array => ['image' => $row['image'], 'label' => $row['name']], $categoryImages),
-            [['image' => (string) $ownImage, 'label' => null], ['image' => $stockImage, 'label' => null]]
+            array_map(fn (array $row): array => ['image' => $row['image'], 'label' => $row['name'], 'url' => $moduleUrl], $categoryImages),
+            [
+                ['image' => (string) $ownImage, 'label' => null, 'url' => null],
+                ['image' => $stockImage, 'label' => null, 'url' => $moduleUrl, 'link_label' => self::moduleName($module)],
+            ]
         );
+    }
+
+    private static function moduleName(string $module): string
+    {
+        return match ($module) {
+            'educators' => 'Teachers & Tutors',
+            'institutes' => 'Institutes',
+            default => 'Schools',
+        };
+    }
+
+    /**
+     * @param  'educators'|'institutes'|'schools'  $module
+     */
+    private static function moduleUrl(string $module): string
+    {
+        return match ($module) {
+            'educators' => route('educator.index'),
+            'institutes' => route('institutes.index'),
+            default => route('schools.index'),
+        };
     }
 
     /**
@@ -249,9 +283,14 @@ final class HomepageEducationKnowledgeCards
 
             $images->claim($option['image']);
             $card['image'] = $option['image'];
+            $card['link_label'] = $option['link_label'] ?? $card['title'];
             if ($option['label'] !== null) {
                 // Full name: the card's tag shortens long ones with "…" itself
                 $card['category_label'] = $option['label'];
+                $card['link_label'] = $option['label'];
+            }
+            if ($option['url'] !== null) {
+                $card['url'] = $option['url'];
             }
 
             return $card;

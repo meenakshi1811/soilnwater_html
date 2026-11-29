@@ -37,7 +37,8 @@
 
             <div class="homepage-study-library__grid">
                 @foreach($cards as $card)
-                    <a href="{{ $card['url'] }}" class="homepage-study-library-card">
+                    {{-- The picture only: no name or tags under it (those stay on the Offers, Ads and Community cards) --}}
+                    <a href="{{ $card['url'] }}" class="homepage-study-library-card homepage-study-library-card--image-only" aria-label="{{ $card['title'] }}">
                         <div class="homepage-study-library-card__media">
                             <img
                                 src="{{ $card['image'] }}"
@@ -47,14 +48,6 @@
                                 width="640"
                                 height="360"
                             >
-                            <span class="homepage-study-library-card__badge homepage-study-library-card__badge--{{ $card['badge_tone'] }}">
-                                <i class="fa-solid {{ $card['badge_icon'] }}" aria-hidden="true"></i>
-                                <span>{{ $card['badge_label'] }}</span>
-                            </span>
-                        </div>
-                        <div class="homepage-study-library-card__body">
-                            <h3 class="homepage-study-library-card__title">{{ $card['title'] }}</h3>
-                            <p class="homepage-study-library-card__subtitle">{{ $card['subtitle'] }}</p>
                         </div>
                     </a>
                 @endforeach

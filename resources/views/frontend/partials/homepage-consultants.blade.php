@@ -26,7 +26,8 @@
 
             <div class="homepage-consultants__grid">
                 @foreach($cards as $card)
-                    <a href="{{ $card['url'] }}" class="homepage-consultants-card">
+                    {{-- The picture only: no name or tags under it (those stay on the Offers, Ads and Community cards) --}}
+                    <a href="{{ $card['url'] }}" class="homepage-consultants-card homepage-consultants-card--image-only" aria-label="{{ $card['link_label'] ?? $card['category_label'] }}">
                         <div class="homepage-consultants-card__media">
                             <img
                                 src="{{ $card['image'] }}"
@@ -36,36 +37,6 @@
                                 width="640"
                                 height="360"
                             >
-                            @if(filled($card['category_label']))
-                                <span class="homepage-consultants-card__category homepage-consultants-card__category--{{ $card['category_tone'] }}">
-                                    <i class="fa-solid {{ $card['category_icon'] }}" aria-hidden="true"></i>
-                                    {{ $card['category_label'] }}
-                                </span>
-                            @endif
-                        </div>
-                        <div class="homepage-consultants-card__body">
-                            <div class="homepage-consultants-card__title-row">
-                                <h3 class="homepage-consultants-card__title">{{ $card['title'] }}</h3>
-                                @if(($card['rating_count'] ?? 0) > 0)
-                                    <p class="homepage-consultants-card__rating">
-                                        <i class="fa-solid fa-star" aria-hidden="true"></i>
-                                        {{ number_format($card['rating_score'], 1) }}
-                                    </p>
-                                @endif
-                            </div>
-                            @if(filled($card['category_label']))
-                                <span class="homepage-card-pill homepage-card-pill--tag">{{ $card['category_label'] }}</span>
-                            @endif
-                            <div class="homepage-consultants-card__desc-row">
-                                <p class="homepage-consultants-card__desc">{{ $card['description'] }}</p>
-                                @if(($card['rating_count'] ?? 0) > 0)
-                                    <span class="homepage-consultants-card__reviews">({{ number_format($card['rating_count']) }})</span>
-                                @endif
-                            </div>
-                            <p class="homepage-consultants-card__location">
-                                <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
-                                {{ $card['location'] }}
-                            </p>
                         </div>
                     </a>
                 @endforeach

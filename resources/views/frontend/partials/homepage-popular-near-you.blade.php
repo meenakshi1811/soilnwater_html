@@ -27,7 +27,8 @@
 
             <div class="homepage-popular-near__grid">
                 @foreach($cards as $card)
-                    <a href="{{ $card['url'] }}" class="homepage-popular-near-card">
+                    {{-- The picture only: no name or tags under it (those stay on the Offers, Ads and Community cards) --}}
+                    <a href="{{ $card['url'] }}" class="homepage-popular-near-card homepage-popular-near-card--image-only" aria-label="{{ $card['link_label'] ?? $card['category_label'] }}">
                         <div class="homepage-popular-near-card__media">
                             <img
                                 src="{{ $card['image'] }}"
@@ -37,42 +38,6 @@
                                 width="640"
                                 height="360"
                             >
-                            @if(filled($card['category_label']))
-                                <span class="homepage-popular-near-card__category homepage-popular-near-card__category--{{ $card['category_tone'] }}">
-                                    <i class="fa-solid {{ $card['category_icon'] }}" aria-hidden="true"></i>
-                                    <span class="homepage-popular-near-card__category-divider" aria-hidden="true"></span>
-                                    {{ $card['category_label'] }}
-                                </span>
-                            @endif
-                            @if(filled($card['offer_badge']))
-                                <span class="homepage-popular-near-card__offer">
-                                    {{ $card['offer_badge'] }}
-                                    @if(filled($card['offer_badge_highlight']))
-                                        <span class="homepage-popular-near-card__offer-accent">{{ $card['offer_badge_highlight'] }}</span>
-                                    @endif
-                                </span>
-                            @endif
-                        </div>
-                        <div class="homepage-popular-near-card__body">
-                            <div class="homepage-popular-near-card__title-row">
-                                {{-- A category card with no vendor has an empty title; the blank line keeps the cards aligned --}}
-                                <h3 class="homepage-popular-near-card__title">@if(filled($card['title'])){{ $card['title'] }}@else&nbsp;@endif</h3>
-                                <p class="homepage-popular-near-card__rating">
-                                    <i class="fa-solid fa-star" aria-hidden="true"></i>
-                                    <span>{{ number_format($card['rating_score'], 1) }}</span>
-                                    <small>({{ number_format($card['rating_count']) }})</small>
-                                </p>
-                            </div>
-                            @if(filled($card['offer_badge']))
-                                <span class="homepage-card-pill homepage-card-pill--deal">{{ $card['offer_badge'] }}@if(filled($card['offer_badge_highlight'])) {{ $card['offer_badge_highlight'] }}@endif</span>
-                            @elseif(filled($card['category_label']))
-                                <span class="homepage-card-pill homepage-card-pill--tag">{{ $card['category_label'] }}</span>
-                            @endif
-                            <p class="homepage-popular-near-card__desc">{{ $card['description'] }}</p>
-                            <p class="homepage-popular-near-card__location">
-                                <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
-                                {{ $card['location'] }}
-                            </p>
                         </div>
                     </a>
                 @endforeach
