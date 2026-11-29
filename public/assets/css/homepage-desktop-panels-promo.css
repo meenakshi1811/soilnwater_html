@@ -352,8 +352,8 @@
 }
 
 /* Picture-only cards (businesses, services, education, study material, consultants): the same size
-   as when they had a name under them, the picture filling the whole card. It is anchored top-left,
-   where the label printed on the picture is. */
+   as when they had a name under them. The whole picture shows, so the label printed on it is never
+   cut; the space above and below it is filled with the same picture, blurred. */
 .homepage-root .homepage-popular-near-card--image-only,
 .homepage-root .homepage-popular-services-card--image-only,
 .homepage-root .homepage-education-knowledge-card--image-only,
@@ -375,6 +375,7 @@
   min-height: 0;
   max-height: none;
   margin-bottom: 8px;
+  overflow: hidden;
 }
 
 .homepage-root .homepage-popular-near-card--image-only > .homepage-popular-near-card__media img,
@@ -386,6 +387,16 @@
   inset: 0;
   width: 100%;
   height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
+
+.homepage-root .homepage-popular-near-card--image-only > .homepage-popular-near-card__media .homepage-popular-near-card__backdrop,
+.homepage-root .homepage-popular-services-card--image-only > .homepage-popular-services-card__media .homepage-popular-services-card__backdrop,
+.homepage-root .homepage-education-knowledge-card--image-only > .homepage-education-knowledge-card__media .homepage-education-knowledge-card__backdrop,
+.homepage-root .homepage-study-library-card--image-only > .homepage-study-library-card__media .homepage-study-library-card__backdrop,
+.homepage-root .homepage-consultants-card--image-only > .homepage-consultants-card__media .homepage-consultants-card__backdrop {
   object-fit: cover;
-  object-position: left top;
+  filter: blur(14px) saturate(1.1);
+  transform: scale(1.2);
 }

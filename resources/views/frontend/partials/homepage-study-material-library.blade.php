@@ -40,6 +40,8 @@
                     {{-- The picture only: no name or tags under it (those stay on the Offers, Ads and Community cards) --}}
                     <a href="{{ $card['url'] }}" class="homepage-study-library-card homepage-study-library-card--image-only" aria-label="{{ $card['title'] }}">
                         <div class="homepage-study-library-card__media">
+                            {{-- The same picture, blurred, fills the card around the whole picture (same file: no extra download) --}}
+                            <img class="homepage-study-library-card__backdrop" src="{{ $card['image'] }}" alt="" aria-hidden="true" loading="lazy" decoding="async">
                             <img
                                 src="{{ $card['image'] }}"
                                 alt=""
