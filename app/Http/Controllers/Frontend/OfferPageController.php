@@ -146,12 +146,33 @@ class OfferPageController extends Controller
         if (in_array('study_material', $visibleSections, true)) {
             $images->claimCards($homepageStudyMaterialLibraryCards);
         }
-        if ($offerShowcaseCards !== null && in_array('offers', $visibleSections, true)) {
-            $images->claimCards($offerShowcaseCards);
+        // Offers & Discounts: real offers with their own banner, each opening its offer; the admin's
+        // offer showcase cards only fill the row when there are not enough of them
+        $homepageOfferCards = [];
+        if (in_array('offers', $visibleSections, true)) {
+            $homepageOfferCards = $this->randomPool(
+                $this->baseOfferQuery(null, $lat, $lng)
+                    ->whereNotNull('banner_image')
+                    ->where('banner_image', '!=', '')
+                    ->with(['category:id,name', 'subcategory:id,name']),
+                $hasLocation,
+                8
+            )
+                ->map(fn (Offer $offer): array => HomepageMarketplacePromoCards::offerCard($offer))
+                ->unique('image')
+                ->take(8)
+                ->values()
+                ->all();
+
+            if (count($homepageOfferCards) < 8 && $offerShowcaseCards !== null) {
+                $homepageOfferCards = array_merge($homepageOfferCards, array_slice($offerShowcaseCards, 0, 8 - count($homepageOfferCards)));
+            }
+
+            $images->claimCards($homepageOfferCards);
         }
 
         $sectionBuilders = [
-            'offers' => fn (): array => $offerShowcaseCards ?? HomepageMarketplacePromoCards::fromOffers(
+            'offers' => fn (): array => $homepageOfferCards !== [] ? $homepageOfferCards : HomepageMarketplacePromoCards::fromOffers(
                 $this->randomPool($this->baseOfferQuery(null, $lat, $lng)->with(['category:id,name', 'subcategory:id,name']), $hasLocation, 8),
                 8,
                 $images
