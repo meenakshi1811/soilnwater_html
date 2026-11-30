@@ -10,7 +10,7 @@
 @php
     // Static content for now (no database yet)
     $listingTypes = [
-        ['value' => 'sale', 'title' => 'For Sale', 'text' => 'Sell new or used items', 'icon' => 'fa-tag', 'tone' => 'green'],
+        ['value' => 'sale', 'title' => 'For Sale', 'text' => 'Sell new or used items', 'icon' => 'fa-cart-shopping', 'tone' => 'green'],
         ['value' => 'donate', 'title' => 'Donate', 'text' => 'Give for free to those in need', 'icon' => 'fa-heart', 'tone' => 'red'],
         ['value' => 'exchange', 'title' => 'Exchange', 'text' => 'Swap with another user', 'icon' => 'fa-right-left', 'tone' => 'green'],
         ['value' => 'wanted', 'title' => 'Wanted', 'text' => '(Looking For) Request a specific item / Item list', 'icon' => 'fa-magnifying-glass', 'tone' => 'orange'],
@@ -34,15 +34,15 @@
     ];
 
     $popular = [
-        ['label' => 'Books', 'icon' => 'fa-book', 'tone' => 'orange'],
-        ['label' => 'Uniforms & Dresses', 'icon' => 'fa-shirt', 'tone' => 'blue'],
-        ['label' => 'Stationery', 'icon' => 'fa-pencil', 'tone' => 'amber'],
-        ['label' => 'School Bags', 'icon' => 'fa-bag-shopping', 'tone' => 'blue'],
-        ['label' => 'Shoes', 'icon' => 'fa-shoe-prints', 'tone' => 'slate'],
-        ['label' => 'Sports Items', 'icon' => 'fa-futbol', 'tone' => 'orange'],
-        ['label' => 'Study Equipment', 'icon' => 'fa-calculator', 'tone' => 'sky'],
-        ['label' => 'Lab & Science Kits', 'icon' => 'fa-flask', 'tone' => 'purple'],
-        ['label' => 'Art & Craft', 'icon' => 'fa-palette', 'tone' => 'red'],
+        ['label' => 'Books', 'img' => 'cat-books', 'icon' => 'fa-book', 'tone' => 'orange'],
+        ['label' => 'Uniforms & Dresses', 'img' => 'cat-uniforms', 'icon' => 'fa-shirt', 'tone' => 'blue'],
+        ['label' => 'Stationery', 'img' => 'cat-stationery', 'icon' => 'fa-pencil', 'tone' => 'amber'],
+        ['label' => 'School Bags', 'img' => 'cat-bags', 'icon' => 'fa-bag-shopping', 'tone' => 'blue'],
+        ['label' => 'Shoes', 'img' => 'cat-shoes', 'icon' => 'fa-shoe-prints', 'tone' => 'slate'],
+        ['label' => 'Sports Items', 'img' => 'cat-sports', 'icon' => 'fa-futbol', 'tone' => 'orange'],
+        ['label' => 'Study Equipment', 'img' => 'cat-equipment', 'icon' => 'fa-calculator', 'tone' => 'sky'],
+        ['label' => 'Lab & Science Kits', 'img' => 'cat-lab', 'icon' => 'fa-flask', 'tone' => 'purple'],
+        ['label' => 'Art & Craft', 'img' => 'cat-essentials', 'icon' => 'fa-palette', 'tone' => 'red'],
     ];
 
     $notes = [
@@ -63,7 +63,7 @@
                 <h1 class="ex-hero__title">Post a Listing</h1>
                 <p class="ex-hero__text mb-0">Sell, Donate, Exchange or Request educational items</p>
             </div>
-            @include('frontend.edu-exchange.partials.hero-art', ['key' => 'hero-post'])
+            @include('frontend.edu-exchange.partials.hero-art', ['key' => 'hero-marketplace'])
         </div>
     </section>
 
@@ -273,7 +273,7 @@
                     <div class="ex-minis">
                         @foreach ($popular as $category)
                             <a href="{{ route('edu-exchange.index') }}" class="ex-mini">
-                                <i class="fa-solid {{ $category['icon'] }} ex-ink--{{ $category['tone'] }}" aria-hidden="true"></i>
+                                <img src="{{ asset('assets/images/edu-exchange/'.$category['img'].'.webp') }}" alt="" class="ex-pic">
                                 <span>{{ $category['label'] }}</span>
                             </a>
                         @endforeach

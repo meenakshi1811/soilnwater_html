@@ -2,9 +2,9 @@
      Params: hint (the small line under the drop zone) --}}
 @php
     $exSamplePhotos = [
-        ['key' => 'photo-sample-books', 'icon' => 'fa-book', 'tone' => 'orange'],
-        ['key' => 'photo-sample-uniform', 'icon' => 'fa-shirt', 'tone' => 'sky'],
-        ['key' => 'photo-sample-bag', 'icon' => 'fa-bag-shopping', 'tone' => 'blue'],
+        ['key' => 'listing-ncert-books', 'icon' => 'fa-book', 'tone' => 'orange'],
+        ['key' => 'listing-school-uniform', 'icon' => 'fa-shirt', 'tone' => 'sky'],
+        ['key' => 'listing-school-bag', 'icon' => 'fa-bag-shopping', 'tone' => 'blue'],
     ];
 @endphp
 <div class="ex-photos js-ex-photos">

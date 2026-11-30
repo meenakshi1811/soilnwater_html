@@ -10,11 +10,11 @@
 @php
     // Static content for now (no database yet)
     $donateTypes = [
-        ['value' => 'books', 'title' => 'Books', 'icon' => 'fa-book', 'tone' => 'orange'],
-        ['value' => 'uniforms', 'title' => 'Uniforms & Dresses', 'icon' => 'fa-shirt', 'tone' => 'blue'],
-        ['value' => 'stationery', 'title' => 'Stationery', 'icon' => 'fa-pencil', 'tone' => 'amber'],
-        ['value' => 'equipment', 'title' => 'Equipment & Gadgets', 'icon' => 'fa-laptop', 'tone' => 'slate'],
-        ['value' => 'other', 'title' => 'Other Items', 'icon' => 'fa-ellipsis', 'tone' => 'sky'],
+        ['value' => 'books', 'img' => 'give-books', 'title' => 'Books', 'icon' => 'fa-book', 'tone' => 'orange'],
+        ['value' => 'uniforms', 'img' => 'give-uniforms', 'title' => 'Uniforms & Dresses', 'icon' => 'fa-shirt', 'tone' => 'blue'],
+        ['value' => 'stationery', 'img' => 'give-stationery', 'title' => 'Stationery', 'icon' => 'fa-pencil', 'tone' => 'amber'],
+        ['value' => 'equipment', 'img' => 'give-equipment', 'title' => 'Equipment & Gadgets', 'icon' => 'fa-laptop', 'tone' => 'slate'],
+        ['value' => 'other', 'img' => 'give-others', 'title' => 'Other Items', 'icon' => 'fa-ellipsis', 'tone' => 'sky'],
     ];
 
     $conditions = ['New', 'Like New', 'Good', 'Usable', 'Needs Minor Repair'];
@@ -28,30 +28,30 @@
 
     $handover = [
         ['value' => 'pickup', 'title' => 'Pickup from Me', 'text' => '(Recipient can collect)', 'icon' => 'fa-person-walking'],
-        ['value' => 'deliver', 'title' => 'I Can Deliver', 'text' => '(Within my city)', 'icon' => 'fa-handshake'],
-        ['value' => 'courier', 'title' => 'Courier / Shipping', 'text' => '(By arrangement)', 'icon' => 'fa-truck'],
+        ['value' => 'deliver', 'title' => 'I Can Deliver', 'text' => '(Within my city)', 'icon' => 'fa-box-open'],
+        ['value' => 'courier', 'title' => 'Courier / Shipping', 'text' => '(By arrangement)', 'icon' => 'fa-truck-fast'],
     ];
 
     $cities = ['Dehradun, Uttarakhand', 'Haridwar, Uttarakhand', 'Rishikesh, Uttarakhand', 'Roorkee, Uttarakhand', 'Haldwani, Uttarakhand'];
 
     $howItWorks = [
-        ['icon' => 'fa-clipboard-list', 'text' => 'List your items to donate.'],
-        ['icon' => 'fa-user-check', 'text' => 'Our team reviews and publishes it.'],
-        ['icon' => 'fa-users', 'text' => 'Interested students, schools or NGOs will contact you.'],
-        ['icon' => 'fa-truck', 'text' => 'Coordinate pickup or delivery.'],
-        ['icon' => 'fa-heart', 'text' => 'Help someone continue their education!'],
+        ['icon' => 'fa-regular fa-clipboard', 'text' => 'List your items to donate.'],
+        ['icon' => 'fa-regular fa-circle-check', 'text' => 'Our team reviews and publishes it.'],
+        ['icon' => 'fa-solid fa-users', 'text' => 'Interested students, schools or NGOs will contact you.'],
+        ['icon' => 'fa-solid fa-truck', 'text' => 'Coordinate pickup or delivery.'],
+        ['icon' => 'fa-regular fa-heart ex-ink--red', 'text' => 'Help someone continue their education!'],
     ];
 
     $canDonate = [
-        ['label' => 'Books', 'icon' => 'fa-book', 'tone' => 'orange'],
-        ['label' => 'Uniforms & Dresses', 'icon' => 'fa-shirt', 'tone' => 'blue'],
-        ['label' => 'Stationery', 'icon' => 'fa-pencil', 'tone' => 'amber'],
-        ['label' => 'Bags & Shoes', 'icon' => 'fa-bag-shopping', 'tone' => 'blue'],
-        ['label' => 'Lab & Science Kits', 'icon' => 'fa-flask', 'tone' => 'purple'],
-        ['label' => 'Study Equipment', 'icon' => 'fa-calculator', 'tone' => 'sky'],
-        ['label' => 'Sports Items', 'icon' => 'fa-futbol', 'tone' => 'orange'],
-        ['label' => 'Art & Craft', 'icon' => 'fa-palette', 'tone' => 'red'],
-        ['label' => 'Other Items', 'icon' => 'fa-ellipsis', 'tone' => 'sky'],
+        ['label' => 'Books', 'img' => 'cat-books', 'icon' => 'fa-book', 'tone' => 'orange'],
+        ['label' => 'Uniforms & Dresses', 'img' => 'cat-uniforms', 'icon' => 'fa-shirt', 'tone' => 'blue'],
+        ['label' => 'Stationery', 'img' => 'cat-stationery', 'icon' => 'fa-pencil', 'tone' => 'amber'],
+        ['label' => 'Bags & Shoes', 'img' => 'cat-bags', 'icon' => 'fa-bag-shopping', 'tone' => 'blue'],
+        ['label' => 'Lab & Science Kits', 'img' => 'cat-lab', 'icon' => 'fa-flask', 'tone' => 'purple'],
+        ['label' => 'Study Equipment', 'img' => 'give-equipment', 'icon' => 'fa-calculator', 'tone' => 'sky'],
+        ['label' => 'Sports Items', 'img' => 'give-sports', 'icon' => 'fa-futbol', 'tone' => 'orange'],
+        ['label' => 'Art & Craft', 'img' => 'cat-essentials', 'icon' => 'fa-palette', 'tone' => 'red'],
+        ['label' => 'Other Items', 'img' => 'cat-others', 'icon' => 'fa-ellipsis', 'tone' => 'sky'],
     ];
 
     $guidelines = [
@@ -71,12 +71,12 @@
         <div class="ex-container ex-hero__inner">
             <div>
                 <div class="ex-hero__brand">
-                    <span class="ex-hands" aria-hidden="true"><i class="fa-solid fa-hand-holding"></i><i class="fa-solid fa-heart"></i></span>
+                    <span class="ex-hands" aria-hidden="true"><img src="{{ asset('assets/images/edu-exchange/icon-give-hands.webp') }}" alt="" class="ex-pic"></span>
                     <h1 class="ex-hero__title">Give Back to Education</h1>
                 </div>
                 <p class="ex-hero__text mt-2 mb-0">Donate or Request educational items to support students, schools and institutions in need.</p>
             </div>
-            @include('frontend.edu-exchange.partials.hero-art', ['key' => 'hero-donate', 'box' => true])
+            @include('frontend.edu-exchange.partials.hero-art', ['key' => 'hero-give-back', 'box' => true, 'position' => '30% center'])
         </div>
     </section>
 
@@ -106,7 +106,7 @@
                                 <label class="ex-choice ex-choice--stack">
                                     <input type="radio" name="donate_type" value="{{ $type['value'] }}" @checked($loop->first)>
                                     <span class="ex-choice__box">
-                                        <i class="fa-solid {{ $type['icon'] }} ex-choice__icon ex-ink--{{ $type['tone'] }}" aria-hidden="true"></i>
+                                        <img src="{{ asset('assets/images/edu-exchange/'.$type['img'].'.webp') }}" alt="" class="ex-choice__icon ex-pic">
                                         <strong>{{ $type['title'] }}</strong>
                                     </span>
                                 </label>
@@ -212,7 +212,7 @@
                     <h2 class="ex-box__title"><i class="fa-solid fa-clipboard-list"></i>How It Works?</h2>
                     <ol class="ex-steps">
                         @foreach ($howItWorks as $step)
-                            <li><i class="fa-solid {{ $step['icon'] }}" aria-hidden="true"></i><span>{{ $step['text'] }}</span></li>
+                            <li><i class="{{ $step['icon'] }}" aria-hidden="true"></i><span>{{ $step['text'] }}</span></li>
                         @endforeach
                     </ol>
                 </section>
@@ -222,7 +222,7 @@
                     <div class="ex-minis">
                         @foreach ($canDonate as $item)
                             <a href="{{ route('edu-exchange.give-back') }}" class="ex-mini">
-                                <i class="fa-solid {{ $item['icon'] }} ex-ink--{{ $item['tone'] }}" aria-hidden="true"></i>
+                                <img src="{{ asset('assets/images/edu-exchange/'.$item['img'].'.webp') }}" alt="" class="ex-pic">
                                 <span>{{ $item['label'] }}</span>
                             </a>
                         @endforeach
@@ -239,7 +239,7 @@
                 </section>
 
                 <section class="ex-card ex-box ex-box--impact">
-                    <h2 class="ex-box__title"><i class="fa-solid fa-hand-holding-heart"></i>Make a Bigger Impact</h2>
+                    <h2 class="ex-box__title"><img src="{{ asset('assets/images/edu-exchange/cta-heart.webp') }}" alt="" class="ex-pic">Make a Bigger Impact</h2>
                     <p>You can also donate in bulk or support a specific donation campaign.</p>
                     <a href="{{ route('edu-exchange.give-back') }}" class="ex-btn ex-btn--outline-green ex-btn--block">View Donation Campaigns <i class="fa-solid fa-arrow-right"></i></a>
                 </section>

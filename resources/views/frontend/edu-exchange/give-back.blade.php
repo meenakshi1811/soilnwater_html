@@ -10,14 +10,14 @@
 @php
     // Static content for now (no database yet)
     $donateTypes = [
-        ['title' => 'Books', 'text' => '(Textbooks, Reference, Story Books)', 'icon' => 'fa-book', 'tone' => 'orange'],
-        ['title' => 'Uniforms & Dresses', 'text' => '(School / College)', 'icon' => 'fa-shirt', 'tone' => 'blue'],
-        ['title' => 'Stationery', 'text' => '(Notebooks, Pens, Art Supplies)', 'icon' => 'fa-pencil', 'tone' => 'amber'],
-        ['title' => 'Study Equipment', 'text' => '(Calculators, Tablets, Accessories)', 'icon' => 'fa-laptop', 'tone' => 'slate'],
-        ['title' => 'Lab & Science Kits', 'text' => '(For Schools & Labs)', 'icon' => 'fa-flask', 'tone' => 'purple'],
-        ['title' => 'Sports Items', 'text' => '(Balls, Kits, Accessories)', 'icon' => 'fa-futbol', 'tone' => 'orange'],
-        ['title' => 'School Essentials', 'text' => '(Bags, Lunch Boxes, Water Bottles)', 'icon' => 'fa-bag-shopping', 'tone' => 'blue'],
-        ['title' => 'Other Items', 'text' => '(Teaching Aids, Furniture, etc.)', 'icon' => 'fa-ellipsis', 'tone' => 'sky'],
+        ['title' => 'Books', 'img' => 'give-books', 'text' => '(Textbooks, Reference, Story Books)', 'icon' => 'fa-book', 'tone' => 'orange'],
+        ['title' => 'Uniforms & Dresses', 'img' => 'give-uniforms', 'text' => '(School / College)', 'icon' => 'fa-shirt', 'tone' => 'blue'],
+        ['title' => 'Stationery', 'img' => 'give-stationery', 'text' => '(Notebooks, Pens, Art Supplies)', 'icon' => 'fa-pencil', 'tone' => 'amber'],
+        ['title' => 'Study Equipment', 'img' => 'give-equipment', 'text' => '(Calculators, Tablets, Accessories)', 'icon' => 'fa-laptop', 'tone' => 'slate'],
+        ['title' => 'Lab & Science Kits', 'img' => 'give-lab', 'text' => '(For Schools & Labs)', 'icon' => 'fa-flask', 'tone' => 'purple'],
+        ['title' => 'Sports Items', 'img' => 'give-sports', 'text' => '(Balls, Kits, Accessories)', 'icon' => 'fa-futbol', 'tone' => 'orange'],
+        ['title' => 'School Essentials', 'img' => 'give-essentials', 'text' => '(Bags, Lunch Boxes, Water Bottles)', 'icon' => 'fa-bag-shopping', 'tone' => 'blue'],
+        ['title' => 'Other Items', 'img' => 'give-others', 'text' => '(Teaching Aids, Furniture, etc.)', 'icon' => 'fa-ellipsis', 'tone' => 'sky'],
     ];
 
     $requests = [
@@ -27,10 +27,10 @@
     ];
 
     $impact = [
-        ['value' => '1,250+', 'label' => 'Items Donated', 'icon' => 'fa-book-open'],
-        ['value' => '850+', 'label' => 'Students Benefited', 'icon' => 'fa-users'],
-        ['value' => '35+', 'label' => 'Schools & NGOs Supported', 'icon' => 'fa-school'],
-        ['value' => '2,200+ kg', 'label' => 'Items Reused (Waste Reduced)', 'icon' => 'fa-leaf'],
+        ['value' => '1,250+', 'label' => 'Items Donated', 'img' => 'impact-book', 'icon' => 'fa-book-open'],
+        ['value' => '850+', 'label' => 'Students Benefited', 'img' => 'impact-people', 'icon' => 'fa-users'],
+        ['value' => '35+', 'label' => 'Schools & NGOs Supported', 'img' => 'impact-school', 'icon' => 'fa-school'],
+        ['value' => '2,200+ kg', 'label' => 'Items Reused (Waste Reduced)', 'img' => 'impact-leaf', 'icon' => 'fa-leaf'],
     ];
 @endphp
 
@@ -40,7 +40,7 @@
         <div class="ex-container ex-hero__inner">
             <div>
                 <div class="ex-hero__brand">
-                    <span class="ex-hands" aria-hidden="true"><i class="fa-solid fa-hand-holding"></i><i class="fa-solid fa-heart"></i></span>
+                    <span class="ex-hands" aria-hidden="true"><img src="{{ asset('assets/images/edu-exchange/icon-give-hands.webp') }}" alt="" class="ex-pic"></span>
                     <h1 class="ex-hero__title">Give Back to Education</h1>
                 </div>
                 <p class="ex-hero__text mt-2">Donate books, uniforms, stationery and other educational items to support students and schools in need.</p>
@@ -50,7 +50,7 @@
                     <li><i class="fa-solid fa-circle-check"></i>Support Learning</li>
                 </ul>
             </div>
-            @include('frontend.edu-exchange.partials.hero-art', ['key' => 'hero-give-back', 'box' => true])
+            @include('frontend.edu-exchange.partials.hero-art', ['key' => 'hero-give-back', 'box' => true, 'position' => '30% center'])
         </div>
     </section>
 
@@ -64,7 +64,7 @@
             <div class="ex-give__grid">
                 @foreach ($donateTypes as $type)
                     <a href="{{ route('edu-exchange.donate') }}" class="ex-give__item">
-                        <i class="fa-solid {{ $type['icon'] }} ex-ink--{{ $type['tone'] }}" aria-hidden="true"></i>
+                        <img src="{{ asset('assets/images/edu-exchange/'.$type['img'].'.webp') }}" alt="" class="ex-pic">
                         <strong>{{ $type['title'] }}</strong>
                         <span>{{ $type['text'] }}</span>
                     </a>
@@ -76,7 +76,7 @@
             {{-- Ready to donate --}}
             <section class="ex-ready">
                 <div class="ex-ready__head">
-                    <span class="ex-hands" aria-hidden="true"><i class="fa-solid fa-hand-holding"></i><i class="fa-solid fa-heart"></i></span>
+                    <span class="ex-hands" aria-hidden="true"><img src="{{ asset('assets/images/edu-exchange/icon-ready-hands.webp') }}" alt="" class="ex-pic"></span>
                     <h2>Ready to Donate?</h2>
                 </div>
                 <p>List your items and make a real difference in a student's life.</p>
@@ -87,7 +87,7 @@
             {{-- Donation requests --}}
             <section class="ex-card ex-panel">
                 <div class="ex-panel__head">
-                    <h2 class="ex-panel__title"><i class="fa-solid fa-users"></i>Donation Requests</h2>
+                    <h2 class="ex-panel__title"><img src="{{ asset('assets/images/edu-exchange/icon-requests.webp') }}" alt="" class="ex-pic">Donation Requests</h2>
                     <a href="#" class="ex-panel__more">View All <i class="fa-solid fa-arrow-right"></i></a>
                 </div>
                 <div class="ex-requests">
@@ -113,7 +113,7 @@
             {{-- Success story --}}
             <section class="ex-card ex-panel">
                 <div class="ex-panel__head">
-                    <h2 class="ex-panel__title"><i class="fa-solid fa-trophy"></i>Success Stories</h2>
+                    <h2 class="ex-panel__title"><img src="{{ asset('assets/images/edu-exchange/icon-trophy.webp') }}" alt="" class="ex-pic">Success Stories</h2>
                     <a href="#" class="ex-panel__more">View All <i class="fa-solid fa-arrow-right"></i></a>
                 </div>
                 <div class="ex-story">
@@ -131,10 +131,10 @@
 
         {{-- Impact --}}
         <section class="ex-impact" aria-label="Our impact so far">
-            <div class="ex-impact__title"><i class="fa-solid fa-chart-column"></i>Our Impact So Far</div>
+            <div class="ex-impact__title"><img src="{{ asset('assets/images/edu-exchange/impact-chart.webp') }}" alt="" class="ex-pic">Our Impact So Far</div>
             @foreach ($impact as $stat)
                 <div class="ex-impact__stat">
-                    <i class="fa-solid {{ $stat['icon'] }}" aria-hidden="true"></i>
+                    <img src="{{ asset('assets/images/edu-exchange/'.$stat['img'].'.webp') }}" alt="" class="ex-pic">
                     <div>
                         <strong>{{ $stat['value'] }}</strong>
                         <span>{{ $stat['label'] }}</span>

@@ -10,16 +10,16 @@
 @php
     // Static content for now (no database yet)
     $categories = [
-        ['label' => 'Books', 'icon' => 'fa-book', 'tone' => 'orange'],
-        ['label' => 'School Uniforms & Dresses', 'icon' => 'fa-shirt', 'tone' => 'blue'],
-        ['label' => 'Stationery', 'icon' => 'fa-pencil', 'tone' => 'amber'],
-        ['label' => 'School Bags', 'icon' => 'fa-bag-shopping', 'tone' => 'blue'],
-        ['label' => 'Shoes', 'icon' => 'fa-shoe-prints', 'tone' => 'slate'],
-        ['label' => 'Sports Items', 'icon' => 'fa-futbol', 'tone' => 'slate'],
-        ['label' => 'Study Equipment & Gadgets', 'icon' => 'fa-calculator', 'tone' => 'sky'],
-        ['label' => 'Lab & Science Kits', 'icon' => 'fa-flask', 'tone' => 'purple'],
-        ['label' => 'School & Hostel Essentials', 'icon' => 'fa-palette', 'tone' => 'orange'],
-        ['label' => 'Others', 'icon' => 'fa-ellipsis', 'tone' => 'blue'],
+        ['label' => 'Books', 'img' => 'cat-books', 'icon' => 'fa-book', 'tone' => 'orange'],
+        ['label' => 'School Uniforms & Dresses', 'img' => 'cat-uniforms', 'icon' => 'fa-shirt', 'tone' => 'blue'],
+        ['label' => 'Stationery', 'img' => 'cat-stationery', 'icon' => 'fa-pencil', 'tone' => 'amber'],
+        ['label' => 'School Bags', 'img' => 'cat-bags', 'icon' => 'fa-bag-shopping', 'tone' => 'blue'],
+        ['label' => 'Shoes', 'img' => 'cat-shoes', 'icon' => 'fa-shoe-prints', 'tone' => 'slate'],
+        ['label' => 'Sports Items', 'img' => 'cat-sports', 'icon' => 'fa-futbol', 'tone' => 'slate'],
+        ['label' => 'Study Equipment & Gadgets', 'img' => 'cat-equipment', 'icon' => 'fa-calculator', 'tone' => 'sky'],
+        ['label' => 'Lab & Science Kits', 'img' => 'cat-lab', 'icon' => 'fa-flask', 'tone' => 'purple'],
+        ['label' => 'School & Hostel Essentials', 'img' => 'cat-essentials', 'icon' => 'fa-palette', 'tone' => 'orange'],
+        ['label' => 'Others', 'img' => 'cat-others', 'icon' => 'fa-ellipsis', 'tone' => 'blue'],
     ];
 
     $tabs = [
@@ -67,7 +67,7 @@
         <div class="ex-container ex-hero__inner">
             <div>
                 <span class="ex-hero__badge"><i class="fa-solid fa-leaf"></i>Edu Exchange</span>
-                <h1 class="ex-hero__title">Buy<span class="ex-dot">•</span>Sell<span class="ex-dot">•</span>Donate<span class="ex-dot">•</span>Exchange</h1>
+                <h1 class="ex-hero__title">Buy <span class="ex-dot">•</span> Sell <span class="ex-dot">•</span> Donate <span class="ex-dot">•</span> Exchange</h1>
                 <p class="ex-hero__subtitle">Books, Uniforms, Stationery, Dresses &amp; More</p>
                 <p class="ex-hero__text">A community marketplace for students, parents, teachers and institutions to share educational items — <strong>New or Used.</strong></p>
                 <div class="ex-hero__actions">
@@ -86,7 +86,7 @@
         <nav class="ex-cats" aria-label="Categories">
             @foreach ($categories as $category)
                 <a href="#ex-listings" class="ex-cat">
-                    <i class="fa-solid {{ $category['icon'] }} ex-ink--{{ $category['tone'] }}" aria-hidden="true"></i>
+                    <img src="{{ asset('assets/images/edu-exchange/'.$category['img'].'.webp') }}" alt="" class="ex-pic">
                     <span>{{ $category['label'] }}</span>
                 </a>
             @endforeach
@@ -183,19 +183,19 @@
             {{-- Side actions --}}
             <aside class="ex-side">
                 <div class="ex-cta ex-cta--green">
-                    <span class="ex-cta__icon"><i class="fa-solid fa-tag"></i></span>
+                    <span class="ex-cta__icon"><img src="{{ asset('assets/images/edu-exchange/cta-tag.webp') }}" alt="" class="ex-pic"></span>
                     <h3>List Your Item Now</h3>
                     <p>Sell, donate or exchange books, uniforms, stationery and more.</p>
                     <a href="{{ route('edu-exchange.post') }}" class="ex-btn ex-btn--green ex-btn--block"><i class="fa-solid fa-plus"></i>Post a Listing</a>
                 </div>
                 <div class="ex-cta ex-cta--red">
-                    <span class="ex-cta__icon"><i class="fa-solid fa-magnifying-glass"></i></span>
+                    <span class="ex-cta__icon"><img src="{{ asset('assets/images/edu-exchange/cta-search.webp') }}" alt="" class="ex-pic"></span>
                     <h3>Request an Item (Wanted Ad)</h3>
                     <p>Looking for a specific book, uniform or educational item?</p>
                     <a href="{{ route('edu-exchange.post', ['type' => 'wanted']) }}" class="ex-btn ex-btn--outline-red ex-btn--block"><i class="fa-solid fa-plus"></i>Post a Wanted Item</a>
                 </div>
                 <div class="ex-cta ex-cta--blue">
-                    <span class="ex-cta__icon"><i class="fa-solid fa-hand-holding-heart"></i></span>
+                    <span class="ex-cta__icon"><img src="{{ asset('assets/images/edu-exchange/cta-heart.webp') }}" alt="" class="ex-pic"></span>
                     <h3>Give Back to Education</h3>
                     <p>Donate books, uniforms and learning materials to students in need.</p>
                     <a href="{{ route('edu-exchange.give-back') }}" class="ex-btn ex-btn--outline-red ex-btn--block"><i class="fa-solid fa-heart"></i>Donate Now</a>
@@ -214,7 +214,7 @@
                     <p>Your books, uniforms and learning materials can help another student continue their education.</p>
                 </div>
                 <a href="{{ route('edu-exchange.donate') }}" class="ex-btn ex-btn--green">Donate Now <i class="fa-solid fa-arrow-right"></i></a>
-                <span class="ex-banner__plant" aria-hidden="true"><i class="fa-solid fa-seedling"></i></span>
+                <span class="ex-banner__plant" aria-hidden="true"><img src="{{ asset('assets/images/edu-exchange/banner-plant.webp') }}" alt="" class="ex-pic"></span>
             </div>
             <div class="ex-stats">
                 @foreach ($stats as $stat)
