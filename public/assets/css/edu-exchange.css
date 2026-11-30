@@ -643,7 +643,10 @@
 }
 
 /* Side call-to-action cards */
-.ex-side { display: flex; flex-direction: column; gap: 0.8rem; }
+/* Compact, as in the design, so the cards are no taller than the listings beside them; when the
+   listings are taller (three per row) the cards stretch to fill the height instead. */
+.ex-side { display: flex; flex-direction: column; gap: 0.6rem; }
+.ex-side > .ex-cta { flex: 1 1 auto; }
 
 @media (max-width: 1199.98px) {
   .ex-side { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -655,17 +658,18 @@
 
 .ex-cta {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr);
-  gap: 0.3rem 0.75rem;
-  padding: 0.95rem;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-content: center;
+  gap: 0.15rem 0.6rem;
+  padding: 0.7rem 0.8rem;
   border-radius: var(--ex-radius);
   border: 1px solid transparent;
 }
 
 .ex-cta__icon { grid-row: span 2; font-size: 2rem; text-align: center; padding-top: 0.15rem; }
-.ex-cta h3 { margin: 0; font-size: 1rem; font-weight: 800; }
-.ex-cta p { margin: 0; font-size: 0.76rem; color: var(--ex-text); }
-.ex-cta .ex-btn { grid-column: 2; margin-top: 0.5rem; }
+.ex-cta h3 { margin: 0; font-size: 0.9rem; font-weight: 800; line-height: 1.25; }
+.ex-cta p { margin: 0; font-size: 0.72rem; line-height: 1.35; color: var(--ex-text); }
+.ex-cta .ex-btn { grid-column: 2; margin-top: 0.4rem; padding: 0.38rem 0.6rem; font-size: 0.76rem; }
 
 .ex-cta--green { background: #eaf6ee; border-color: var(--ex-green-line); }
 .ex-cta--green .ex-cta__icon { color: var(--ex-green); }
@@ -1507,7 +1511,7 @@
 }
 
 .ex-cat .ex-pic { width: 60px; height: 44px; }
-.ex-cta__icon .ex-pic { width: 44px; height: 38px; margin: 0 auto; }
+.ex-cta__icon .ex-pic { width: 38px; height: 32px; margin: 0 auto; }
 .ex-banner__plant .ex-pic { width: 64px; height: 60px; margin: 0 auto; }
 .ex-hands .ex-pic { width: 100%; height: 100%; }
 .ex-give__item .ex-pic { width: 70px; height: 52px; margin-bottom: 0.3rem; }
