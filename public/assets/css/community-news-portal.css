@@ -1574,3 +1574,43 @@
         flex-direction: column;
     }
 }
+
+/* Featured and side cards are links as a whole; the Edit button (author and admins) sits beside the
+   link, in the card's top-right corner */
+.community-news-hero__featured-wrap,
+.community-news-hero__side-wrap {
+    display: grid;
+    position: relative;
+}
+
+.community-card-edit-corner {
+    align-items: center;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid #dbe6f2;
+    border-radius: 999px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
+    color: #1f4f7a;
+    display: inline-flex;
+    font-size: 0.8rem;
+    height: 2rem;
+    justify-content: center;
+    position: absolute;
+    right: 0.6rem;
+    text-decoration: none;
+    top: 0.6rem;
+    width: 2rem;
+    z-index: 2;
+}
+
+.community-card-edit-corner:hover {
+    background: #eef5ff;
+    color: #0f3a5f;
+}
+
+.community-news-hero__side-wrap .community-card-edit-corner {
+    height: 1.7rem;
+    right: 0.45rem;
+    top: 0.45rem;
+    width: 1.7rem;
+    font-size: 0.7rem;
+}

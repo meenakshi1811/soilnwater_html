@@ -161,6 +161,7 @@
 
             @if ($featured)
                 <section class="community-news-hero" aria-label="Featured {{ $portalLabelShort }}">
+                    <div class="community-news-hero__featured-wrap">
                     <a href="{{ route('community.show', $featured) }}" class="community-news-hero__featured">
                         @if ($featured->featuredImageUrl())
                             <img src="{{ $featured->featuredImageUrl() }}" alt="{{ $featured->title }}">
@@ -178,12 +179,15 @@
                             </div>
                         </div>
                     </a>
+                    @include('community.partials.card-edit-corner', ['post' => $featured])
+                    </div>
                     <div class="community-news-hero__side">
                         @forelse ($sidePosts as $sidePost)
                             @php
                                 $sideCategory = $sidePost->category ?: ($types[$sidePost->content_type]['label'] ?? $portalLabelShort);
                                 $sideCategorySlug = \Illuminate\Support\Str::slug($sideCategory);
                             @endphp
+                            <div class="community-news-hero__side-wrap">
                             <a href="{{ route('community.show', $sidePost) }}" class="community-news-hero__side-card">
                                 <div class="community-news-hero__side-thumb">
                                     @if ($sidePost->featuredImageUrl())
@@ -198,6 +202,8 @@
                                     <p>{{ $sidePost->published_at?->diffForHumans() }} &bull; {{ $formatViews($sidePost->views_count) }} Views</p>
                                 </div>
                             </a>
+                            @include('community.partials.card-edit-corner', ['post' => $sidePost])
+                            </div>
                         @empty
                             <div class="community-news-hero__side-empty">More featured reads will appear here.</div>
                         @endforelse

@@ -36,6 +36,15 @@
                         title="{{ $isSaved ? 'Saved' : 'Save post' }}">
                         <i class="fa-{{ $isSaved ? 'solid' : 'regular' }} fa-bookmark"></i>
                     </button>
+                    {{-- Edit: the post's author and admins (employees with Community access act as the admin account here) --}}
+                    @if (auth()->id() === $post->user_id || auth()->user()->isAdmin())
+                        <a href="{{ route('community.posts.edit', $post) }}"
+                            class="community-news-list-item__icon-btn"
+                            title="Edit post"
+                            aria-label="Edit post: {{ $post->title }}">
+                            <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                        </a>
+                    @endif
                 @endauth
                 @if ($post->allowsSharing())
                     @include('community.partials.share-panel', [

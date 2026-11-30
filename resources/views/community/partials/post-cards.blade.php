@@ -189,6 +189,15 @@
                                 aria-label="{{ $isSaved ? 'Saved' : 'Save post' }}">
                                 <i class="fa-{{ $isSaved ? 'solid' : 'regular' }} fa-bookmark" aria-hidden="true"></i>
                             </button>
+                            {{-- Edit: the post's author and admins (employees with Community access act as the admin account here) --}}
+                            @if (auth()->id() === $post->user_id || auth()->user()->isAdmin())
+                                <a href="{{ route('community.posts.edit', $post) }}"
+                                    class="community-post-card__save community-post-card__edit"
+                                    title="Edit post"
+                                    aria-label="Edit post: {{ $post->title }}">
+                                    <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                                </a>
+                            @endif
                         @endauth
                         @if ($post->allowsSharing())
                             @include('community.partials.share-panel', [

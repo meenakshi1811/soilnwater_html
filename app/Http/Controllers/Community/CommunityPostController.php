@@ -8492,6 +8492,19 @@ class CommunityPostController extends Controller
             ];
         }
 
+        // An edit to a post that is already published goes live straight away: no new approval.
+        // (A post still waiting for its first approval, or a rejected one, still goes to approval.)
+        if ($post !== null && $post->status === CommunityPost::STATUS_PUBLISHED) {
+            return [
+                'status' => CommunityPost::STATUS_PUBLISHED,
+                'published_at' => $post->published_at ?? now(),
+                'submitted_at' => $post->submitted_at,
+                'reviewed_at' => $post->reviewed_at,
+                'reviewed_by' => $post->reviewed_by,
+                'review_note' => $post->review_note,
+            ];
+        }
+
         return [
             'status' => CommunityPost::STATUS_PENDING,
             'published_at' => null,
