@@ -324,6 +324,12 @@ Route::get('/education-hub/courses', [EducationHubController::class, 'courses'])
 Route::get('/education-hub/scholarships', [EducationHubController::class, 'scholarships'])->name('education.scholarships');
 Route::get('/education-hub/search', [EducationHubController::class, 'search'])->name('education.search');
 
+// Edu Exchange: buy, sell, donate and exchange educational items (static pages for now)
+Route::view('/edu-exchange', 'frontend.edu-exchange.index')->name('edu-exchange.index');
+Route::view('/edu-exchange/give-back', 'frontend.edu-exchange.give-back')->name('edu-exchange.give-back');
+Route::view('/edu-exchange/post-listing', 'frontend.edu-exchange.post')->name('edu-exchange.post');
+Route::view('/edu-exchange/donate', 'frontend.edu-exchange.donate')->name('edu-exchange.donate');
+
 Route::get('/teachers-tutors', [EducatorListingController::class, 'index'])->name('educator.index');
 Route::get('/teachers-tutors/listings', [EducatorListingController::class, 'listings'])->name('educator.listings');
 Route::get('/teachers-tutors/{slug}/courses', [FrontendEducatorProfileController::class, 'courses'])->name('educator.courses');

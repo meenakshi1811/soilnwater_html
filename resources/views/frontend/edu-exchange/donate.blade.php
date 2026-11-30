@@ -1,0 +1,254 @@
+@extends('frontend.layouts.app')
+@section('meta_title', 'Donate or Request Educational Items | SoilnWater')
+@section('meta_description', 'Donate or request books, uniforms, stationery and other educational items to support students, schools and institutions in need.')
+
+@push('styles')
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/edu-exchange.css') }}">
+@endpush
+
+@section('content')
+@php
+    // Static content for now (no database yet)
+    $donateTypes = [
+        ['value' => 'books', 'title' => 'Books', 'icon' => 'fa-book', 'tone' => 'orange'],
+        ['value' => 'uniforms', 'title' => 'Uniforms & Dresses', 'icon' => 'fa-shirt', 'tone' => 'blue'],
+        ['value' => 'stationery', 'title' => 'Stationery', 'icon' => 'fa-pencil', 'tone' => 'amber'],
+        ['value' => 'equipment', 'title' => 'Equipment & Gadgets', 'icon' => 'fa-laptop', 'tone' => 'slate'],
+        ['value' => 'other', 'title' => 'Other Items', 'icon' => 'fa-ellipsis', 'tone' => 'sky'],
+    ];
+
+    $conditions = ['New', 'Like New', 'Good', 'Usable', 'Needs Minor Repair'];
+
+    $donationFor = [
+        ['value' => 'individual', 'label' => 'Individual Student / Family', 'note' => null],
+        ['value' => 'school', 'label' => 'School / College', 'note' => null],
+        ['value' => 'ngo', 'label' => 'NGO / Organisation', 'note' => null],
+        ['value' => 'open', 'label' => 'Open Donation', 'note' => '(Any verified need)'],
+    ];
+
+    $handover = [
+        ['value' => 'pickup', 'title' => 'Pickup from Me', 'text' => '(Recipient can collect)', 'icon' => 'fa-person-walking'],
+        ['value' => 'deliver', 'title' => 'I Can Deliver', 'text' => '(Within my city)', 'icon' => 'fa-handshake'],
+        ['value' => 'courier', 'title' => 'Courier / Shipping', 'text' => '(By arrangement)', 'icon' => 'fa-truck'],
+    ];
+
+    $cities = ['Dehradun, Uttarakhand', 'Haridwar, Uttarakhand', 'Rishikesh, Uttarakhand', 'Roorkee, Uttarakhand', 'Haldwani, Uttarakhand'];
+
+    $howItWorks = [
+        ['icon' => 'fa-clipboard-list', 'text' => 'List your items to donate.'],
+        ['icon' => 'fa-user-check', 'text' => 'Our team reviews and publishes it.'],
+        ['icon' => 'fa-users', 'text' => 'Interested students, schools or NGOs will contact you.'],
+        ['icon' => 'fa-truck', 'text' => 'Coordinate pickup or delivery.'],
+        ['icon' => 'fa-heart', 'text' => 'Help someone continue their education!'],
+    ];
+
+    $canDonate = [
+        ['label' => 'Books', 'icon' => 'fa-book', 'tone' => 'orange'],
+        ['label' => 'Uniforms & Dresses', 'icon' => 'fa-shirt', 'tone' => 'blue'],
+        ['label' => 'Stationery', 'icon' => 'fa-pencil', 'tone' => 'amber'],
+        ['label' => 'Bags & Shoes', 'icon' => 'fa-bag-shopping', 'tone' => 'blue'],
+        ['label' => 'Lab & Science Kits', 'icon' => 'fa-flask', 'tone' => 'purple'],
+        ['label' => 'Study Equipment', 'icon' => 'fa-calculator', 'tone' => 'sky'],
+        ['label' => 'Sports Items', 'icon' => 'fa-futbol', 'tone' => 'orange'],
+        ['label' => 'Art & Craft', 'icon' => 'fa-palette', 'tone' => 'red'],
+        ['label' => 'Other Items', 'icon' => 'fa-ellipsis', 'tone' => 'sky'],
+    ];
+
+    $guidelines = [
+        'Donate only items that are in usable and safe condition.',
+        'Provide clear and real photographs.',
+        'Mention relevant details (class, edition, quantity, etc.).',
+        'Do not list prohibited or commercial items.',
+        'All listings are subject to admin review and approval.',
+    ];
+
+    $startOnRequest = request('mode') === 'request';
+@endphp
+
+<div class="ex-page">
+    {{-- Hero --}}
+    <section class="ex-hero ex-hero--compact">
+        <div class="ex-container ex-hero__inner">
+            <div>
+                <div class="ex-hero__brand">
+                    <span class="ex-hands" aria-hidden="true"><i class="fa-solid fa-hand-holding"></i><i class="fa-solid fa-heart"></i></span>
+                    <h1 class="ex-hero__title">Give Back to Education</h1>
+                </div>
+                <p class="ex-hero__text mt-2 mb-0">Donate or Request educational items to support students, schools and institutions in need.</p>
+            </div>
+            @include('frontend.edu-exchange.partials.hero-art', ['key' => 'hero-donate', 'box' => true])
+        </div>
+    </section>
+
+    <div class="ex-container">
+        <div class="ex-formwrap">
+            <div>
+                {{-- Donate / Request --}}
+                <div class="ex-switch js-ex-switch" role="tablist" aria-label="Donate or request">
+                    <button type="button" class="ex-switch__btn {{ $startOnRequest ? '' : 'is-active' }}" role="tab" aria-selected="{{ $startOnRequest ? 'false' : 'true' }}" data-mode="donate">
+                        <i class="fa-solid fa-gift" aria-hidden="true"></i>
+                        <span><strong>Donate Educational Items</strong><small>Share books, uniforms, stationery and more</small></span>
+                    </button>
+                    <button type="button" class="ex-switch__btn {{ $startOnRequest ? 'is-active' : '' }}" role="tab" aria-selected="{{ $startOnRequest ? 'true' : 'false' }}" data-mode="request">
+                        <i class="fa-solid fa-hand-holding-heart" aria-hidden="true"></i>
+                        <span><strong>Request Educational Items</strong><small>Ask for books, uniforms or learning materials</small></span>
+                    </button>
+                </div>
+
+                <form class="ex-card ex-form js-ex-form mt-3" novalidate data-mode="{{ $startOnRequest ? 'request' : 'donate' }}"
+                      data-ex-message="Thanks! Your listing will be sent for review once donations go live.">
+                    {{-- 1. Details --}}
+                    <section class="ex-step">
+                        <h2 class="ex-step__title"><span class="ex-step__num">1</span><span data-donate="Donation Details" data-request="Request Details">Donation Details</span></h2>
+                        <span class="ex-label"><span data-donate="What would you like to donate?" data-request="What do you need?">What would you like to donate?</span> <span class="ex-req">*</span></span>
+                        <div class="ex-choices ex-choices--5 mb-3">
+                            @foreach ($donateTypes as $type)
+                                <label class="ex-choice ex-choice--stack">
+                                    <input type="radio" name="donate_type" value="{{ $type['value'] }}" @checked($loop->first)>
+                                    <span class="ex-choice__box">
+                                        <i class="fa-solid {{ $type['icon'] }} ex-choice__icon ex-ink--{{ $type['tone'] }}" aria-hidden="true"></i>
+                                        <strong>{{ $type['title'] }}</strong>
+                                    </span>
+                                </label>
+                            @endforeach
+                        </div>
+                        <div class="mb-3">
+                            <label class="ex-label" for="exDonTitle">Item Title <span class="ex-req">*</span></label>
+                            <input type="text" id="exDonTitle" class="form-control" placeholder="e.g. Class 10 NCERT Books Set, School Uniform (Class 6–8)">
+                        </div>
+                        <div class="mb-3">
+                            <label class="ex-label" for="exDonDescription">Description <span class="ex-req">*</span></label>
+                            @include('frontend.edu-exchange.partials.editor', ['id' => 'exDonDescription', 'max' => 800, 'placeholder' => 'Mention details such as class, subject, edition, quantity, condition, etc.'])
+                        </div>
+                        <div class="ex-row mb-0" style="grid-template-columns: minmax(0, 1fr) auto; align-items: end;">
+                            <div>
+                                <span class="ex-label">Item Condition <span class="ex-req">*</span></span>
+                                <div class="ex-radios" style="gap: 0.5rem;">
+                                    @foreach ($conditions as $condition)
+                                        <label class="ex-radio-box"><input type="radio" name="don_condition" value="{{ $condition }}" @checked($condition === 'Good')>{{ $condition }}</label>
+                                    @endforeach
+                                </div>
+                            </div>
+                            <div>
+                                <label class="ex-label" for="exDonQty">Quantity <span class="ex-req">*</span></label>
+                                <div class="ex-qty js-ex-qty">
+                                    <button type="button" data-step="-1" aria-label="Decrease quantity"><i class="fa-solid fa-minus"></i></button>
+                                    <input type="number" id="exDonQty" value="1" min="1" max="999">
+                                    <button type="button" data-step="1" aria-label="Increase quantity"><i class="fa-solid fa-plus"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {{-- 2. Photos --}}
+                    <section class="ex-step">
+                        <h2 class="ex-step__title"><span class="ex-step__num">2</span>Photos</h2>
+                        @include('frontend.edu-exchange.partials.photos', ['hint' => '(Up to 5 photos, JPG/PNG, Max 5 MB each)'])
+                    </section>
+
+                    {{-- 3. Preferences --}}
+                    <section class="ex-step">
+                        <h2 class="ex-step__title"><span class="ex-step__num">3</span><span data-donate="Donation Preferences" data-request="Request Preferences">Donation Preferences</span></h2>
+                        <span class="ex-label"><span data-donate="Donation For" data-request="Requesting For">Donation For</span> <span class="ex-req">*</span></span>
+                        <div class="ex-radios mb-3">
+                            @foreach ($donationFor as $option)
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="donation_for" id="exFor{{ $option['value'] }}" value="{{ $option['value'] }}" @checked($loop->first)>
+                                    <label class="form-check-label" for="exFor{{ $option['value'] }}">{{ $option['label'] }}@if ($option['note'])<small>{{ $option['note'] }}</small>@endif</label>
+                                </div>
+                            @endforeach
+                        </div>
+                        <span class="ex-label">Delivery / Handover Option <span class="ex-req">*</span></span>
+                        <div class="ex-choices ex-choices--3">
+                            @foreach ($handover as $option)
+                                <label class="ex-choice">
+                                    <input type="radio" name="handover" value="{{ $option['value'] }}" @checked($loop->first)>
+                                    <span class="ex-choice__box">
+                                        <i class="fa-solid {{ $option['icon'] }} ex-choice__icon ex-ink--green" aria-hidden="true"></i>
+                                        <span><strong>{{ $option['title'] }}</strong><small>{{ $option['text'] }}</small></span>
+                                    </span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </section>
+
+                    {{-- 4. Location & contact --}}
+                    <section class="ex-step">
+                        <h2 class="ex-step__title"><span class="ex-step__num">4</span>Your Location &amp; Contact</h2>
+                        <div class="ex-row ex-row--2 mb-0">
+                            <div>
+                                <label class="ex-label" for="exDonCity">City / Location <span class="ex-req">*</span></label>
+                                <div class="ex-select-icon">
+                                    <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                                    <select id="exDonCity" class="form-select">
+                                        @foreach ($cities as $city)<option>{{ $city }}</option>@endforeach
+                                    </select>
+                                </div>
+                            </div>
+                            <div>
+                                <span class="ex-label">Contact Preference <span class="ex-req">*</span></span>
+                                <div class="ex-radios" style="gap: 0.5rem;">
+                                    <label class="ex-radio-box"><input type="radio" name="don_contact" value="chat" checked>Platform Enquiry / Chat</label>
+                                    <label class="ex-radio-box"><input type="radio" name="don_contact" value="phone"><i class="fa-solid fa-phone text-secondary" aria-hidden="true"></i>Show Phone Number</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-check ex-confirm">
+                            <input class="form-check-input" type="checkbox" id="exDonConfirm" checked>
+                            <label class="form-check-label" for="exDonConfirm"><span data-donate="I confirm that the items listed are genuine and I am willing to donate them for educational use only." data-request="I confirm that this request is genuine and the items will be used for educational purposes only.">I confirm that the items listed are genuine and I am willing to donate them for educational use only.</span> <span class="ex-req">*</span></label>
+                        </div>
+                    </section>
+
+                    <div class="ex-form__actions">
+                        <button type="button" class="ex-btn ex-btn--outline-green ex-btn--lg js-ex-draft"><i class="fa-regular fa-floppy-disk"></i>Save as Draft</button>
+                        <button type="submit" class="ex-btn ex-btn--green ex-btn--lg"><i class="fa-solid fa-paper-plane"></i><span data-donate="Submit Donation Listing" data-request="Submit Request">Submit Donation Listing</span></button>
+                    </div>
+                </form>
+            </div>
+
+            {{-- Sidebar --}}
+            <aside class="ex-aside">
+                <section class="ex-card ex-box">
+                    <h2 class="ex-box__title"><i class="fa-solid fa-clipboard-list"></i>How It Works?</h2>
+                    <ol class="ex-steps">
+                        @foreach ($howItWorks as $step)
+                            <li><i class="fa-solid {{ $step['icon'] }}" aria-hidden="true"></i><span>{{ $step['text'] }}</span></li>
+                        @endforeach
+                    </ol>
+                </section>
+
+                <section class="ex-card ex-box">
+                    <h2 class="ex-box__title">You Can Donate</h2>
+                    <div class="ex-minis">
+                        @foreach ($canDonate as $item)
+                            <a href="{{ route('edu-exchange.give-back') }}" class="ex-mini">
+                                <i class="fa-solid {{ $item['icon'] }} ex-ink--{{ $item['tone'] }}" aria-hidden="true"></i>
+                                <span>{{ $item['label'] }}</span>
+                            </a>
+                        @endforeach
+                    </div>
+                </section>
+
+                <section class="ex-card ex-box ex-box--note">
+                    <h2 class="ex-box__title"><i class="fa-solid fa-shield-halved"></i>Important Guidelines</h2>
+                    <ul class="ex-checklist">
+                        @foreach ($guidelines as $line)
+                            <li><i class="fa-solid fa-check"></i>{{ $line }}</li>
+                        @endforeach
+                    </ul>
+                </section>
+
+                <section class="ex-card ex-box ex-box--impact">
+                    <h2 class="ex-box__title"><i class="fa-solid fa-hand-holding-heart"></i>Make a Bigger Impact</h2>
+                    <p>You can also donate in bulk or support a specific donation campaign.</p>
+                    <a href="{{ route('edu-exchange.give-back') }}" class="ex-btn ex-btn--outline-green ex-btn--block">View Donation Campaigns <i class="fa-solid fa-arrow-right"></i></a>
+                </section>
+            </aside>
+        </div>
+    </div>
+</div>
+@endsection
+
+@push('scripts')
+<script src="{{ \App\Support\AssetVersion::url('assets/js/edu-exchange.js') }}" defer></script>
+@endpush

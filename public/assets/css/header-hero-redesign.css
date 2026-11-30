@@ -1869,3 +1869,81 @@ body.location-picker-open {
   font-size: 0.8125rem;
   color: #b91c1c;
 }
+
+/* ---------- Edu Exchange menu ----------
+   A dropdown beside the logo from 992px up (the old main-nav rules hide .header-main-nav below
+   1200px, so this one is shown again); below 992px the links sit in the mobile menu instead. */
+@media (min-width: 992px) {
+  .header-main-nav.header-main-nav--edu {
+    display: flex !important;
+    flex: 0 0 auto;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .header-main-nav.header-main-nav--edu {
+    display: none !important;
+  }
+}
+
+.header-nav-link.is-active {
+  color: var(--snw-blue);
+}
+
+.header-main-nav--edu .dropdown-menu {
+  min-width: 230px;
+}
+
+.header-main-nav--edu .dropdown-item {
+  padding: 7px 14px;
+  color: #2b3340;
+  font-weight: 500;
+}
+
+.header-main-nav--edu .dropdown-item i {
+  color: #15803d;
+}
+
+.header-main-nav--edu .dropdown-item:hover,
+.header-main-nav--edu .dropdown-item:focus,
+.header-main-nav--edu .dropdown-item.active {
+  background: #f0fdf4;
+  color: #14532d;
+}
+
+.header-mobile-group {
+  display: grid;
+  gap: 2px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.header-mobile-group__title {
+  padding: 2px 4px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.header-mobile-group__link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: #1e293b;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.header-mobile-group__link i {
+  color: #15803d;
+}
+
+.header-mobile-group__link:hover,
+.header-mobile-group__link.is-active {
+  background: #f0fdf4;
+  color: #14532d;
+}

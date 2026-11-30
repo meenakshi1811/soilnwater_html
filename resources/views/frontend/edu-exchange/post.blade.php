@@ -1,0 +1,299 @@
+@extends('frontend.layouts.app')
+@section('meta_title', 'Post a Listing – Edu Exchange | SoilnWater')
+@section('meta_description', 'Sell, donate, exchange or request books, uniforms, stationery and other educational items on SoilnWater Edu Exchange.')
+
+@push('styles')
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/edu-exchange.css') }}">
+@endpush
+
+@section('content')
+@php
+    // Static content for now (no database yet)
+    $listingTypes = [
+        ['value' => 'sale', 'title' => 'For Sale', 'text' => 'Sell new or used items', 'icon' => 'fa-tag', 'tone' => 'green'],
+        ['value' => 'donate', 'title' => 'Donate', 'text' => 'Give for free to those in need', 'icon' => 'fa-heart', 'tone' => 'red'],
+        ['value' => 'exchange', 'title' => 'Exchange', 'text' => 'Swap with another user', 'icon' => 'fa-right-left', 'tone' => 'green'],
+        ['value' => 'wanted', 'title' => 'Wanted', 'text' => '(Looking For) Request a specific item / Item list', 'icon' => 'fa-magnifying-glass', 'tone' => 'orange'],
+    ];
+    $selectedType = in_array(request('type'), array_column($listingTypes, 'value'), true) ? request('type') : 'sale';
+
+    $mainCategories = ['Books', 'School Uniforms & Dresses', 'Stationery', 'School Bags', 'Shoes', 'Sports Items', 'Study Equipment & Gadgets', 'Lab & Science Kits', 'School & Hostel Essentials', 'Art & Craft', 'Others'];
+    $classes = ['Nursery – KG', 'Class 1–5', 'Class 6–8', 'Class 9–10', 'Class 11–12', 'Undergraduate', 'Postgraduate', 'Competitive Exams', 'Other'];
+    $boards = ['CBSE', 'ICSE', 'Uttarakhand Board', 'State Board', 'University', 'Other'];
+    $states = ['Uttarakhand', 'Uttar Pradesh', 'Delhi', 'Himachal Pradesh', 'Punjab', 'Haryana'];
+    $cities = ['Dehradun', 'Haridwar', 'Rishikesh', 'Roorkee', 'Haldwani', 'Nainital'];
+
+    $guide = [
+        'Choose the right listing type (Sell, Donate, Exchange or Wanted).',
+        'Add a clear and descriptive title.',
+        'Select the correct category and condition.',
+        'Upload good quality and real photos (multiple angles if possible).',
+        'Mention class, board, edition and other important details.',
+        'Set a fair price or mark it as Donation.',
+        'Provide your location and delivery option.',
+    ];
+
+    $popular = [
+        ['label' => 'Books', 'icon' => 'fa-book', 'tone' => 'orange'],
+        ['label' => 'Uniforms & Dresses', 'icon' => 'fa-shirt', 'tone' => 'blue'],
+        ['label' => 'Stationery', 'icon' => 'fa-pencil', 'tone' => 'amber'],
+        ['label' => 'School Bags', 'icon' => 'fa-bag-shopping', 'tone' => 'blue'],
+        ['label' => 'Shoes', 'icon' => 'fa-shoe-prints', 'tone' => 'slate'],
+        ['label' => 'Sports Items', 'icon' => 'fa-futbol', 'tone' => 'orange'],
+        ['label' => 'Study Equipment', 'icon' => 'fa-calculator', 'tone' => 'sky'],
+        ['label' => 'Lab & Science Kits', 'icon' => 'fa-flask', 'tone' => 'purple'],
+        ['label' => 'Art & Craft', 'icon' => 'fa-palette', 'tone' => 'red'],
+    ];
+
+    $notes = [
+        'Only educational and student-related items are allowed.',
+        'Do not list prohibited, counterfeit or unsafe items.',
+        'Use real photos and honest condition details.',
+        'All listings are subject to admin review and approval.',
+        'Be respectful and follow SoilnWater community guidelines.',
+    ];
+@endphp
+
+<div class="ex-page">
+    {{-- Hero --}}
+    <section class="ex-hero ex-hero--compact">
+        <div class="ex-container ex-hero__inner">
+            <div>
+                <span class="ex-hero__badge"><i class="fa-solid fa-leaf"></i>Edu Exchange</span>
+                <h1 class="ex-hero__title">Post a Listing</h1>
+                <p class="ex-hero__text mb-0">Sell, Donate, Exchange or Request educational items</p>
+            </div>
+            @include('frontend.edu-exchange.partials.hero-art', ['key' => 'hero-post'])
+        </div>
+    </section>
+
+    <div class="ex-container">
+        <div class="ex-formwrap">
+            <form class="ex-card ex-form js-ex-form" novalidate data-ex-message="Thanks! Your listing will be sent for review once posting goes live.">
+                {{-- 1. Type --}}
+                <section class="ex-step">
+                    <h2 class="ex-step__title"><span class="ex-step__num">1</span>Choose Listing Type <span class="ex-req">*</span></h2>
+                    <div class="ex-choices">
+                        @foreach ($listingTypes as $type)
+                            <label class="ex-choice">
+                                <input type="radio" name="listing_type" value="{{ $type['value'] }}" @checked($type['value'] === $selectedType)>
+                                <span class="ex-choice__box">
+                                    <i class="fa-solid {{ $type['icon'] }} ex-choice__icon ex-ink--{{ $type['tone'] }}" aria-hidden="true"></i>
+                                    <span><strong>{{ $type['title'] }}</strong><small>{{ $type['text'] }}</small></span>
+                                </span>
+                            </label>
+                        @endforeach
+                    </div>
+                </section>
+
+                {{-- 2. Item details --}}
+                <section class="ex-step">
+                    <h2 class="ex-step__title"><span class="ex-step__num">2</span>Item Details</h2>
+                    <div class="ex-row ex-row--2">
+                        <div>
+                            <label class="ex-label" for="exTitle">Listing Title <span class="ex-req">*</span></label>
+                            <input type="text" id="exTitle" class="form-control" placeholder="e.g. NCERT Class 10 Books Set, School Uniform (Class 6–10)">
+                        </div>
+                        <div>
+                            <label class="ex-label" for="exCategory">Main Category <span class="ex-req">*</span></label>
+                            <select id="exCategory" class="form-select">
+                                <option value="">Select Category</option>
+                                @foreach ($mainCategories as $category)<option>{{ $category }}</option>@endforeach
+                            </select>
+                        </div>
+                    </div>
+                    <div class="ex-row ex-row--2">
+                        <div>
+                            <label class="ex-label" for="exSubcategory">Subcategory</label>
+                            <select id="exSubcategory" class="form-select">
+                                <option value="">Select Subcategory</option>
+                                <option>Textbooks</option>
+                                <option>Reference Books</option>
+                                <option>Story Books</option>
+                                <option>Guides &amp; Workbooks</option>
+                            </select>
+                        </div>
+                        <div>
+                            <span class="ex-label">Item Condition <span class="ex-req">*</span></span>
+                            <div class="ex-segs" role="radiogroup" aria-label="Item Condition">
+                                @foreach (['New', 'Like New', 'Good', 'Fair'] as $condition)
+                                    <label class="ex-seg"><input type="radio" name="condition" value="{{ $condition }}" @checked($condition === 'Good')><span>{{ $condition }}</span></label>
+                                @endforeach
+                            </div>
+                        </div>
+                    </div>
+                    <div class="ex-row ex-row--3">
+                        <div>
+                            <label class="ex-label" for="exBrand">Brand / Publisher</label>
+                            <input type="text" id="exBrand" class="form-control" placeholder="e.g. NCERT, Arihant, etc.">
+                        </div>
+                        <div>
+                            <label class="ex-label" for="exClass">Class / Course</label>
+                            <select id="exClass" class="form-select">
+                                <option value="">Select Class / Course</option>
+                                @foreach ($classes as $class)<option>{{ $class }}</option>@endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="ex-label" for="exBoard">Board / University</label>
+                            <select id="exBoard" class="form-select">
+                                <option value="">Select Board / University</option>
+                                @foreach ($boards as $board)<option>{{ $board }}</option>@endforeach
+                            </select>
+                        </div>
+                    </div>
+                    <label class="ex-label" for="exDescription">Description <span class="ex-req">*</span></label>
+                    @include('frontend.edu-exchange.partials.editor', ['id' => 'exDescription', 'max' => 1000, 'placeholder' => 'Describe the item, its condition, included items, edition, etc.'])
+                </section>
+
+                {{-- 3. Price --}}
+                <section class="ex-step">
+                    <h2 class="ex-step__title"><span class="ex-step__num">3</span>Pricing &amp; Quantity</h2>
+                    <div class="ex-row ex-row--qty">
+                        <div>
+                            <label class="ex-label" for="exQty">Quantity <span class="ex-req">*</span></label>
+                            <div class="ex-qty js-ex-qty">
+                                <button type="button" data-step="-1" aria-label="Decrease quantity"><i class="fa-solid fa-minus"></i></button>
+                                <input type="number" id="exQty" value="1" min="1" max="999">
+                                <button type="button" data-step="1" aria-label="Increase quantity"><i class="fa-solid fa-plus"></i></button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="ex-label" for="exOriginal">Original Price <small>(Optional)</small></label>
+                            <div class="input-group ex-money">
+                                <span class="input-group-text">₹</span>
+                                <input type="number" id="exOriginal" class="form-control" placeholder="e.g. 1,500" min="0">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="ex-label" for="exPrice">Selling Price <span class="ex-req">*</span></label>
+                            <div class="input-group ex-money">
+                                <span class="input-group-text">₹</span>
+                                <input type="number" id="exPrice" class="form-control" placeholder="e.g. 800" min="0">
+                            </div>
+                        </div>
+                        <label class="ex-check-tag"><input type="checkbox" checked>Negotiable</label>
+                    </div>
+                    <p class="ex-hint"><i class="fa-solid fa-circle-info"></i>For Donation listings, price is not required.</p>
+                </section>
+
+                {{-- 4. Photos --}}
+                <section class="ex-step">
+                    <h2 class="ex-step__title"><span class="ex-step__num">4</span>Photos</h2>
+                    @include('frontend.edu-exchange.partials.photos', ['hint' => 'Add clear photos (max 8) • JPG, PNG • Up to 5 MB each'])
+                </section>
+
+                {{-- 5. Location --}}
+                <section class="ex-step">
+                    <h2 class="ex-step__title"><span class="ex-step__num">5</span>Location &amp; Delivery</h2>
+                    <div class="ex-row ex-row--3">
+                        <div>
+                            <label class="ex-label" for="exState">State <span class="ex-req">*</span></label>
+                            <select id="exState" class="form-select">
+                                <option value="">Select State</option>
+                                @foreach ($states as $state)<option>{{ $state }}</option>@endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="ex-label" for="exCity">City <span class="ex-req">*</span></label>
+                            <select id="exCity" class="form-select">
+                                <option value="">Select City</option>
+                                @foreach ($cities as $city)<option>{{ $city }}</option>@endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="ex-label" for="exPin">PIN Code</label>
+                            <input type="text" id="exPin" class="form-control" placeholder="e.g. 248001" inputmode="numeric" maxlength="6">
+                        </div>
+                    </div>
+                    <span class="ex-label">Delivery / Pickup Option <span class="ex-req">*</span></span>
+                    <div class="ex-radios">
+                        @foreach (['pickup' => 'Pickup Only', 'shipping' => 'Shipping Only', 'both' => 'Both (Pickup & Shipping)'] as $value => $label)
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="delivery" id="exDelivery{{ $value }}" value="{{ $value }}" @checked($value === 'pickup')>
+                                <label class="form-check-label" for="exDelivery{{ $value }}">{{ $label }}</label>
+                            </div>
+                        @endforeach
+                    </div>
+                </section>
+
+                {{-- 6. Contact --}}
+                <section class="ex-step">
+                    <h2 class="ex-step__title"><span class="ex-step__num">6</span>Contact &amp; Visibility</h2>
+                    <div class="ex-row ex-row--2">
+                        <div>
+                            <span class="ex-label">Contact Preference <span class="ex-req">*</span></span>
+                            <div class="ex-radios">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="contact" id="exContactChat" value="chat" checked>
+                                    <label class="form-check-label" for="exContactChat">Platform Enquiry / Chat</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="contact" id="exContactPhone" value="phone">
+                                    <label class="form-check-label" for="exContactPhone">Show Phone Number <i class="fa-solid fa-circle-info text-secondary" title="Your number will be visible on the listing"></i></label>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="ex-label" for="exAvailability">Availability</label>
+                            <div class="ex-avail">
+                                <select id="exAvailability" class="form-select">
+                                    <option>Available</option>
+                                    <option>Reserved</option>
+                                    <option>Sold / Given Away</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-check ex-confirm">
+                        <input class="form-check-input" type="checkbox" id="exConfirm">
+                        <label class="form-check-label" for="exConfirm">I confirm that I own this item or have the authority to sell, donate or exchange it, and the information provided is true and accurate. <span class="ex-req">*</span></label>
+                    </div>
+                </section>
+
+                <div class="ex-form__actions">
+                    <button type="button" class="ex-btn ex-btn--outline-green ex-btn--lg js-ex-draft"><i class="fa-regular fa-floppy-disk"></i>Save as Draft</button>
+                    <button type="submit" class="ex-btn ex-btn--green ex-btn--lg"><i class="fa-solid fa-paper-plane"></i>Submit Listing for Review</button>
+                </div>
+            </form>
+
+            {{-- Sidebar --}}
+            <aside class="ex-aside">
+                <section class="ex-card ex-box">
+                    <h2 class="ex-box__title"><i class="fa-solid fa-book-open"></i>Item Listing Guide</h2>
+                    <ul class="ex-checklist">
+                        @foreach ($guide as $line)
+                            <li><i class="fa-solid fa-circle-check"></i>{{ $line }}</li>
+                        @endforeach
+                    </ul>
+                </section>
+
+                <section class="ex-card ex-box">
+                    <h2 class="ex-box__title">Popular Categories</h2>
+                    <div class="ex-minis">
+                        @foreach ($popular as $category)
+                            <a href="{{ route('edu-exchange.index') }}" class="ex-mini">
+                                <i class="fa-solid {{ $category['icon'] }} ex-ink--{{ $category['tone'] }}" aria-hidden="true"></i>
+                                <span>{{ $category['label'] }}</span>
+                            </a>
+                        @endforeach
+                    </div>
+                </section>
+
+                <section class="ex-card ex-box ex-box--note">
+                    <h2 class="ex-box__title"><i class="fa-solid fa-shield-halved"></i>Important Notes</h2>
+                    <ul class="ex-dots">
+                        @foreach ($notes as $note)
+                            <li>{{ $note }}</li>
+                        @endforeach
+                    </ul>
+                </section>
+            </aside>
+        </div>
+    </div>
+</div>
+@endsection
+
+@push('scripts')
+<script src="{{ \App\Support\AssetVersion::url('assets/js/edu-exchange.js') }}" defer></script>
+@endpush
