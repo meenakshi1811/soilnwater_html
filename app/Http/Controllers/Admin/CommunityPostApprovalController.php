@@ -438,7 +438,9 @@ class CommunityPostApprovalController extends Controller
         $manageTitle = $compact ? 'Review post' : 'Manage post';
 
         $actions = '<div class="d-flex gap-1 justify-content-end align-items-center flex-nowrap community-post-actions">'
-            .'<a href="'.route('admin.community-posts.show', $post).'" class="btn btn-sm btn-outline-secondary" title="'.$manageTitle.'"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i><span class="visually-hidden">'.$manageTitle.'</span></a>';
+            .'<a href="'.route('admin.community-posts.show', $post).'" class="btn btn-sm btn-outline-secondary" title="'.$manageTitle.'"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i><span class="visually-hidden">'.$manageTitle.'</span></a>'
+            // The post's own edit form (admins may edit any post; their changes go live straight away)
+            .'<a href="'.route('community.posts.edit', $post).'" class="btn btn-sm btn-outline-primary" title="Edit post"><i class="fa-solid fa-pen" aria-hidden="true"></i><span class="visually-hidden">Edit post</span></a>';
 
         if ($post->isPendingApproval()) {
             $actions .= '<button type="button" class="btn btn-sm btn-success js-approve" data-slug="'.e($post->slug).'" title="Approve"><i class="fa-solid fa-check" aria-hidden="true"></i><span class="visually-hidden">Approve</span></button>'
