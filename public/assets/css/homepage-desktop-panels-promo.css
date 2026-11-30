@@ -351,9 +351,9 @@
   }
 }
 
-/* Picture-only cards (businesses, services, education, study material, consultants): the same
-   picture box as the Offers & Ads cards (16:10 in an 8px white frame), so side-by-side sections
-   match. The whole picture shows in it, nothing cut. */
+/* Picture-only cards (businesses, services, education, study material, consultants): the card is
+   as big as the Offers & Ads cards beside it (it fills its row like they do); the whole picture
+   shows, nothing cut, centred in the white card where the text used to be. */
 .homepage-root .homepage-popular-near-card--image-only,
 .homepage-root .homepage-popular-services-card--image-only,
 .homepage-root .homepage-education-knowledge-card--image-only,
@@ -370,7 +370,7 @@
 .homepage-root .homepage-consultants-card--image-only > .homepage-consultants-card__media {
   position: relative;
   aspect-ratio: 16 / 10;
-  flex: 0 0 auto;
+  flex: 1 0 auto;
   height: auto;
   min-height: 0;
   max-height: none;
@@ -384,21 +384,11 @@
 .homepage-root .homepage-education-knowledge-card--image-only > .homepage-education-knowledge-card__media img,
 .homepage-root .homepage-study-library-card--image-only > .homepage-study-library-card__media img,
 .homepage-root .homepage-consultants-card--image-only > .homepage-consultants-card__media img {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
-}
-
-/* Each card at the top of its row, as the Offers & Ads cards are, so the pictures of side-by-side
-   sections line up row by row */
-@media (min-width: 768px) {
-  .homepage-desktop-panels .homepage-popular-near__grid > .homepage-popular-near-card--image-only,
-  .homepage-desktop-panels .homepage-popular-services__grid > .homepage-popular-services-card--image-only,
-  .homepage-desktop-panels .homepage-education-knowledge__grid > .homepage-education-knowledge-card--image-only,
-  .homepage-desktop-panels .homepage-study-library__grid > .homepage-study-library-card--image-only,
-  .homepage-desktop-panels .homepage-consultants__grid > .homepage-consultants-card--image-only {
-    height: auto;
-    align-self: start;
-  }
+  object-position: center;
 }
