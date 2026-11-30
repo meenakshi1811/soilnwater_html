@@ -3,7 +3,7 @@
 @section('meta_description', 'Sell, donate, exchange or request books, uniforms, stationery and other educational items on SoilnWater Edu Exchange.')
 
 @push('styles')
-<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/edu-exchange.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/css/edu-exchange.css') }}?v={{ @filemtime(public_path('assets/css/edu-exchange.css')) }}">
 @endpush
 
 @section('content')
@@ -295,5 +295,5 @@
 @endsection
 
 @push('scripts')
-<script src="{{ \App\Support\AssetVersion::url('assets/js/edu-exchange.js') }}" defer></script>
+<script src="{{ asset('assets/js/edu-exchange.js') }}?v={{ @filemtime(public_path('assets/js/edu-exchange.js')) }}" defer></script>
 @endpush
