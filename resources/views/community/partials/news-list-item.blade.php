@@ -17,13 +17,8 @@
 @endphp
 <article class="community-news-list-item">
     <a href="{{ route('community.show', $post) }}" class="community-news-list-item__thumb-link">
-        @if ($post->featuredImageUrl())
-            <img src="{{ $post->featuredImageUrl() }}" alt="{{ $post->title }}" class="community-news-list-item__thumb" loading="lazy">
-        @else
-            <div class="community-news-list-item__thumb community-news-list-item__thumb--placeholder" aria-hidden="true">
-                <i class="fa-solid {{ $portalCopy['featured_icon'] }}"></i>
-            </div>
-        @endif
+        {{-- No picture of its own: the community banner's picture --}}
+        <img src="{{ $post->featuredImageUrl() ?: \App\Support\CommunityBanner::url(600) }}" alt="{{ $post->title }}" class="community-news-list-item__thumb" loading="lazy">
     </a>
     <div class="community-news-list-item__body">
         <div class="community-news-list-item__top">

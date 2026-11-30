@@ -163,11 +163,8 @@
                 <section class="community-news-hero" aria-label="Featured {{ $portalLabelShort }}">
                     <div class="community-news-hero__featured-wrap">
                     <a href="{{ route('community.show', $featured) }}" class="community-news-hero__featured">
-                        @if ($featured->featuredImageUrl())
-                            <img src="{{ $featured->featuredImageUrl() }}" alt="{{ $featured->title }}">
-                        @else
-                            <div class="community-news-hero__featured-placeholder"><i class="fa-solid {{ $featuredIcon }}"></i></div>
-                        @endif
+                        {{-- No picture of its own: the community banner's picture --}}
+                        <img src="{{ $featured->featuredImageUrl() ?: \App\Support\CommunityBanner::url(1200) }}" alt="{{ $featured->title }}">
                         <div class="community-news-hero__featured-overlay">
                             <span class="community-news-hero__badge">{{ $featuredBadge }}</span>
                             <h2>{{ $featured->title }}</h2>
@@ -190,11 +187,7 @@
                             <div class="community-news-hero__side-wrap">
                             <a href="{{ route('community.show', $sidePost) }}" class="community-news-hero__side-card">
                                 <div class="community-news-hero__side-thumb">
-                                    @if ($sidePost->featuredImageUrl())
-                                        <img src="{{ $sidePost->featuredImageUrl() }}" alt="{{ $sidePost->title }}" loading="lazy">
-                                    @else
-                                        <div class="community-news-hero__side-thumb-placeholder"><i class="fa-solid fa-image"></i></div>
-                                    @endif
+                                    <img src="{{ $sidePost->featuredImageUrl() ?: \App\Support\CommunityBanner::url(300) }}" alt="{{ $sidePost->title }}" loading="lazy">
                                 </div>
                                 <div class="community-news-hero__side-body">
                                     <span class="community-news-hero__side-category community-news-list-item__category--{{ $sideCategorySlug }}">{{ strtoupper($sideCategory) }}</span>

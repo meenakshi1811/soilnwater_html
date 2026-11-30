@@ -42,15 +42,10 @@
                 <li>
                     <a href="{{ route('community.show', $trendingPost) }}" class="community-news-trending-card">
                         <span class="community-news-trending-card__rank">{{ $index + 1 }}</span>
-                        @if($trendingPost->featuredImageUrl())
-                            <span class="community-news-trending-card__thumb">
-                                <img src="{{ $trendingPost->featuredImageUrl() }}" alt="" loading="lazy">
-                            </span>
-                        @else
-                            <span class="community-news-trending-card__thumb community-news-trending-card__thumb--placeholder" aria-hidden="true">
-                                <i class="fa-solid fa-newspaper"></i>
-                            </span>
-                        @endif
+                        {{-- No picture of its own: the community banner's picture --}}
+                        <span class="community-news-trending-card__thumb">
+                            <img src="{{ $trendingPost->featuredImageUrl() ?: \App\Support\CommunityBanner::url(300) }}" alt="" loading="lazy">
+                        </span>
                         <span class="community-news-trending-card__copy">
                             <strong>{{ $trendingPost->title }}</strong>
                             <span class="community-news-trending-card__meta">

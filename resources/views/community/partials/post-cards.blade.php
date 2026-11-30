@@ -65,13 +65,8 @@
     @endif
         <article class="community-post-card h-100{{ $isSpotlight ? ' community-post-card--spotlight' : '' }}{{ $post->is_highlighted ? ' community-post-card--featured' : '' }}" style="--type-color: {{ $typeColor }};">
             <a href="{{ route('community.show', $post) }}" class="community-post-card__media-link" aria-label="Read {{ $post->title }}">
-                @if ($post->featuredImageUrl())
-                    <img src="{{ $post->featuredImageUrl() }}" alt="{{ $post->title }}" class="community-post-card__image" loading="lazy">
-                @else
-                    <div class="community-post-card__placeholder" aria-hidden="true">
-                        <i class="fa-solid fa-newspaper"></i>
-                    </div>
-                @endif
+                {{-- No picture of its own: the community banner's picture --}}
+                <img src="{{ $post->featuredImageUrl() ?: \App\Support\CommunityBanner::url(800) }}" alt="{{ $post->title }}" class="community-post-card__image" loading="lazy">
                 <div class="community-post-card__media-overlay"></div>
                 @if ($spotlightBadges !== [])
                     <div class="community-post-card__spotlight-badges">

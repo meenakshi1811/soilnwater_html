@@ -1,7 +1,7 @@
     .community-hero {
         background:
             linear-gradient(90deg, rgba(8, 42, 48, 0.78) 0%, rgba(12, 58, 52, 0.58) 48%, rgba(10, 48, 44, 0.42) 100%),
-            url('https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1920&q=80') center/cover no-repeat;
+            url('{{ \App\Support\CommunityBanner::url(1920) }}') center/cover no-repeat;
         color: #fff;
         padding: clamp(36px, 4.5vw, 56px) clamp(16px, 2.5vw, 40px) 32px;
         position: relative;
