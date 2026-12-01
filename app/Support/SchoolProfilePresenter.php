@@ -338,10 +338,10 @@ final class SchoolProfilePresenter
         return $teachers > 0 ? $teachers : InstituteProfileDetails::default('faculty_count');
     }
 
-    /** ('' for a college: no board result) */
+    /** ('' for a college or an institute: no board result) */
     public function boardResultPercent(): string
     {
-        if ($this->forCollege()) {
+        if (! $this->institute->hasSchoolBoardDetails()) {
             return '';
         }
 
@@ -385,8 +385,8 @@ final class SchoolProfilePresenter
     /** @return list<string> */
     public function streams(): array
     {
-        // (a college has no Class XI & XII streams)
-        if ($this->forCollege()) {
+        // (a college or an institute has no Class XI & XII streams)
+        if (! $this->institute->hasSchoolBoardDetails()) {
             return [];
         }
 

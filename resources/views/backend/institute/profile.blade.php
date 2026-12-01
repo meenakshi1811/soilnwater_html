@@ -157,7 +157,8 @@
                     </template>
                     <button type="button" class="btn btn-sm btn-outline-secondary" id="addCourseWingRow">+ Add course / program</button>
 
-                    @unless($institute->isCollegeProfile())
+                    {{-- (a school's only: a college or an institute has no Class XI & XII streams) --}}
+                    @if($institute->hasSchoolBoardDetails())
                     <label class="form-label d-block mt-3 mb-1">Streams in Class XI &amp; XII</label>
                     <div id="streamsWrap" class="inst-stream-rows">
                         @foreach ($streamsList ?: [''] as $stream)

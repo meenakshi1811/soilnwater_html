@@ -84,7 +84,7 @@ class InstituteProfileController extends Controller
         }
         $request->merge([
             'course_wings' => InstituteCourseWings::filledRows($wingRows),
-            'streams' => $isCollege ? [] : InstituteCourseWings::cleanStreams($request->input('streams', [])),
+            'streams' => ! $institute->hasSchoolBoardDetails() ? [] : InstituteCourseWings::cleanStreams($request->input('streams', [])),
         ]);
 
         // Colleges and institutes give their university; schools their board
@@ -233,11 +233,14 @@ class InstituteProfileController extends Controller
         if ($detailsInForm) {
             $profileMeta = InstituteProfileDetails::toMeta($validated['details'] ?? [], $byAdmin, $profileMeta);
         }
-        // (a college has no Class XI & XII streams, co-education line or board result)
-        if ($isCollege) {
+        // (a college or an institute has no Class XI & XII streams or board result; a college has no
+        // co-education line either)
+        if (! $institute->hasSchoolBoardDetails()) {
             $profileMeta['streams'] = [];
-            $profileMeta['co_educational_label'] = '';
             $profileMeta['board_result_percent'] = '';
+        }
+        if ($isCollege) {
+            $profileMeta['co_educational_label'] = '';
         }
 
         $institute->update([

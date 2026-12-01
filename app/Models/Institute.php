@@ -382,6 +382,15 @@ class Institute extends Model
         return self::roleUsesUniversity($this->user?->role);
     }
 
+    /**
+     * Class XI & XII streams and a board result are a school's: a college or an institute (affiliated
+     * to a university, not a board) has neither.
+     */
+    public function hasSchoolBoardDetails(): bool
+    {
+        return ! $this->usesUniversityAffiliation();
+    }
+
     /** "University" (college, institute) or "Board" (school) */
     public function affiliationLabel(): string
     {
