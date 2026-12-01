@@ -2021,6 +2021,10 @@
   // Featured business row: prev/next arrows (tablet + desktop) instead of a visible scrollbar;
   // each arrow shows only while there are more cards in its direction. The row also moves on
   // by one card on its own (see autoplay below).
+  // TEMP (memory check): every homepage carousel holds still for the first 5 minutes after the page
+  // opens, then carries on as normal. Remove this line and the autoplayPaused checks in main.js afterwards.
+  window.snwAutoplayPausedUntil = Date.now() + 5 * 60 * 1000;
+
   document.addEventListener('DOMContentLoaded', function () {
     const zoomDialog = document.getElementById('featuredZoomDialog');
     const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2124,6 +2128,7 @@
         const active = document.activeElement;
         const now = Date.now();
         return hovering || touching || !inView || document.hidden
+          || now < (window.snwAutoplayPausedUntil || 0)
           || now - lastVisitorMove < QUIET_AFTER_VISITOR
           || now - lastScroll < 400
           || (zoomDialog && zoomDialog.open)

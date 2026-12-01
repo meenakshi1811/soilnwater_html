@@ -103,6 +103,8 @@ window.initHeaderLocationAutocomplete = window.initHeaderLocationAutocomplete ||
 })();
 
 (function(){
+  // TEMP (memory check): the homepage sets window.snwAutoplayPausedUntil; until then no slider moves on its own
+  const autoplayPaused = () => Date.now() < (window.snwAutoplayPausedUntil || 0);
   const sliders = Array.from(document.querySelectorAll('.ad-slider, .auto-ad-slider'))
     .filter((element, index, all) => all.indexOf(element) === index);
 
@@ -239,7 +241,7 @@ window.initHeaderLocationAutocomplete = window.initHeaderLocationAutocomplete ||
     const startAuto = () => {
       stopAuto();
       autoTimer = setTimeout(function tick() {
-        goTo(activeIndex + 1);
+        if (!autoplayPaused()) goTo(activeIndex + 1);
         autoTimer = setTimeout(tick, autoIntervalMs);
       }, initialDelayMs);
     };
@@ -332,7 +334,7 @@ window.initCardCarousels = function initCardCarousels(){
           stopAuto();
           return;
         }
-        scrollByStep(1);
+        if (!autoplayPaused()) scrollByStep(1);
         autoTimer = setTimeout(tick, autoIntervalMs);
       }, initialDelayMs);
     };
