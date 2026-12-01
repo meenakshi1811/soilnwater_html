@@ -102,9 +102,174 @@ window.initHeaderLocationAutocomplete = window.initHeaderLocationAutocomplete ||
   startAuto();
 })();
 
+// Autoplay for the ad sliders and card carousels below. One timer per slider, never more: a
+// slider moves on its own only while it is on screen, the tab is visible, and nobody is
+// hovering (mouse), keyboard-browsing, touching or swiping it. After a touch, swipe or arrow
+// click it waits a few seconds before moving again. Off on a device opened once with
+// ?autoplay=off (back on with ?autoplay=on), the same switch as the homepage featured row.
+(function (global) {
+  const QUIET_AFTER_VISITOR = 5000;
+
+  const deviceOff = (function () {
+    try {
+      const choice = new URLSearchParams(global.location.search).get('autoplay');
+      if (choice === 'off') global.localStorage.setItem('snw_autoplay_off', '1');
+      if (choice === 'on') global.localStorage.removeItem('snw_autoplay_off');
+      return global.localStorage.getItem('snw_autoplay_off') === '1';
+    } catch (e) {
+      return false;
+    }
+  })();
+
+  // TEMP (memory check): the homepage sets window.snwAutoplayPausedUntil; until then nothing moves
+  const globallyPaused = () => Date.now() < (global.snwAutoplayPausedUntil || 0);
+
+  // One observer and one tab-visibility listener shared by every slider
+  const controllers = new Map();
+  const observer = typeof IntersectionObserver !== 'undefined'
+    ? new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        const controller = controllers.get(entry.target);
+        if (controller) controller.setInView(entry.isIntersecting);
+      });
+    }, { threshold: 0.25 })
+    : null;
+
+  document.addEventListener('visibilitychange', function () {
+    controllers.forEach(function (controller) { controller.wake(); });
+  });
+
+  // options: step() moves on one slide/card; canRun() says whether there is anywhere to move;
+  // halt() stops a move under way; intervalMs / initialDelayMs as before; pauseOnHover (default true).
+  global.snwAutoplay = function (root, options) {
+    if (controllers.has(root)) return controllers.get(root);
+
+    const canRun = options.canRun || function () { return true; };
+    let timer = null;
+    let enabled = false;
+    let hovering = false;
+    let focused = false;
+    let touching = false;
+    let inView = !observer;
+    let quietUntil = 0;
+    let hasMoved = false;
+    let lastStepAt = 0;
+
+    const clear = function () {
+      if (timer) clearTimeout(timer);
+      timer = null;
+    };
+
+    const blocked = function () {
+      return !enabled || deviceOff || hovering || focused || touching || !inView || document.hidden || !canRun();
+    };
+
+    // (Re)plan the single timer, or drop it while something is holding the slider still
+    const plan = function (delay) {
+      clear();
+      if (blocked()) return;
+      timer = setTimeout(tick, Math.max(delay, quietUntil - Date.now()));
+    };
+
+    function tick() {
+      timer = null;
+      if (blocked()) return;
+      if (Date.now() < quietUntil) {
+        plan(0);
+        return;
+      }
+      if (!globallyPaused()) {
+        options.step();
+        lastStepAt = Date.now();
+      }
+      hasMoved = true;
+      plan(options.intervalMs);
+    }
+
+    // Something that held it still has gone: carry on, unless a timer is already waiting
+    const wake = function () {
+      if (blocked()) {
+        clear();
+      } else if (!timer) {
+        plan(hasMoved ? options.intervalMs : options.initialDelayMs);
+      }
+    };
+
+    const visitorMoved = function () {
+      quietUntil = Date.now() + QUIET_AFTER_VISITOR;
+      plan(options.intervalMs);
+    };
+
+    if (options.pauseOnHover !== false) {
+      root.addEventListener('pointerenter', function (event) {
+        if (event.pointerType !== 'mouse') return;
+        hovering = true;
+        clear();
+      });
+      root.addEventListener('pointerleave', function (event) {
+        if (event.pointerType !== 'mouse') return;
+        hovering = false;
+        wake();
+      });
+    }
+
+    // Keyboard focus holds it still; a mouse click on an arrow button does not
+    root.addEventListener('focusin', function (event) {
+      let keyboard = true;
+      try { keyboard = event.target.matches(':focus-visible'); } catch (e) { /* older browsers */ }
+      if (!keyboard) return;
+      focused = true;
+      clear();
+    });
+    root.addEventListener('focusout', function (event) {
+      if (event.relatedTarget && root.contains(event.relatedTarget)) return;
+      focused = false;
+      wake();
+    });
+
+    root.addEventListener('touchstart', function () {
+      touching = true;
+      clear();
+      // A finger landing on an automatic move still under way stops it there
+      if (options.halt && Date.now() - lastStepAt < 2000) options.halt();
+    }, { passive: true });
+    ['touchend', 'touchcancel'].forEach(function (type) {
+      root.addEventListener(type, function () {
+        touching = false;
+        visitorMoved();
+      }, { passive: true });
+    });
+    // Sideways trackpad / shift+wheel scrolling counts as the visitor moving it
+    root.addEventListener('wheel', function (event) {
+      if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) visitorMoved();
+    }, { passive: true });
+
+    const controller = {
+      // Switch autoplay on; keeps a timer that is already waiting instead of starting another
+      start: function () {
+        enabled = true;
+        if (!timer) plan(options.initialDelayMs);
+      },
+      stop: function () {
+        enabled = false;
+        clear();
+      },
+      // The visitor moved it with an arrow or a dot
+      visitorMoved: visitorMoved,
+      setInView: function (value) {
+        inView = value;
+        wake();
+      },
+      wake: wake,
+    };
+
+    controllers.set(root, controller);
+    if (observer) observer.observe(root);
+    return controller;
+  };
+})(window);
+
 (function(){
-  // TEMP (memory check): the homepage sets window.snwAutoplayPausedUntil; until then no slider moves on its own
-  const autoplayPaused = () => Date.now() < (window.snwAutoplayPausedUntil || 0);
   const sliders = Array.from(document.querySelectorAll('.ad-slider, .auto-ad-slider'))
     .filter((element, index, all) => all.indexOf(element) === index);
 
@@ -142,8 +307,19 @@ window.initHeaderLocationAutocomplete = window.initHeaderLocationAutocomplete ||
     });
 
     let activeIndex = 0;
-    let autoTimer;
     let dots = [];
+
+    const baseIntervalMs = Number(slider.dataset.intervalMs) > 0 ? Number(slider.dataset.intervalMs) : 3500;
+    const auto = window.snwAutoplay(slider, {
+      step: () => goTo(activeIndex + 1),
+      intervalMs: Number(slider.dataset.intervalMs) > 0
+        ? Number(slider.dataset.intervalMs)
+        : (baseIntervalMs + ((sliderIndex % 5) * 250)),
+      initialDelayMs: Number(slider.dataset.initialDelayMs) >= 0
+        ? Number(slider.dataset.initialDelayMs)
+        : (600 + ((sliderIndex % 7) * 300)),
+      pauseOnHover: slider.dataset.pauseOnHover !== 'false',
+    });
 
     const updateDots = (index) => {
       if (!dots.length) return;
@@ -188,12 +364,12 @@ window.initHeaderLocationAutocomplete = window.initHeaderLocationAutocomplete ||
 
       prevBtn.addEventListener('click', () => {
         goTo(activeIndex - 1);
-        restartAuto();
+        auto.visitorMoved();
       });
 
       nextBtn.addEventListener('click', () => {
         goTo(activeIndex + 1);
-        restartAuto();
+        auto.visitorMoved();
       });
 
       controlsWrap.appendChild(prevBtn);
@@ -217,7 +393,7 @@ window.initHeaderLocationAutocomplete = window.initHeaderLocationAutocomplete ||
         dotBtn.setAttribute('aria-selected', String(index === 0));
         dotBtn.addEventListener('click', () => {
           goTo(index);
-          restartAuto();
+          auto.visitorMoved();
         });
         dotsWrap.appendChild(dotBtn);
         return dotBtn;
@@ -226,41 +402,7 @@ window.initHeaderLocationAutocomplete = window.initHeaderLocationAutocomplete ||
       slider.appendChild(dotsWrap);
     }
 
-    const stopAuto = () => {
-      if (autoTimer) clearTimeout(autoTimer);
-    };
-
-    const baseIntervalMs = Number(slider.dataset.intervalMs) > 0 ? Number(slider.dataset.intervalMs) : 3500;
-    const autoIntervalMs = Number(slider.dataset.intervalMs) > 0
-      ? Number(slider.dataset.intervalMs)
-      : (baseIntervalMs + ((sliderIndex % 5) * 250));
-    const initialDelayMs = Number(slider.dataset.initialDelayMs) >= 0
-      ? Number(slider.dataset.initialDelayMs)
-      : (600 + ((sliderIndex % 7) * 300));
-
-    const startAuto = () => {
-      stopAuto();
-      autoTimer = setTimeout(function tick() {
-        if (!autoplayPaused()) goTo(activeIndex + 1);
-        autoTimer = setTimeout(tick, autoIntervalMs);
-      }, initialDelayMs);
-    };
-
-    const restartAuto = () => {
-      startAuto();
-    };
-
-    const pauseOnHover = slider.dataset.pauseOnHover !== 'false';
-
-    if (pauseOnHover) {
-      slider.addEventListener('mouseenter', stopAuto);
-      slider.addEventListener('mouseleave', startAuto);
-    }
-
-    slider.addEventListener('focusin', stopAuto);
-    slider.addEventListener('focusout', startAuto);
-
-    startAuto();
+    auto.start();
   });
 })();
 
@@ -307,41 +449,24 @@ window.initCardCarousels = function initCardCarousels(){
       track.scrollBy({ left: direction * step, behavior: 'smooth' });
     };
 
-    let autoTimer;
-
-    const stopAuto = () => {
-      if (autoTimer) clearTimeout(autoTimer);
-    };
-
-    const baseIntervalMs = Number(slider.dataset.intervalMs) > 0 ? Number(slider.dataset.intervalMs) : 3500;
-    const autoIntervalMs = Number(slider.dataset.intervalMs) > 0
-      ? Number(slider.dataset.intervalMs)
-      : (baseIntervalMs + ((sliderIndex % 5) * 250));
-    const initialDelayMs = Number(slider.dataset.initialDelayMs) >= 0
-      ? Number(slider.dataset.initialDelayMs)
-      : (600 + ((sliderIndex % 7) * 300));
-
     const canAutoScroll = () => {
       if (items.length <= 1) return false;
       return track.scrollWidth - track.clientWidth > 2;
     };
 
-    const startAuto = () => {
-      if (!canAutoScroll()) return;
-      stopAuto();
-      autoTimer = setTimeout(function tick() {
-        if (!canAutoScroll()) {
-          stopAuto();
-          return;
-        }
-        if (!autoplayPaused()) scrollByStep(1);
-        autoTimer = setTimeout(tick, autoIntervalMs);
-      }, initialDelayMs);
-    };
-
-    const restartAuto = () => {
-      startAuto();
-    };
+    const baseIntervalMs = Number(slider.dataset.intervalMs) > 0 ? Number(slider.dataset.intervalMs) : 3500;
+    const auto = window.snwAutoplay(slider, {
+      step: () => scrollByStep(1),
+      halt: () => track.scrollTo({ left: track.scrollLeft, behavior: 'auto' }),
+      canRun: canAutoScroll,
+      intervalMs: Number(slider.dataset.intervalMs) > 0
+        ? Number(slider.dataset.intervalMs)
+        : (baseIntervalMs + ((sliderIndex % 5) * 250)),
+      initialDelayMs: Number(slider.dataset.initialDelayMs) >= 0
+        ? Number(slider.dataset.initialDelayMs)
+        : (600 + ((sliderIndex % 7) * 300)),
+      pauseOnHover: slider.dataset.pauseOnHover !== 'false',
+    });
 
     const showArrows = slider.dataset.showArrows !== 'false';
     let controlsWrap = null;
@@ -365,12 +490,12 @@ window.initCardCarousels = function initCardCarousels(){
 
       prevBtn.addEventListener('click', () => {
         scrollByStep(-1);
-        restartAuto();
+        auto.visitorMoved();
       });
 
       nextBtn.addEventListener('click', () => {
         scrollByStep(1);
-        restartAuto();
+        auto.visitorMoved();
       });
 
       controlsWrap.appendChild(prevBtn);
@@ -380,30 +505,14 @@ window.initCardCarousels = function initCardCarousels(){
 
     const syncCarouselUi = window.bindCarouselChromeSync(slider, track, controlsWrap);
 
-    const pauseOnHover = slider.dataset.pauseOnHover !== 'false';
-
-    if (pauseOnHover) {
-      slider.addEventListener('mouseenter', stopAuto);
-      slider.addEventListener('mouseleave', function () {
-        if (canAutoScroll()) {
-          startAuto();
-        }
-      });
-    }
-
-    slider.addEventListener('focusin', stopAuto);
-    slider.addEventListener('focusout', function () {
-      if (canAutoScroll()) {
-        startAuto();
-      }
-    });
-
+    // Resizes (on phones also the address bar showing/hiding while scrolling) only switch autoplay
+    // on or off; they no longer throw away the waiting timer and start a new one
     const refreshAuto = function () {
       syncCarouselUi();
       if (slider.classList.contains('auto-ad-slider') && canAutoScroll()) {
-        restartAuto();
+        auto.start();
       } else {
-        stopAuto();
+        auto.stop();
       }
     };
 
