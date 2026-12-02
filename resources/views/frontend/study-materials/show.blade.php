@@ -21,9 +21,9 @@
     $canAccessContent = $canAccessContent ?? true;
     $paymentState = $paymentState ?? ['mode' => 'free', 'submitted_at' => null, 'last_rejected_note' => null];
     $downloadUrl = auth()->check() ? route('study-materials.download', $material->slug) : route('login');
-    $readOnlineUrl = $canAccessContent && $material->canPreviewInline() && $material->fileUrl()
-        ? $material->fileUrl()
-        : $downloadUrl;
+    // Read Online: this page's own viewer (PDF.js on phones and in the Android app), never the raw
+    // PDF file, which the app's WebView would download instead of showing
+    $readOnlineUrl = $material->publicUrl().'#smViewerStage';
     $avgRating = (float) $material->average_rating;
     $filledStars = (int) round($avgRating);
     $hasBoardSolution = $material->hasBoardSolution();
@@ -538,7 +538,7 @@
                                 </a>
                             @endif
                             @if($readOnlineUrl && ($material->canPreviewInline() || $material->hasCustomWrittenContent()))
-                                <a href="{{ $readOnlineUrl }}" class="sm-btn sm-btn-outline sm-show-summary__read" target="_blank" rel="noopener">
+                                <a href="{{ $readOnlineUrl }}" class="sm-btn sm-btn-outline sm-show-summary__read">
                                     Read Online
                                 </a>
                             @endif
