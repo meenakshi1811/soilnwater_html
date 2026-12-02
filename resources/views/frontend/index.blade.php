@@ -2041,34 +2041,9 @@
       }
     })();
 
-    // Android app: its pull-to-refresh takes over a sideways swipe on these cards as soon as the
-    // finger drifts slightly downward, but only while the page is at the very top. In portrait that
-    // is exactly where the cards sit (in landscape the page is always scrolled a little to reach
-    // them, which is why swiping was smooth there). So in the app the page is kept 1px off the top:
-    // on load, when the visitor comes to rest at the top, and when a finger lands on the cards.
-    // A real pull-down still refreshes: the pull first uses up that 1px.
-    const inApp = @json(filled(request()->cookie(\App\Support\AppDeviceToken::COOKIE)))
-      || /; wv\)/.test(navigator.userAgent)
-      || /Android.*Version\/\d+(\.\d+)* Chrome\//.test(navigator.userAgent);
-    const keepOffTop = function () {
-      if (window.scrollY < 1 && document.documentElement.scrollHeight - window.innerHeight > 2) {
-        window.scrollTo(0, 1);
-      }
-    };
-    if (inApp) {
-      let fingerDown = false;
-      let restTimer = null;
-      document.addEventListener('touchstart', function () { fingerDown = true; }, { passive: true, capture: true });
-      ['touchend', 'touchcancel'].forEach(function (type) {
-        document.addEventListener(type, function () { fingerDown = false; }, { passive: true, capture: true });
-      });
-      window.addEventListener('scroll', function () {
-        clearTimeout(restTimer);
-        restTimer = setTimeout(function () { if (!fingerDown) keepOffTop(); }, 350);
-      }, { passive: true });
-      window.addEventListener('load', keepOffTop);
-      keepOffTop();
-    }
+    // (The page is left at the very top, as on every other page: keeping it 1px off the top in the
+    // Android app stopped the app's pull-to-refresh from working here. A sideways swipe on these cards
+    // that drifts downward is for the app to tell apart from a pull-down.)
 
     document.querySelectorAll('.homepage-featured-promo-rail').forEach(function (rail) {
       const track = rail.querySelector('.homepage-featured-promo-rail__scroll');
@@ -2177,7 +2152,6 @@
       update();
 
       track.addEventListener('touchstart', function () {
-        if (inApp) keepOffTop();
         touching = true;
         clearTimeout(timer);
         visitorMoved();
