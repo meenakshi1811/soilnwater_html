@@ -8,7 +8,7 @@
         pusher: {
             key: @json(config('broadcasting.connections.pusher.key')),
             cluster: @json(config('broadcasting.connections.pusher.options.cluster')),
-            host: @json(env('PUSHER_HOST')),
+            host: @json(config('broadcasting.connections.pusher.client_host')),
             port: @json(config('broadcasting.connections.pusher.options.port', 443)),
             scheme: @json(config('broadcasting.connections.pusher.options.scheme', 'https')),
         },
@@ -27,6 +27,6 @@
     @push('scripts')
     <script src="https://cdn.jsdelivr.net/npm/pusher-js@8.4.0/dist/web/pusher.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/laravel-echo@1.19.0/dist/echo.iife.js"></script>
-    <script src="{{ asset('assets/js/discussion-echo.js') }}?v={{ now()->timestamp }}" defer></script>
+    <script src="{{ \App\Support\AssetVersion::url('assets/js/discussion-echo.js') }}" defer></script>
     @endpush
 @endif

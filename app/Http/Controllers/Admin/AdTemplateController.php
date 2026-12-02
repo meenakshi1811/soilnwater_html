@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AdTemplate;
 use App\Support\AdSizes;
 use App\Support\AdTemplatePreview;
+use App\Support\SafeUploadName;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -158,7 +159,7 @@ class AdTemplateController extends Controller
         }
 
         $file = $request->file('preview_image');
-        $ext = $file->getClientOriginalExtension() ?: $file->extension();
+        $ext = SafeUploadName::extension($file, SafeUploadName::IMAGE, 'png');
         $fileName = 'tpl-'.Str::uuid().'.'.$ext;
         $relativeDirectory = 'uploads/ads/templates';
         $absoluteDirectory = public_path($relativeDirectory);

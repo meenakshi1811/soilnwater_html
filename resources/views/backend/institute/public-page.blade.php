@@ -3,8 +3,8 @@
 @section('title', 'Public Page Content')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/institute-portal.css') }}?v={{ now()->timestamp }}">
-<link rel="stylesheet" href="{{ asset('assets/css/educator-portal-profile.css') }}?v={{ now()->timestamp }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/institute-portal.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/educator-portal-profile.css') }}">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
 @endpush
 
@@ -55,9 +55,9 @@
 @endphp
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
-<script src="{{ asset('assets/js/form.js') }}?v={{ now()->timestamp }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/form.js') }}"></script>
 <script>
 window.instPublicContentRoutes = @json($instPublicContentRoutes);
 </script>
-<script src="{{ asset('assets/js/institute-public-content.js') }}?v={{ now()->timestamp }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/institute-public-content.js') }}"></script>
 @endpush

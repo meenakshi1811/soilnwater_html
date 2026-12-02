@@ -2,7 +2,7 @@
     @once
         @push('styles')
             {{-- The vendor listing page's cards --}}
-            <link rel="stylesheet" href="{{ asset('assets/css/vendors-page.css') }}?v={{ now()->timestamp }}">
+            <link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/vendors-page.css') }}">
         @endpush
     @endonce
 

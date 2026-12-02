@@ -30,10 +30,12 @@
                 {{ $featuredLabel ?: $categoryName }}
             </p>
             <div class="vendors-premium-card__rating-row">
+                @if ($ratingScore !== null)
                 <span class="vendors-rating">
                     <i class="fa-solid fa-star" aria-hidden="true"></i>{{ number_format($ratingScore, 1) }}
                 </span>
                 <span class="vendors-rating-count">({{ number_format($ratingCount) }})</span>
+                @endif
                 <span class="vendors-verified-badge"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Verified</span>
             </div>
             <a href="{{ $storeUrl }}" class="vendors-premium-card__cta">View Store</a>

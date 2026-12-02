@@ -171,8 +171,8 @@
 </div>
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('assets/css/marketplace-portal-dashboard.css') }}?v={{ now()->timestamp }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/premium-page.css') }}?v={{ now()->timestamp }}">
+    <link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/marketplace-portal-dashboard.css') }}">
+    <link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/premium-page.css') }}">
 @endpush
 
 @push('scripts')

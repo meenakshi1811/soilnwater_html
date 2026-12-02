@@ -3,7 +3,7 @@
 @section('title', 'Jobs & Applications')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/institute-portal.css') }}?v={{ now()->timestamp }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/institute-portal.css') }}">
 @endpush
 
 @section('content')
@@ -107,5 +107,5 @@ window.instJobRoutes = {
     store: @json($portalRoute('jobs.store')),
 };
 </script>
-<script src="{{ asset('assets/js/institute-jobs.js') }}?v={{ now()->timestamp }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/institute-jobs.js') }}"></script>
 @endpush

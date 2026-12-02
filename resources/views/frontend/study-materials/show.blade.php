@@ -3,7 +3,7 @@
 @section('meta_description', \Illuminate\Support\Str::limit(strip_tags((string) $material->description), 150) ?: 'Study material on SoilnWater')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/study-materials.css') }}?v={{ now()->timestamp }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/study-materials.css') }}">
 @endpush
 
 @section('content')
@@ -141,7 +141,7 @@
                                 @if($plainDescription !== '')
                                     <div class="sm-show-desc-text js-sm-desc-text is-collapsed">
                                         @if(filled($material->description) && strip_tags($material->description) !== $plainDescription)
-                                            <div class="sm-richtext">{!! $material->description !!}</div>
+                                            <div class="sm-richtext">{!! \App\Support\RichText::clean($material->description) !!}</div>
                                         @else
                                             <p class="mb-0">{{ $plainDescription }}</p>
                                         @endif
@@ -637,7 +637,7 @@
 
 @push('scripts')
 @include('community.partials.toastr-assets')
-<script src="{{ asset('assets/js/study-materials-show.js') }}?v={{ now()->timestamp }}" defer></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/study-materials-show.js') }}" defer></script>
 @if($material->isPaidMaterial() && ! $canAccessContent && ($paymentState['mode'] ?? '') !== 'login_required')
 <script>
 document.addEventListener('DOMContentLoaded', function () {

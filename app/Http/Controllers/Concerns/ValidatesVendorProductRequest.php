@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Concerns;
 
 use App\Models\Category;
 use App\Models\VendorProduct;
+use App\Support\SafeUploadName;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
@@ -92,7 +93,7 @@ trait ValidatesVendorProductRequest
                 File::makeDirectory($imageDirectory, 0755, true);
             }
             foreach ($request->file('images') as $file) {
-                $filename = time().'_'.Str::random(8).'.'.$file->getClientOriginalExtension();
+                $filename = time().'_'.Str::random(8).'.'.SafeUploadName::extension($file, SafeUploadName::IMAGE, 'png');
                 $file->move($imageDirectory, $filename);
                 $keptImages->push('uploads/vendor-products/images/'.$filename);
             }
@@ -109,7 +110,7 @@ trait ValidatesVendorProductRequest
                 File::makeDirectory($videoDirectory, 0755, true);
             }
             $videoFile = $request->file('video_file');
-            $videoFilename = time().'_'.Str::random(8).'.'.$videoFile->getClientOriginalExtension();
+            $videoFilename = time().'_'.Str::random(8).'.'.SafeUploadName::extension($videoFile, SafeUploadName::VIDEO, 'mp4');
             $videoFile->move($videoDirectory, $videoFilename);
             $validated['video_file'] = 'uploads/vendor-products/videos/'.$videoFilename;
         } elseif ($product && $request->boolean('remove_video') && $product->video_file) {

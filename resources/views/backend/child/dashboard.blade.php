@@ -3,7 +3,7 @@
 @section('title', ($firstName ?? $childProfile->full_name) . "'s Education Dashboard")
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/child-portal.css') }}?v={{ now()->timestamp }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/child-portal.css') }}">
 @endpush
 
 @section('content')

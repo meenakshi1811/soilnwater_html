@@ -119,6 +119,6 @@
 <script src="https://code.jquery.com/jquery-3.7.1.min.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/jquery-validation@1.19.5/dist/jquery.validate.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
-<script src="{{ asset('assets/js/form.js') }}?v={{ now()->timestamp }}"></script>
-<script src="{{ asset('assets/js/admin-employees.js') }}?v={{ now()->timestamp }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/form.js') }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/admin-employees.js') }}"></script>
 @endpush

@@ -3,7 +3,7 @@
 @section('meta_description', 'Study materials, teachers & tutors, schools, colleges, institutes, jobs and notices, all in one place on SoilnWater.')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/education-hub.css') }}?v={{ now()->timestamp }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/education-hub.css') }}">
 @endpush
 
 @section('content')

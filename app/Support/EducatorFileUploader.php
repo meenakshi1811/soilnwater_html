@@ -15,7 +15,7 @@ class EducatorFileUploader
             File::makeDirectory($directory, 0755, true);
         }
 
-        $filename = Str::uuid()->toString().'.'.$file->getClientOriginalExtension();
+        $filename = SafeUploadName::random($file);
         $file->move($directory, $filename);
 
         return 'uploads/educators/'.$folder.'/'.$filename;
@@ -28,7 +28,7 @@ class EducatorFileUploader
             File::makeDirectory($directory, 0755, true);
         }
 
-        $extension = strtolower($file->getClientOriginalExtension() ?: $file->extension() ?: 'bin');
+        $extension = SafeUploadName::extension($file);
         $filename = Str::uuid()->toString().'.'.$extension;
 
         // Copy binary bytes as-is (no encoding conversion).

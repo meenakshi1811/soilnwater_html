@@ -15,7 +15,7 @@ class InstituteFileUploader
             File::makeDirectory($directory, 0755, true);
         }
 
-        $extension = strtolower($file->getClientOriginalExtension() ?: 'pdf');
+        $extension = SafeUploadName::extension($file, null, 'pdf');
         $filename = Str::uuid()->toString().'.'.$extension;
         $file->move($directory, $filename);
 
@@ -29,7 +29,7 @@ class InstituteFileUploader
             File::makeDirectory($directory, 0755, true);
         }
 
-        $filename = Str::uuid()->toString().'.'.$file->getClientOriginalExtension();
+        $filename = SafeUploadName::random($file);
         $file->move($directory, $filename);
 
         return 'uploads/institutes/'.$folder.'/'.$filename;
@@ -42,7 +42,7 @@ class InstituteFileUploader
             File::makeDirectory($directory, 0755, true);
         }
 
-        $extension = strtolower($file->getClientOriginalExtension() ?: 'mp4');
+        $extension = SafeUploadName::extension($file, null, 'mp4');
         $filename = Str::uuid()->toString().'.'.$extension;
         $file->move($directory, $filename);
 

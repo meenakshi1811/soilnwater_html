@@ -27,3 +27,7 @@ Thumbs.db
 # Deployment environments (keep Laravel public entrypoints tracked)
 /live/
 /staging/
+
+# User uploads are data, not code: never commit new ones (back them up separately).
+# Files committed before this rule stay tracked until removed with `git rm --cached`.
+/public/uploads/*

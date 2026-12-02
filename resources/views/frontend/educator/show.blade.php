@@ -4,11 +4,11 @@
 @section('meta_description', $educator->publicProfileMetaDescription())
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/educator-module.css') }}?v={{ now()->timestamp }}">
-<link rel="stylesheet" href="{{ asset('assets/css/educator-profile.css') }}?v={{ now()->timestamp }}">
-<link rel="stylesheet" href="{{ asset('assets/css/educator-study-materials.css') }}?v={{ now()->timestamp }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/educator-module.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/educator-profile.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/educator-study-materials.css') }}">
 @if($canEditInline ?? false)
-<link rel="stylesheet" href="{{ asset('assets/css/educator-inline-edit.css') }}?v={{ now()->timestamp }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/educator-inline-edit.css') }}">
 @endif
 @endpush
 
@@ -1286,9 +1286,9 @@
 
 @push('scripts')
 @include('community.partials.toastr-assets')
-<script src="{{ asset('assets/js/profile-section-nav.js') }}?v={{ now()->timestamp }}"></script>
-<script src="{{ asset('assets/js/educator-profile.js') }}?v={{ now()->timestamp }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/profile-section-nav.js') }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/educator-profile.js') }}"></script>
 @if($canEditInline ?? false)
-<script src="{{ asset('assets/js/educator-inline-edit.js') }}?v={{ now()->timestamp }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/educator-inline-edit.js') }}"></script>
 @endif
 @endpush

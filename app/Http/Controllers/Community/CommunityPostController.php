@@ -39,6 +39,7 @@ use App\Support\CommunityPostFileUploader;
 use App\Support\CommunityPostFormFields;
 use App\Support\CommunityPostUploadSanitizer;
 use App\Support\KrutiDevToUnicode;
+use App\Support\RichText;
 use App\Support\UserFileUploader;
 use App\Rules\SafeUploadedFile;
 use App\Rules\SafeUploadedImage;
@@ -8581,7 +8582,7 @@ class CommunityPostController extends Controller
         return collect($pages)
             ->map(function (mixed $page) use ($usesChapters): array {
                 $normalized = [
-                    'content' => KrutiDevToUnicode::convertIfNeeded(is_array($page) ? (string) ($page['content'] ?? '') : (string) $page),
+                    'content' => RichText::clean(KrutiDevToUnicode::convertIfNeeded(is_array($page) ? (string) ($page['content'] ?? '') : (string) $page)),
                     'language' => CommunityContentTaxonomy::bookPageLanguageCode(is_array($page) ? ($page['language'] ?? 'en') : 'en'),
                 ];
 

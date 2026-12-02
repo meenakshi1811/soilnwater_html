@@ -4,9 +4,9 @@
 @section('meta_description', 'Browse all courses and study materials published by '.$educator->display_name.'.')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/educator-module.css') }}?v={{ now()->timestamp }}">
-<link rel="stylesheet" href="{{ asset('assets/css/educator-profile.css') }}?v={{ now()->timestamp }}">
-<link rel="stylesheet" href="{{ asset('assets/css/educator-courses.css') }}?v={{ now()->timestamp }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/educator-module.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/educator-profile.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/educator-courses.css') }}">
 @endpush
 
 @section('content')
@@ -136,5 +136,5 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('assets/js/educator-courses.js') }}?v={{ now()->timestamp }}" defer></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/educator-courses.js') }}" defer></script>
 @endpush

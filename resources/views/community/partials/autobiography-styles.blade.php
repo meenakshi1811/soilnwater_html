@@ -1,1 +1,1 @@
-<link rel="stylesheet" href="{{ asset('assets/css/community-autobiography.css') }}?v={{ now()->timestamp }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/community-autobiography.css') }}">

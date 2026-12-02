@@ -39,7 +39,7 @@
                     <h4 class="mb-0">Project description</h4>
                 </div>
             @endif
-            <div class="community-post-body">{!! $projectDescription !!}</div>
+            <div class="community-post-body">{!! \App\Support\RichText::clean($projectDescription) !!}</div>
         </div>
     @endif
 

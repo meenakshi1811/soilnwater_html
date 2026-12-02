@@ -4,7 +4,7 @@
 
 @push('styles')
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">
-<link rel="stylesheet" href="{{ asset('assets/css/admin-service-page-review.css') }}?v={{ now()->timestamp }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/admin-service-page-review.css') }}">
 @endpush
 
 @section('content')
@@ -168,7 +168,7 @@
 <script src="https://cdn.jsdelivr.net/npm/jquery-validation@1.19.5/dist/jquery.validate.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<script src="{{ asset('assets/js/form.js') }}?v={{ now()->timestamp }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/form.js') }}"></script>
 @include('backend.partials.create-account-scripts')
-<script src="{{ asset('assets/js/admin-vendors.js') }}?v={{ now()->timestamp }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/admin-vendors.js') }}"></script>
 @endpush

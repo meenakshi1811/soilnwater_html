@@ -726,7 +726,7 @@ class OfferPageController extends Controller
     /**
      * Hub page listing cards, from the same card data the listing pages use, with small cover images.
      *
-     * @return array<int, array{name:string,url:string,cover:string,avatar:string,category:string,location:string,rating:float,reviews:int,premium:bool}>
+     * @return array<int, array{name:string,url:string,cover:string,avatar:string,category:string,location:string,rating:?float,reviews:?int,premium:bool}>
      */
     private function hubListingCards(Collection $listings, callable $cardData, string $urlKey): array
     {
@@ -741,8 +741,8 @@ class OfferPageController extends Controller
                 'avatar' => $card['avatarImage'],
                 'category' => $card['categoryName'],
                 'location' => $card['locationLabel'],
-                'rating' => (float) $card['ratingScore'],
-                'reviews' => (int) $card['ratingCount'],
+                'rating' => $card['ratingScore'],
+                'reviews' => $card['ratingCount'],
                 'premium' => (bool) $listing->is_premium,
             ];
         })->values()->all();
@@ -1333,12 +1333,14 @@ class OfferPageController extends Controller
             ->where('status', 'approved')
             ->publiclyVisible()
             ->with([
+                // The card shows the newest product and three names: load 3 per vendor, not the whole catalogue
                 'products' => fn ($productQuery) => $productQuery
                     ->where('status', 'approved')
+                    ->latest('id')
+                    ->limit(3)
                     ->select(['id', 'vendor_id', 'name', 'images', 'latitude', 'longitude', 'category_id', 'subcategory_id', 'child_category_id', 'is_online_sale'])
                     ->with(['category:id,name', 'subcategory:id,name', 'childCategory:id,name']),
                 'branches:id,vendor_id,address,city,state,is_primary',
-                'bannerSlides:id,vendor_id,image_path,sort_order',
                 'businessCategory:id,name,parent_id',
                 'businessSubcategory:id,name,parent_id',
                 'businessSubcategory.parent:id,name,parent_id',
@@ -1381,13 +1383,6 @@ class OfferPageController extends Controller
                         ->where('status', 'approved')
                         ->where('is_online_sale', false));
                 }
-            })
-            ->when($request?->filled('min_rating'), function (Builder $query) use ($request): void {
-                $minProducts = $this->minProductsForRatingFilter((float) $request->input('min_rating'));
-                $query->whereRaw(
-                    '(SELECT COUNT(*) FROM vendor_products WHERE vendor_products.vendor_id = vendors.id AND vendor_products.status = ?) >= ?',
-                    ['approved', $minProducts]
-                );
             });
 
         if (is_numeric($lat) && is_numeric($lng)) {
@@ -1451,7 +1446,6 @@ class OfferPageController extends Controller
         } elseif ($tab === 'top_rated') {
             $productsCountSql = $this->approvedVendorProductsCountSql();
             $query->orderByDesc('is_premium')
-                ->orderByRaw('(4 + LEAST(COALESCE('.$productsCountSql.', 0), 40) * 0.025) DESC')
                 ->orderByRaw($productsCountSql.' DESC')
                 ->orderByDesc('id');
         } elseif ($tab === 'most_reviewed') {
@@ -1471,17 +1465,6 @@ class OfferPageController extends Controller
         } else {
             $query->orderByDesc('is_premium')->latest('created_at')->latest('id');
         }
-    }
-
-    private function minProductsForRatingFilter(float $rating): int
-    {
-        return match (true) {
-            $rating >= 4.5 => 10,
-            $rating >= 4.0 => 5,
-            $rating >= 3.5 => 3,
-            $rating >= 3.0 => 2,
-            default => 1,
-        };
     }
 
     private function approvedVendorProductsCountSql(): string
@@ -1563,10 +1546,10 @@ class OfferPageController extends Controller
             ->with([
                 'services' => fn ($serviceQuery) => $serviceQuery
                     ->where('status', 'approved')
+                    ->limit(3)
                     ->select(['id', 'consultant_id', 'name', 'image_path', 'latitude', 'longitude', 'category_id', 'subcategory_id', 'is_online'])
                     ->with(['categoryModel:id,name', 'subcategoryModel:id,name']),
                 'branches:id,consultant_id,address,city,state,logo,is_primary',
-                'bannerSlides:id,consultant_id,image_path,sort_order',
             ])
             ->withCount(['services' => fn (Builder $serviceQuery) => $serviceQuery->where('status', 'approved')])
             ->when($search !== '', function (Builder $query) use ($search): void {
@@ -1603,13 +1586,6 @@ class OfferPageController extends Controller
                         ->where('status', 'approved')
                         ->where('is_online', false));
                 }
-            })
-            ->when($request?->filled('min_rating'), function (Builder $query) use ($request): void {
-                $minServices = $this->minProductsForRatingFilter((float) $request->input('min_rating'));
-                $query->whereRaw(
-                    '(SELECT COUNT(*) FROM consultant_services WHERE consultant_services.consultant_id = consultants.id AND consultant_services.status = ?) >= ?',
-                    ['approved', $minServices]
-                );
             });
 
         if (is_numeric($lat) && is_numeric($lng)) {
@@ -1659,10 +1635,10 @@ class OfferPageController extends Controller
             ->with([
                 'services' => fn ($serviceQuery) => $serviceQuery
                     ->where('status', 'approved')
+                    ->limit(3)
                     ->select(['id', 'service_provider_id', 'name', 'image_path', 'latitude', 'longitude', 'category_id', 'subcategory_id', 'is_online'])
                     ->with(['categoryModel:id,name', 'subcategoryModel:id,name']),
                 'branches:id,service_provider_id,address,city,state,logo,is_primary',
-                'bannerSlides:id,service_provider_id,image_path,sort_order',
             ])
             ->withCount(['services' => fn (Builder $serviceQuery) => $serviceQuery->where('status', 'approved')])
             ->when($search !== '', function (Builder $query) use ($search): void {
@@ -1699,13 +1675,6 @@ class OfferPageController extends Controller
                         ->where('status', 'approved')
                         ->where('is_online', false));
                 }
-            })
-            ->when($request?->filled('min_rating'), function (Builder $query) use ($request): void {
-                $minServices = $this->minProductsForRatingFilter((float) $request->input('min_rating'));
-                $query->whereRaw(
-                    '(SELECT COUNT(*) FROM service_provider_services WHERE service_provider_services.service_provider_id = service_providers.id AND service_provider_services.status = ?) >= ?',
-                    ['approved', $minServices]
-                );
             });
 
         if (is_numeric($lat) && is_numeric($lng)) {
@@ -1937,7 +1906,6 @@ class OfferPageController extends Controller
             $query->orderByDesc('created_at')->orderByDesc('id');
         } elseif ($tab === 'top_rated') {
             $query->orderByDesc('is_premium')
-                ->orderByRaw('(4 + LEAST(COALESCE('.$servicesCountSql.', 0), 40) * 0.025) DESC')
                 ->orderByRaw($servicesCountSql.' DESC')
                 ->orderByDesc('id');
         } elseif ($tab === 'most_reviewed') {
@@ -1966,7 +1934,6 @@ class OfferPageController extends Controller
             $query->orderByDesc('created_at')->orderByDesc('id');
         } elseif ($tab === 'top_rated') {
             $query->orderByDesc('is_premium')
-                ->orderByRaw('(4 + LEAST(COALESCE('.$servicesCountSql.', 0), 40) * 0.025) DESC')
                 ->orderByRaw($servicesCountSql.' DESC')
                 ->orderByDesc('id');
         } elseif ($tab === 'most_reviewed') {

@@ -19,7 +19,7 @@
 @section('meta_description', 'Browse all products from '.$biz['name'].' on SoilnWater.')
 
 @push('styles')
-  <link rel="stylesheet" href="{{ asset('assets/css/vendors-page.css') }}?v={{ now()->timestamp }}">
+  <link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/vendors-page.css') }}">
 @endpush
 
 @section('content')

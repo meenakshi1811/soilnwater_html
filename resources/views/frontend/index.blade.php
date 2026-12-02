@@ -1608,23 +1608,23 @@
 @endsection
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/homepage-showcase.css') }}?v={{ now()->timestamp }}">
-<link rel="stylesheet" href="{{ asset('assets/css/homepage-desktop-showcase.css') }}?v={{ now()->timestamp }}">
-<link rel="stylesheet" href="{{ asset('assets/css/homepage-desktop-panels-promo.css') }}?v={{ now()->timestamp }}">
-<link rel="stylesheet" href="{{ asset('assets/css/homepage-marketplace-promo.css') }}?v={{ now()->timestamp }}">
-<link rel="stylesheet" href="{{ asset('assets/css/homepage-popular-near-you.css') }}?v={{ now()->timestamp }}">
-<link rel="stylesheet" href="{{ asset('assets/css/homepage-popular-services.css') }}?v={{ now()->timestamp }}">
-<link rel="stylesheet" href="{{ asset('assets/css/homepage-education-knowledge.css') }}?v={{ now()->timestamp }}">
-<link rel="stylesheet" href="{{ asset('assets/css/homepage-study-material-library.css') }}?v={{ now()->timestamp }}">
-<link rel="stylesheet" href="{{ asset('assets/css/homepage-consultants.css') }}?v={{ now()->timestamp }}">
-<link rel="stylesheet" href="{{ asset('assets/css/homepage-community-hub.css') }}?v={{ now()->timestamp }}">
-<link rel="stylesheet" href="{{ asset('assets/css/homepage-promo-mobile-screen.css') }}?v={{ now()->timestamp }}">
-<link rel="stylesheet" href="{{ asset('assets/css/homepage-promo-tablet-desktop-grid.css') }}?v={{ now()->timestamp }}">
-<link rel="stylesheet" href="{{ asset('assets/css/homepage-discover-grid.css') }}?v={{ now()->timestamp }}">
-<link rel="stylesheet" href="{{ asset('assets/css/homepage-vendors-mobile.css') }}?v={{ now()->timestamp }}">
-<link rel="stylesheet" href="{{ asset('assets/css/homepage-spacing.css') }}?v={{ now()->timestamp }}">
-<link rel="stylesheet" href="{{ asset('assets/css/homepage-section-theme.css') }}?v={{ now()->timestamp }}">
-<link rel="stylesheet" href="{{ asset('assets/css/premium-page.css') }}?v={{ now()->timestamp }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/homepage-showcase.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/homepage-desktop-showcase.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/homepage-desktop-panels-promo.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/homepage-marketplace-promo.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/homepage-popular-near-you.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/homepage-popular-services.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/homepage-education-knowledge.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/homepage-study-material-library.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/homepage-consultants.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/homepage-community-hub.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/homepage-promo-mobile-screen.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/homepage-promo-tablet-desktop-grid.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/homepage-discover-grid.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/homepage-vendors-mobile.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/homepage-spacing.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/homepage-section-theme.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/premium-page.css') }}">
 <link rel="stylesheet" href="{{ asset('assets/css/community-hub-listing.css') }}?v={{ file_exists(public_path('assets/css/community-hub-listing.css')) ? filemtime(public_path('assets/css/community-hub-listing.css')) : time() }}">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
 <style>

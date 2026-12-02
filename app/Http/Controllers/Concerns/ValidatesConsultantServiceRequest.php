@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Concerns;
 
 use App\Models\Category;
 use App\Models\ConsultantService;
+use App\Support\SafeUploadName;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
@@ -102,7 +103,7 @@ trait ValidatesConsultantServiceRequest
             }
 
             $file = $request->file('image');
-            $filename = time().'_'.Str::random(8).'.'.$file->getClientOriginalExtension();
+            $filename = time().'_'.Str::random(8).'.'.SafeUploadName::extension($file, SafeUploadName::IMAGE, 'png');
             $file->move($directory, $filename);
             $validated['image_path'] = 'uploads/consultant-services/images/'.$filename;
         } elseif ($request->boolean('remove_image') && $service?->exists) {

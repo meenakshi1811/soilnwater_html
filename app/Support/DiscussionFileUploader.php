@@ -17,7 +17,7 @@ class DiscussionFileUploader
     {
         $directory = self::absoluteDirectory($subfolder);
         $originalName = $file->getClientOriginalName();
-        $extension = strtolower($file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'bin');
+        $extension = SafeUploadName::extension($file);
         $mime = (string) $file->getMimeType();
         $kind = DiscussionAttachments::detectKind($mime, $extension);
         $filename = Str::uuid()->toString().'.'.$extension;

@@ -1,7 +1,7 @@
 @extends('frontend.layouts.app')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/style.css') }}?v={{ now()->timestamp }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/style.css') }}">
 @endpush
 
 @section('content')

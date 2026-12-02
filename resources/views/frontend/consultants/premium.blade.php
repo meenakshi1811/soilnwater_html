@@ -10,12 +10,11 @@
   };
   $learnMoreUrl = route('frontend.premium.show', 'consultant');
   $locationDisplay = auth()->user()?->city ?: 'Your Location';
-  $ratingOptions = [4.5, 4.0, 3.5, 3.0, 2.0];
 @endphp
 
 @push('styles')
-  <link rel="stylesheet" href="{{ asset('assets/css/premium-page.css') }}?v={{ now()->timestamp }}">
-  <link rel="stylesheet" href="{{ asset('assets/css/vendors-page.css') }}?v={{ now()->timestamp }}">
+  <link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/premium-page.css') }}">
+  <link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/vendors-page.css') }}">
 @endpush
 
 @section('content')
@@ -96,27 +95,6 @@
           </select>
         </div>
 
-        <div class="vendors-filter-group">
-          <span class="d-block mb-2 fw-bold small">Ratings</span>
-          <div class="vendors-filter-ratings">
-            @foreach ($ratingOptions as $rating)
-              <label class="vendors-filter-rating">
-                <input
-                  type="checkbox"
-                  class="premium-consultants-filter-rating"
-                  value="{{ $rating }}"
-                  @checked((string) request('min_rating') === (string) $rating)
-                >
-                <span class="stars" aria-hidden="true">
-                  @for ($star = 1; $star <= 5; $star++)
-                    <i class="fa-solid fa-star"></i>
-                  @endfor
-                </span>
-                <span>{{ number_format($rating, 1) }} &amp; above</span>
-              </label>
-            @endforeach
-          </div>
-        </div>
 
         <div class="vendors-filter-group">
           <label for="premiumConsultantsFilterPayment">Payment Option</label>
@@ -208,5 +186,5 @@
 @endsection
 
 @push('scripts')
-  <script src="{{ asset('assets/js/premium-consultants-page.js') }}?v={{ now()->timestamp }}"></script>
+  <script src="{{ \App\Support\AssetVersion::url('assets/js/premium-consultants-page.js') }}"></script>
 @endpush

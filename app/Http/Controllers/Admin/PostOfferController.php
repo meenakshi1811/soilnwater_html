@@ -9,6 +9,7 @@ use App\Services\OfferPriceService;
 use App\Services\PortalNotificationService;
 use App\Models\Category;
 use App\Models\Offer;
+use App\Support\SafeUploadName;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -527,7 +528,7 @@ class PostOfferController extends Controller
     private function storeUploadedBanner(Request $request): string
     {
         $file = $request->file('banner_image');
-        $extension = $file->getClientOriginalExtension() ?: $file->extension();
+        $extension = SafeUploadName::extension($file, SafeUploadName::IMAGE, 'png');
         $fileName = 'banner-'.Str::uuid().'.'.$extension;
         $relativeDirectory = 'uploads/offers/banners';
         $absoluteDirectory = public_path($relativeDirectory);

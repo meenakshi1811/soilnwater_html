@@ -9,7 +9,7 @@
 @section('meta_image', $institute->logoUrl() ?: asset('assets/images/logo_soilnwater.webp'))
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/school-profile-page.css') }}?v={{ now()->timestamp }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/school-profile-page.css') }}">
 @endpush
 
 @section('content')

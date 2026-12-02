@@ -19,10 +19,12 @@
                         <i class="fa-solid fa-crown vendors-list-card__crown" aria-hidden="true" title="Premium vendor"></i>
                     @endif
                 </h3>
+                @if ($ratingScore !== null)
                 <span class="vendors-list-card__rating">
                     <i class="fa-solid fa-star" aria-hidden="true"></i>{{ number_format($ratingScore, 1) }}
                     <span>({{ number_format($ratingCount) }})</span>
                 </span>
+                @endif
             </div>
             <div class="vendors-list-card__meta">
                 <span class="vendors-list-card__category">{{ $categoryName }}</span>

@@ -3,7 +3,7 @@
 @section('meta_description', 'Browse free notes, worksheets, question papers and study guides from verified teachers and tutors.')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/study-materials.css') }}?v={{ now()->timestamp }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/study-materials.css') }}">
 @endpush
 
 @section('content')

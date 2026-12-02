@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Support\CommunityContentTaxonomy;
 use App\Support\CommunityPostFileUploader;
+use App\Support\RichText;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -146,6 +147,22 @@ class CommunityPost extends Model
         'reviewed_by',
         'review_note',
     ];
+
+    /**
+     * Post HTML is sanitized on every write so script-capable markup is never stored.
+     */
+    public function setBodyAttribute(?string $value): void
+    {
+        $this->attributes['body'] = $value === null ? null : RichText::clean($value);
+    }
+
+    /**
+     * Post HTML that is safe to print raw (also cleans rows saved before sanitizing existed).
+     */
+    public function bodyHtml(): string
+    {
+        return RichText::clean($this->body);
+    }
 
     protected function casts(): array
     {

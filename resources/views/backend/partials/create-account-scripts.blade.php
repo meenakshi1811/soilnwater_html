@@ -9,7 +9,7 @@
         };
     }
 </script>
-<script src="{{ asset('assets/js/admin-create-account.js') }}?v={{ now()->timestamp }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/admin-create-account.js') }}"></script>
 <script>
     window.initAdminCreateUserLocationAutocomplete = function () {
         if (window.FormHelper && typeof window.FormHelper.initAdminCreateUserPlaceAutocomplete === 'function') {

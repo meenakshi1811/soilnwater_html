@@ -6,12 +6,11 @@
   $locationDisplay = auth()->user()?->city ?: 'Your Location';
   $activeTab = request('tab', 'all');
   $activeView = $cardView ?? (request('view') === 'list' ? 'list' : 'grid');
-  $ratingOptions = [4.5, 4.0, 3.5, 3.0, 2.0];
 @endphp
 
 @push('styles')
-  <link rel="stylesheet" href="{{ asset('assets/css/premium-page.css') }}?v={{ now()->timestamp }}">
-  <link rel="stylesheet" href="{{ asset('assets/css/vendors-page.css') }}?v={{ now()->timestamp }}">
+  <link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/premium-page.css') }}">
+  <link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/vendors-page.css') }}">
 @endpush
 
 @section('content')
@@ -111,27 +110,6 @@
           </div>
         </div>
 
-        <div class="vendors-filter-group">
-          <span class="d-block mb-2 fw-bold small">Ratings</span>
-          <div class="vendors-filter-ratings">
-            @foreach ($ratingOptions as $rating)
-              <label class="vendors-filter-rating">
-                <input
-                  type="checkbox"
-                  class="services-market-filter-rating"
-                  value="{{ $rating }}"
-                  @checked((string) request('min_rating') === (string) $rating)
-                >
-                <span class="stars" aria-hidden="true">
-                  @for ($star = 1; $star <= 5; $star++)
-                    <i class="fa-solid fa-star"></i>
-                  @endfor
-                </span>
-                <span>{{ number_format($rating, 1) }} &amp; above</span>
-              </label>
-            @endforeach
-          </div>
-        </div>
 
         <div class="vendors-filter-group">
           <label for="servicesMarketFilterPayment">Payment Option</label>
@@ -172,8 +150,7 @@
           <div class="vendors-tabs" role="tablist" aria-label="Vendor listing tabs">
             <button type="button" class="vendors-tab @if($activeTab === 'all') is-active @endif" data-services-tab="all">All Services</button>
             <button type="button" class="vendors-tab @if($activeTab === 'recent') is-active @endif" data-services-tab="recent">Recently Joined</button>
-            <button type="button" class="vendors-tab @if($activeTab === 'top_rated') is-active @endif" data-services-tab="top_rated">Top Rated</button>
-            <button type="button" class="vendors-tab @if($activeTab === 'most_reviewed') is-active @endif" data-services-tab="most_reviewed">Most Reviewed</button>
+            <button type="button" class="vendors-tab @if($activeTab === 'top_rated') is-active @endif" data-services-tab="top_rated">Most Services</button>
           </div>
           <div class="vendors-all__controls">
             <select id="servicesMarketSort" class="form-select" aria-label="Sort services">
@@ -236,5 +213,5 @@
 @endsection
 
 @push('scripts')
-  <script src="{{ asset('assets/js/services-page.js') }}?v={{ now()->timestamp }}"></script>
+  <script src="{{ \App\Support\AssetVersion::url('assets/js/services-page.js') }}"></script>
 @endpush

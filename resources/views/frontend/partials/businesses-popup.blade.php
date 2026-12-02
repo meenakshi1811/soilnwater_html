@@ -6,7 +6,7 @@
 --}}
 @once
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/businesses-popup.css') }}?v={{ now()->timestamp }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/businesses-popup.css') }}">
 @endpush
 @endonce
 

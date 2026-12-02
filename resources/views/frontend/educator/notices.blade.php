@@ -4,8 +4,8 @@
 @section('meta_description', 'Active notices and announcements from '.$educator->display_name.'.')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/educator-module.css') }}?v={{ now()->timestamp }}">
-<link rel="stylesheet" href="{{ asset('assets/css/educator-profile.css') }}?v={{ now()->timestamp }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/educator-module.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/educator-profile.css') }}">
 @endpush
 
 @section('content')
@@ -57,6 +57,6 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('assets/js/profile-section-nav.js') }}?v={{ now()->timestamp }}"></script>
-<script src="{{ asset('assets/js/educator-profile.js') }}?v={{ now()->timestamp }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/profile-section-nav.js') }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/educator-profile.js') }}"></script>
 @endpush

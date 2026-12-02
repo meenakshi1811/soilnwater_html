@@ -29,7 +29,7 @@
         pusher: {
             key: @json(config('broadcasting.connections.pusher.key')),
             cluster: @json(config('broadcasting.connections.pusher.options.cluster')),
-            host: @json(env('PUSHER_HOST')),
+            host: @json(config('broadcasting.connections.pusher.client_host')),
             port: @json(config('broadcasting.connections.pusher.options.port', 443)),
             scheme: @json(config('broadcasting.connections.pusher.options.scheme', 'https')),
         },

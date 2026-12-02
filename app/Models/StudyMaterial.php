@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\RichText;
 use App\Support\StudyMaterialLocation;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -503,7 +504,7 @@ class StudyMaterial extends Model
     {
         $html = data_get($this->meta, 'custom_note_html');
 
-        return filled($html) ? (string) $html : null;
+        return filled($html) ? RichText::clean((string) $html) : null;
     }
 
     public function isBoardQuestionPaper(): bool
@@ -523,7 +524,7 @@ class StudyMaterial extends Model
     {
         $html = data_get($this->meta, 'custom_solution_html');
 
-        return filled($html) ? (string) $html : null;
+        return filled($html) ? RichText::clean((string) $html) : null;
     }
 
     public function hasBoardSolution(): bool
@@ -598,7 +599,7 @@ class StudyMaterial extends Model
     {
         $html = data_get($this->meta, 'custom_solved_worksheet_html');
 
-        return filled($html) ? (string) $html : null;
+        return filled($html) ? RichText::clean((string) $html) : null;
     }
 
     public function hasSolvedWorksheet(): bool

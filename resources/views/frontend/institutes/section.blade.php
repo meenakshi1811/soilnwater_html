@@ -4,7 +4,7 @@
 @section('meta_description', \Illuminate\Support\Str::limit(strip_tags($sectionLead), 160))
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/school-profile-page.css') }}?v={{ now()->timestamp }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/school-profile-page.css') }}">
 @endpush
 
 @section('content')
@@ -80,10 +80,10 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('assets/js/school-profile-notify.js') }}?v={{ now()->timestamp }}"></script>
-<script src="{{ asset('assets/js/profile-section-nav.js') }}?v={{ now()->timestamp }}" defer></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/school-profile-notify.js') }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/profile-section-nav.js') }}" defer></script>
 @if($section === 'jobs')
-<script src="{{ asset('assets/js/school-profile-jobs.js') }}?v={{ now()->timestamp }}" defer></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/school-profile-jobs.js') }}" defer></script>
 @endif
-<script src="{{ asset('assets/js/school-profile-page.js') }}?v={{ now()->timestamp }}" defer></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/school-profile-page.js') }}" defer></script>
 @endpush

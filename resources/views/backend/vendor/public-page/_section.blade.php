@@ -34,9 +34,9 @@
     <div class="row g-4 align-items-start mb-3">
         <div class="col-12">
             <label class="form-label small text-muted mb-1">Section title — click here to edit &amp; style</label>
-            <div class="vendor-live-editable vendor-section-title-editor h2 mb-3" contenteditable="true" data-sync-target="section-title-{{ $index }}" data-section-field="title" role="textbox">{!! old('sections.'.$index.'.title', $section?->title ?: 'Section title') !!}</div>
+            <div class="vendor-live-editable vendor-section-title-editor h2 mb-3" contenteditable="true" data-sync-target="section-title-{{ $index }}" data-section-field="title" role="textbox">{!! \App\Support\RichText::clean(old('sections.'.$index.'.title', $section?->title ?: 'Section title')) !!}</div>
             <label class="form-label small text-muted mb-1">Section content — click here to edit &amp; style</label>
-            <div class="vendor-live-editable vendor-section-content-editor border rounded p-3 bg-white" contenteditable="true" data-sync-target="section-content-{{ $index }}" data-sync-html="1" data-section-field="content" role="textbox">{!! old('sections.'.$index.'.content', $section?->content ?: '<p>Write your section content here...</p>') !!}</div>
+            <div class="vendor-live-editable vendor-section-content-editor border rounded p-3 bg-white" contenteditable="true" data-sync-target="section-content-{{ $index }}" data-sync-html="1" data-section-field="content" role="textbox">{!! \App\Support\RichText::clean(old('sections.'.$index.'.content', $section?->content ?: '<p>Write your section content here...</p>')) !!}</div>
         </div>
     </div>
 

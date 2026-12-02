@@ -13,6 +13,7 @@ use App\Support\AppDeviceToken;
 use App\Support\AuthActor;
 use App\Support\ManagedEducator;
 use App\Support\ManagedInstitute;
+use App\Support\OtpGuard;
 use App\Support\SchoolInstituteHelper;
 
 class AppServiceProvider extends ServiceProvider
@@ -33,6 +34,9 @@ class AppServiceProvider extends ServiceProvider
         // Link / unlink the app's push token when someone logs in or out in the app's WebView
         Event::listen(Login::class, [AppDeviceToken::class, 'onLogin']);
         Event::listen(Logout::class, [AppDeviceToken::class, 'onLogout']);
+
+        // Rate limits for sending and checking one-time codes (used by the OTP routes)
+        OtpGuard::registerRateLimiters();
 
         View::composer(['backend.layouts.app', 'backend.partials.sidebar', 'backend.partials.sidebar-module-menus'], function (): void {
             AuthActor::shouldUseActiveGuard();

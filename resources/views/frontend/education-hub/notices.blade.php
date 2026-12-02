@@ -4,7 +4,7 @@
 @section('meta_description', 'The latest notices and announcements from schools, colleges, institutes and teachers on SoilnWater.')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/education-hub.css') }}?v={{ now()->timestamp }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/education-hub.css') }}">
 @endpush
 
 @section('content')

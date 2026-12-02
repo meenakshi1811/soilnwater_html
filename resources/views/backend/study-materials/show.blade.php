@@ -38,7 +38,7 @@
       <div class="chart-card mb-4">
         <h5 class="mb-3">Description</h5>
         @if(filled($material->description))
-          <div class="sm-richtext">{!! $material->description !!}</div>
+          <div class="sm-richtext">{!! \App\Support\RichText::clean($material->description) !!}</div>
         @else
           <p class="text-secondary mb-0">No description provided.</p>
         @endif

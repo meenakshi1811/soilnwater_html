@@ -573,5 +573,5 @@
         }
     })();
 </script>
-<script src="{{ asset('assets/js/community-engagement.js') }}?v={{ now()->timestamp }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/community-engagement.js') }}"></script>
 @endpush

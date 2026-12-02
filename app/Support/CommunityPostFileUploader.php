@@ -18,7 +18,7 @@ class CommunityPostFileUploader
     public static function storeFile(UploadedFile $file, string $subfolder = ''): string
     {
         $directory = self::absoluteDirectory($subfolder);
-        $filename = Str::uuid()->toString().'.'.$file->getClientOriginalExtension();
+        $filename = SafeUploadName::random($file);
         $file->move($directory, $filename);
 
         return self::relativePath($subfolder, $filename);

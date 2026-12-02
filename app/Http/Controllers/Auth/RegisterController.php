@@ -17,6 +17,7 @@ use App\Services\VendorRegistrationService;
 use App\Services\ConsultantRegistrationService;
 use App\Services\EducatorRegistrationService;
 use App\Services\ServiceProviderRegistrationService;
+use App\Support\OtpGuard;
 use App\Support\UserFileUploader;
 use Illuminate\Foundation\Auth\RegistersUsers;
 use Illuminate\Http\JsonResponse;
@@ -360,13 +361,19 @@ class RegisterController extends Controller
             return $this->contactVerificationErrorResponse($request, 'Verification code has expired. Please resend the code.');
         }
 
-        if (! hash_equals((string) $otpData['email_otp'], (string) $request->string('email_otp'))) {
-            return $this->contactVerificationErrorResponse($request, 'Invalid email OTP. Please try again.', 422, 'email_otp');
+        // Check both codes together and give one answer, so neither can be guessed on its own.
+        $emailMatches = hash_equals((string) $otpData['email_otp'], (string) $request->string('email_otp'));
+        $phoneMatches = hash_equals((string) $otpData['phone_otp'], (string) $request->string('phone_otp'));
+
+        if (! $emailMatches || ! $phoneMatches) {
+            $message = OtpGuard::registerFailure($cacheKey)
+                ? OtpGuard::TOO_MANY_FAILURES_MESSAGE
+                : 'The verification codes are incorrect. Please check both codes and try again.';
+
+            return $this->contactVerificationErrorResponse($request, $message, 422, 'email_otp');
         }
 
-        if (! hash_equals((string) $otpData['phone_otp'], (string) $request->string('phone_otp'))) {
-            return $this->contactVerificationErrorResponse($request, 'Invalid phone OTP. Please try again.', 422, 'phone_otp');
-        }
+        OtpGuard::reset($cacheKey);
 
         $user->forceFill([
             'email_verified_at' => $user->email_verified_at ?? now(),
@@ -424,14 +431,9 @@ class RegisterController extends Controller
         ]);
         $user = User::where('email', $data['email'])->first();
 
-        if (! $user) {
-            return redirect()->route('login')->withErrors([
-                'email' => 'No user account found for contact verification.',
-            ]);
-        }
-      
-        if ($user->hasVerifiedContact()) {
-            return redirect()->route('login')->with('status', 'Your contact details are already verified. Please login.');
+        // Same answer for unknown and already-verified addresses, so this link can't be used to find accounts.
+        if (! $user || $user->hasVerifiedContact()) {
+            return redirect()->route('login')->with('status', 'If this account still needs verification, sign in with it to receive new codes. Already verified? Just sign in.');
         }
 
         $request->session()->put('contact_verification_user_id', $user->id);
@@ -448,14 +450,8 @@ class RegisterController extends Controller
 
         $user = User::where('email', $data['email'])->first();
 
-        if (! $user || ! $user->isGeneralUser()) {
-            return redirect()->route('login')->withErrors([
-                'email' => 'No user account found for phone verification.',
-            ]);
-        }
-
-        if ($user->phone_verified_at) {
-            return redirect()->route('login')->with('status', 'Your mobile number is already verified. Please login.');
+        if (! $user || ! $user->isGeneralUser() || $user->phone_verified_at) {
+            return redirect()->route('login')->with('status', 'If this account still needs its mobile number verified, sign in with it to continue. Already verified? Just sign in.');
         }
 
         $request->session()->put('phone_verification_user_id', $user->id);
@@ -515,6 +511,7 @@ class RegisterController extends Controller
             'phone_number' => $data['phone_number'],
             'expires_at' => $expiresAt->toIso8601String(),
         ], $expiresAt);
+        OtpGuard::reset($this->phoneOtpCacheKey($user->id));
 
         $this->sendOtpToPhone($data['phone_number'], $phoneOtpCode);
 
@@ -560,8 +557,14 @@ class RegisterController extends Controller
         }
 
         if (! hash_equals((string) $otpData['otp'], (string) $request->string('otp'))) {
-            return $this->contactVerificationErrorResponse($request, 'Invalid OTP. Please try again.', 422, 'otp');
+            $message = OtpGuard::registerFailure($cacheKey)
+                ? OtpGuard::TOO_MANY_FAILURES_MESSAGE
+                : 'Invalid OTP. Please try again.';
+
+            return $this->contactVerificationErrorResponse($request, $message, 422, 'otp');
         }
+
+        OtpGuard::reset($cacheKey);
 
         $user->forceFill([
             'phone_number' => $otpData['phone_number'],
@@ -597,6 +600,7 @@ class RegisterController extends Controller
             'phone_otp' => $phoneOtpCode,
             'expires_at' => $expiresAt->toIso8601String(),
         ], $expiresAt);
+        OtpGuard::reset($this->contactOtpCacheKey($user->id));
 
         Mail::to($user->email)->send(new OtpMail(
             otpCode: $emailOtpCode,
@@ -716,7 +720,8 @@ class RegisterController extends Controller
      */
     private function shouldRevealContactOtps(): bool
     {
-        return ! app()->environment('production');
+        // Allowlist, not "anything but production": a live .env with APP_ENV=live (or a typo) must never reveal codes.
+        return app()->environment(['local', 'staging', 'testing']);
     }
 
     private function normalizeRegistrationContact(array $data): array

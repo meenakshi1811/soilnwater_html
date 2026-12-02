@@ -19,11 +19,11 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
-    <link rel="stylesheet" href="{{ asset('assets/css/styles.css') }}?v={{ now()->timestamp }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/admin.css') }}?v={{ now()->timestamp }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/password-toggle.css') }}?v={{ now()->timestamp }}">
+    <link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/styles.css') }}">
+    <link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/admin.css') }}">
+    <link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/password-toggle.css') }}">
     @if (session('premium_upgrade_prompt'))
-        <link rel="stylesheet" href="{{ asset('assets/css/premium-upgrade-modal.css') }}?v={{ now()->timestamp }}">
+        <link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/premium-upgrade-modal.css') }}">
     @endif
     @auth
         @if (
@@ -31,7 +31,7 @@
             || (auth()->user()->isConsultant() && auth()->user()->consultant?->is_premium)
             || (auth()->user()->isServiceProvider() && auth()->user()->serviceProvider?->is_premium)
         )
-            <link rel="stylesheet" href="{{ asset('assets/css/marketplace-portal-dashboard.css') }}?v={{ now()->timestamp }}">
+            <link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/marketplace-portal-dashboard.css') }}">
         @endif
     @endauth
     <script type="text/javascript">
@@ -51,7 +51,7 @@
         gtag('config', 'G-6V1KSBF6E1');
     </script>
     @if($isEducatorModulePage)
-        <link rel="stylesheet" href="{{ asset('assets/css/educator-module.css') }}?v={{ now()->timestamp }}">
+        <link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/educator-module.css') }}">
     @endif
     @stack('styles')
 </head>
@@ -87,10 +87,10 @@
             });
         </script>
     @endif
-    <script src="{{ asset('assets/js/google-places-autocomplete.js') }}?v={{ now()->timestamp }}"></script>
-    <script src="{{ asset('assets/js/main.js') }}?v={{ now()->timestamp }}" defer></script>
-    <script src="{{ asset('assets/js/mobile-table-cards.js') }}?v={{ now()->timestamp }}" defer></script>
-    <script src="{{ asset('assets/js/password-toggle.js') }}?v={{ now()->timestamp }}" defer></script>
+    <script src="{{ \App\Support\AssetVersion::url('assets/js/google-places-autocomplete.js') }}"></script>
+    <script src="{{ \App\Support\AssetVersion::url('assets/js/main.js') }}" defer></script>
+    <script src="{{ \App\Support\AssetVersion::url('assets/js/mobile-table-cards.js') }}" defer></script>
+    <script src="{{ \App\Support\AssetVersion::url('assets/js/password-toggle.js') }}" defer></script>
     @stack('scripts')
 </body>
 </html>

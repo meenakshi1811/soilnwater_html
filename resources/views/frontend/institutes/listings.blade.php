@@ -12,9 +12,9 @@
 @endphp
 
 @push('styles')
-  <link rel="stylesheet" href="{{ asset('assets/css/premium-page.css') }}?v={{ now()->timestamp }}">
-  <link rel="stylesheet" href="{{ asset('assets/css/vendors-page.css') }}?v={{ now()->timestamp }}">
-  <link rel="stylesheet" href="{{ asset('assets/css/institutes-page.css') }}?v={{ now()->timestamp }}">
+  <link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/premium-page.css') }}">
+  <link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/vendors-page.css') }}">
+  <link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/institutes-page.css') }}">
 @endpush
 
 @section('content')
@@ -78,5 +78,5 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('assets/js/institutes-page.js') }}?v={{ now()->timestamp }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/institutes-page.js') }}"></script>
 @endpush

@@ -11,7 +11,7 @@
             replaces "Featured"
 --}}
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/directory-hub.css') }}?v={{ now()->timestamp }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/directory-hub.css') }}">
 @endpush
 
 @php
@@ -134,10 +134,12 @@
                     <p class="bh-biz__category">{{ $listing['category'] }}</p>
                     <p class="bh-biz__location"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> <span class="bh-biz__location-text">{{ $listing['location'] }}</span></p>
                     <div class="bh-biz__foot">
+                      @if ($listing['rating'] !== null)
                       <span class="bh-biz__rating">
                         <i class="fa-solid fa-star" aria-hidden="true"></i> {{ number_format($listing['rating'], 1) }}
                         <span>({{ number_format($listing['reviews']) }})</span>
                       </span>
+                      @endif
                       <span class="bh-biz__verified"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Verified</span>
                     </div>
                   </div>

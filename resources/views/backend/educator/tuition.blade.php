@@ -51,11 +51,11 @@
 @endsection
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/educator-portal-profile.css') }}?v={{ now()->timestamp }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/educator-portal-profile.css') }}">
 @endpush
 
 @push('scripts')
-<script src="{{ asset('assets/js/educator-tuition-form.js') }}?v={{ now()->timestamp }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/educator-tuition-form.js') }}"></script>
 @if(config('services.google.maps_api_key'))
 <script>
 window.initEducatorTuitionPlacesAutocomplete = function () {

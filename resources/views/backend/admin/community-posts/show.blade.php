@@ -272,7 +272,7 @@
                             @include('community.partials.book-reader', ['post' => $post])
                         @else
                             <div class="border rounded p-3 bg-white community-review-body">
-                                {!! $post->body !!}
+                                {!! $post->bodyHtml() !!}
                             </div>
                         @endif
 
@@ -998,5 +998,5 @@
         redirectUrl: @json(route('admin.community-posts.all.index')),
     };
 </script>
-<script src="{{ asset('assets/js/admin-community-posts.js') }}?v={{ now()->timestamp }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/admin-community-posts.js') }}"></script>
 @endpush

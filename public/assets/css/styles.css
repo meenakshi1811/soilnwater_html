@@ -4693,3 +4693,8 @@ nav[aria-label="Pagination Navigation"] svg{width:1rem;height:1rem;max-width:1re
     display: none;
   }
 }
+
+/* Rich-text video embeds (CKEditor media embed). Saved HTML is sanitized and inline
+   "position" is removed, so the responsive 16:9 box is laid out here instead. */
+figure.media div[data-oembed-url] > div { position: relative; }
+figure.media div[data-oembed-url] > div > iframe { position: absolute; top: 0; left: 0; }

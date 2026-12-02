@@ -5,10 +5,10 @@
 @section('meta_image', $institute->logoUrl() ?: asset('assets/images/logo_soilnwater.webp'))
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/school-profile-page.css') }}?v={{ now()->timestamp }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/school-profile-page.css') }}">
 @if($canEditInline ?? false)
-  <link rel="stylesheet" href="{{ asset('assets/css/institute-portal.css') }}?v={{ now()->timestamp }}">
-  <link rel="stylesheet" href="{{ asset('assets/css/educator-portal-profile.css') }}?v={{ now()->timestamp }}">
+  <link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/institute-portal.css') }}">
+  <link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/educator-portal-profile.css') }}">
 @endif
 @endpush
 
@@ -246,12 +246,12 @@
 
 @push('scripts')
 @if($profile)
-<script src="{{ asset('assets/js/school-profile-notify.js') }}?v={{ now()->timestamp }}"></script>
-<script src="{{ asset('assets/js/institute-enquiry-form.js') }}?v={{ now()->timestamp }}" defer></script>
-<script src="{{ asset('assets/js/profile-section-nav.js') }}?v={{ now()->timestamp }}" defer></script>
-<script src="{{ asset('assets/js/school-profile-page.js') }}?v={{ now()->timestamp }}" defer></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/school-profile-notify.js') }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/institute-enquiry-form.js') }}" defer></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/profile-section-nav.js') }}" defer></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/school-profile-page.js') }}" defer></script>
 @endif
 @if($canEditInline ?? false)
-<script src="{{ asset('assets/js/school-profile-inline-edit.js') }}?v={{ now()->timestamp }}" defer></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/school-profile-inline-edit.js') }}" defer></script>
 @endif
 @endpush

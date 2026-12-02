@@ -22,7 +22,7 @@
 <meta property="article:section" content="{{ $post->typeLabel() }}">
 <meta property="article:tag" content="{{ $post->category }}">
 <meta property="article:author" content="{{ $post->authorDisplayName() }}">
-<script type="application/ld+json">{!! json_encode($post->structuredData(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+<script type="application/ld+json">{!! json_encode($post->structuredData(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
 @endpush
 @endif
 
@@ -999,10 +999,10 @@
                 @if($post->content_type === 'poetry' || ($post->isChildrensCornerPost() && $post->childrensCornerContentMode() === 'poem'))
                     <div class="poetry-reading-card mb-4">
                         <div class="poetry-reading-card__kicker">Poem</div>
-                        <div class="{{ $bodyClasses }}" data-community-font-target data-community-body-protected lang="{{ $editorHtmlLang }}" @if($editorLanguage === 'ur') dir="rtl" @endif>{!! $post->body !!}</div>
+                        <div class="{{ $bodyClasses }}" data-community-font-target data-community-body-protected lang="{{ $editorHtmlLang }}" @if($editorLanguage === 'ur') dir="rtl" @endif>{!! $post->bodyHtml() !!}</div>
                     </div>
                 @else
-                    <div class="{{ $bodyClasses }}" data-community-font-target data-community-body-protected lang="{{ $editorHtmlLang }}" @if($editorLanguage === 'ur') dir="rtl" @endif>{!! $post->body !!}</div>
+                    <div class="{{ $bodyClasses }}" data-community-font-target data-community-body-protected lang="{{ $editorHtmlLang }}" @if($editorLanguage === 'ur') dir="rtl" @endif>{!! $post->bodyHtml() !!}</div>
                 @endif
             @endif
 
@@ -2169,5 +2169,5 @@
         result.textContent = 'You got ' + correct + ' out of ' + cards.length + ' correct. Great effort!';
     });
 </script>
-<script src="{{ asset('assets/js/community-engagement.js') }}?v={{ now()->timestamp }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/community-engagement.js') }}"></script>
 @endpush

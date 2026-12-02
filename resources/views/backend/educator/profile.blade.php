@@ -528,7 +528,7 @@
 
 @push('styles')
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
-<link rel="stylesheet" href="{{ asset('assets/css/educator-portal-profile.css') }}?v={{ now()->timestamp }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/educator-portal-profile.css') }}">
 @endpush
 
 @push('scripts')
@@ -542,10 +542,10 @@ window.eduAffiliationRoutes = {
   store: @json(route('educator.affiliations.store')),
 };
 </script>
-<script src="{{ asset('assets/js/educator-institute-affiliations.js') }}?v={{ now()->timestamp }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/educator-institute-affiliations.js') }}"></script>
 @endunless
-<script src="{{ asset('assets/js/profile-phone-numbers.js') }}?v={{ now()->timestamp }}"></script>
-<script src="{{ asset('assets/js/form.js') }}?v={{ now()->timestamp }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/profile-phone-numbers.js') }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/form.js') }}"></script>
 <script>
 (function () {
   const currentYear = new Date().getFullYear();
@@ -698,5 +698,5 @@ window.initEducatorExperiencePlacesAutocomplete = function () {
 </script>
 <script async defer src="https://maps.googleapis.com/maps/api/js?key={{ config('services.google.maps_api_key') }}&libraries=places&callback=initEducatorExperiencePlacesAutocomplete"></script>
 @endif
-<script src="{{ asset('assets/js/educator-profile-school.js') }}?v={{ now()->timestamp }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/educator-profile-school.js') }}"></script>
 @endpush

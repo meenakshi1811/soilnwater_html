@@ -28,10 +28,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&amp;family=Inter:wght@400;500;600;700;800&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossorigin="anonymous" referrerpolicy="no-referrer">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
-  <link rel="stylesheet" href="{{ asset('assets/css/styles.css') }}?v={{ now()->timestamp }}" id="mainStylesheet">
-  <link rel="stylesheet" href="{{ asset('assets/css/header-hero-redesign.css') }}?v={{ now()->timestamp }}">
-  <link rel="stylesheet" href="{{ asset('assets/css/password-toggle.css') }}?v={{ now()->timestamp }}">
-  <script src="{{ asset('assets/js/share-links.js') }}?v={{ now()->timestamp }}"></script>
+  <link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/styles.css') }}" id="mainStylesheet">
+  <link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/header-hero-redesign.css') }}">
+  <link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/password-toggle.css') }}">
+  <script src="{{ \App\Support\AssetVersion::url('assets/js/share-links.js') }}"></script>
   <script type="text/javascript">
     (function(c,l,a,r,i,t,y){
         c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
@@ -49,7 +49,7 @@
     gtag('config', 'G-6V1KSBF6E1');
   </script>
   @stack('styles')
-  <link rel="stylesheet" href="{{ asset('assets/css/listing-filters.css') }}?v={{ now()->timestamp }}">
+  <link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/listing-filters.css') }}">
 </head>
 <body>
   <div class="header-sticky-shell" id="headerStickyShell">
@@ -68,7 +68,7 @@
 
   @include('discussions.partials.fab')
 
-  <link rel="stylesheet" href="{{ asset('assets/css/discussion.css') }}?v={{ now()->timestamp }}">
+  <link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/discussion.css') }}">
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
   <script>
@@ -77,13 +77,13 @@
       reportBase: @json(url('/ads-market')),
     };
   </script>
-  <script src="{{ asset('assets/js/ad-modal.js') }}?v={{ now()->timestamp }}"></script>
-  <script src="{{ asset('assets/js/google-places-autocomplete.js') }}?v={{ now()->timestamp }}"></script>
+  <script src="{{ \App\Support\AssetVersion::url('assets/js/ad-modal.js') }}"></script>
+  <script src="{{ \App\Support\AssetVersion::url('assets/js/google-places-autocomplete.js') }}"></script>
   <script>window.initHeaderLocationAutocomplete = window.initHeaderLocationAutocomplete || function initHeaderLocationAutocomplete() {};</script>
   <script async defer src="https://maps.googleapis.com/maps/api/js?key={{ config('services.google.maps_api_key') }}&libraries=places&callback=initHeaderLocationAutocomplete"></script>
-  <script src="{{ asset('assets/js/main.js') }}?v={{ now()->timestamp }}" defer></script>
-  <script src="{{ asset('assets/js/password-toggle.js') }}?v={{ now()->timestamp }}" defer></script>
+  <script src="{{ \App\Support\AssetVersion::url('assets/js/main.js') }}" defer></script>
+  <script src="{{ \App\Support\AssetVersion::url('assets/js/password-toggle.js') }}" defer></script>
   @stack('scripts')
-  <script src="{{ asset('assets/js/listing-filters.js') }}?v={{ now()->timestamp }}"></script>
+  <script src="{{ \App\Support\AssetVersion::url('assets/js/listing-filters.js') }}"></script>
 </body>
 </html>

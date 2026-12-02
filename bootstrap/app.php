@@ -41,6 +41,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Every AJAX response carries the current CSRF token (it changes on login), see csrf-refresh.js
         $middleware->web(prepend: \App\Http\Middleware\ShareFreshCsrfToken::class);
 
+        // nosniff, framing, referrer and HSTS headers on every response
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+
         $middleware->redirectGuestsTo(function ($request) {
             if ($request->is('employee') || $request->is('employee/*')) {
                 return route('employee.login');

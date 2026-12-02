@@ -5,8 +5,8 @@
 @endif
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/vendor-store.css') }}?v={{ now()->timestamp }}">
-<link rel="stylesheet" href="{{ asset('assets/css/school-profile-store.css') }}?v={{ now()->timestamp }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/vendor-store.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/school-profile-store.css') }}">
 @endpush
 
 @section('content')
@@ -59,11 +59,11 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('assets/js/school-profile-notify.js') }}?v={{ now()->timestamp }}"></script>
-<script src="{{ asset('assets/js/vendor-store.js') }}?v={{ now()->timestamp }}" defer></script>
-<script src="{{ asset('assets/js/institute-enquiry-form.js') }}?v={{ now()->timestamp }}" defer></script>
-<script src="{{ asset('assets/js/school-profile-actions.js') }}?v={{ now()->timestamp }}" defer></script>
-<script src="{{ asset('assets/js/profile-section-nav.js') }}?v={{ now()->timestamp }}" defer></script>
-<script src="{{ asset('assets/js/institute-profile.js') }}?v={{ now()->timestamp }}" defer></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/school-profile-notify.js') }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/vendor-store.js') }}" defer></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/institute-enquiry-form.js') }}" defer></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/school-profile-actions.js') }}" defer></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/profile-section-nav.js') }}" defer></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/institute-profile.js') }}" defer></script>
 @stack('institute_scripts')
 @endpush

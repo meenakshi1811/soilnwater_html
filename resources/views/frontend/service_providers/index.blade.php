@@ -6,11 +6,10 @@
   $listBusinessUrl = auth()->check() ? route('user.profile.edit') : route('login');
   $learnMoreUrl = route('frontend.premium.show', 'service');
   $locationDisplay = auth()->user()?->city ?: 'Your Location';
-  $ratingOptions = [4.5, 4.0, 3.5, 3.0, 2.0];
 @endphp
 
 @push('styles')
-  <link rel="stylesheet" href="{{ asset('assets/css/vendors-page.css') }}?v={{ now()->timestamp }}">
+  <link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/vendors-page.css') }}">
 @endpush
 
 @section('content')
@@ -110,27 +109,6 @@
           </div>
         </div>
 
-        <div class="vendors-filter-group">
-          <span class="d-block mb-2 fw-bold small">Ratings</span>
-          <div class="vendors-filter-ratings">
-            @foreach ($ratingOptions as $rating)
-              <label class="vendors-filter-rating">
-                <input
-                  type="checkbox"
-                  class="services-market-filter-rating"
-                  value="{{ $rating }}"
-                  @checked((string) request('min_rating') === (string) $rating)
-                >
-                <span class="stars" aria-hidden="true">
-                  @for ($star = 1; $star <= 5; $star++)
-                    <i class="fa-solid fa-star"></i>
-                  @endfor
-                </span>
-                <span>{{ number_format($rating, 1) }} &amp; above</span>
-              </label>
-            @endforeach
-          </div>
-        </div>
 
         <div class="vendors-filter-group">
           <label for="servicesMarketFilterPayment">Payment Option</label>
@@ -204,7 +182,7 @@
         <div class="vendors-section__head">
           <h2><i class="fa-solid fa-border-all" aria-hidden="true"></i> All Services</h2>
           <a
-            href="{{ route('frontend.service_providers.listings', request()->only(['category_id', 'subcategory_id', 'search', 'verified', 'payment', 'min_rating', 'radius'])) }}"
+            href="{{ route('frontend.service_providers.listings', request()->only(['category_id', 'subcategory_id', 'search', 'verified', 'payment', 'radius'])) }}"
             class="vendors-section__link"
             id="servicesViewAllLink"
           >View All Services <i class="fa-solid fa-arrow-right ms-1" aria-hidden="true"></i></a>
@@ -249,6 +227,6 @@
 @endsection
 
 @push('scripts')
-  <script src="{{ asset('assets/js/services-page.js') }}?v={{ now()->timestamp }}"></script>
-  <script src="{{ asset('assets/js/category-strip.js') }}?v={{ now()->timestamp }}"></script>
+  <script src="{{ \App\Support\AssetVersion::url('assets/js/services-page.js') }}"></script>
+  <script src="{{ \App\Support\AssetVersion::url('assets/js/category-strip.js') }}"></script>
 @endpush

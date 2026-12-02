@@ -7,6 +7,7 @@ use App\Mail\ChildProfileStatusMail;
 use App\Models\ChildProfile;
 use App\Models\User;
 use App\Support\AuthActor;
+use App\Support\SafeUploadName;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -171,7 +172,7 @@ class ChildProfileService
             mkdir($directory, 0755, true);
         }
 
-        $filename = Str::uuid()->toString().'.'.$file->getClientOriginalExtension();
+        $filename = SafeUploadName::random($file, '', SafeUploadName::IMAGE, 'png');
         $file->move($directory, $filename);
 
         return 'uploads/child-profiles/'.$childProfileId.'/'.$filename;

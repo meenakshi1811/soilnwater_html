@@ -39,11 +39,23 @@ class VendorStoreController extends Controller
 
     public function buildStoreHomeView(Vendor $vendor, bool $preview = false): View
     {
-        $products = VendorProduct::query()
+        // The page shows one row of the 12 newest products, the total and a count per category:
+        // query exactly that instead of loading the whole catalogue.
+        $approvedProducts = VendorProduct::query()
             ->where('vendor_id', $vendor->id)
-            ->where('status', 'approved')
+            ->where('status', 'approved');
+
+        $products = (clone $approvedProducts)
             ->latest('updated_at')
+            ->limit(12)
             ->get();
+        $productCount = (clone $approvedProducts)->count();
+        $productCategoryCounts = (clone $approvedProducts)
+            ->whereNotNull('category_id')
+            ->groupBy('category_id')
+            ->selectRaw('category_id, COUNT(*) as aggregate')
+            ->pluck('aggregate', 'category_id')
+            ->map(fn ($count): int => (int) $count);
 
         $adsContext = $this->loadStoreAds($vendor);
         $vendorRecentAds = $vendor->is_premium ? collect() : $this->nearestVendorModuleAds();
@@ -52,6 +64,8 @@ class VendorStoreController extends Controller
             'vendor' => $vendor,
             'preview' => $preview,
             'products' => $products,
+            'productCount' => $productCount,
+            'productCategoryCounts' => $productCategoryCounts,
             'fullPageAds' => $adsContext['fullPageAds'],
             'supportingAds' => $adsContext['supportingAds'],
             'vendorRecentAds' => $vendorRecentAds,
@@ -459,7 +473,6 @@ class VendorStoreController extends Controller
                 'products.category:id,name',
                 'products.subcategory:id,name',
                 'branches:id,vendor_id,branch_name,address,city,state,is_primary',
-                'bannerSlides:id,vendor_id,image_path,sort_order',
             ])
             ->withCount(['products as products_count' => fn ($query) => $query->where('status', 'approved')])
             ->orderByDesc('is_premium')

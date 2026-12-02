@@ -51,6 +51,9 @@ return [
             'key' => env('PUSHER_APP_KEY'),
             'secret' => env('PUSHER_APP_SECRET'),
             'app_id' => env('PUSHER_APP_ID'),
+            // Websocket host for the browser client (null = Pusher's own cluster host). Read by
+            // the discussion views through config(), so it survives `php artisan config:cache`.
+            'client_host' => env('PUSHER_HOST'),
             'options' => [
                 'cluster' => env('PUSHER_APP_CLUSTER'),
                 'host' => env('PUSHER_HOST') ?: 'api-'.env('PUSHER_APP_CLUSTER', 'mt1').'.pusher.com',

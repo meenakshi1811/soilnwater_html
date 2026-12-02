@@ -449,14 +449,6 @@ class UserAdController extends Controller
             ]);
         }
 
-        // $template = AdTemplate::query()
-        //     ->where('size_type', $sizeType)
-        //     ->where('is_active', true)
-        //     ->latest()
-        //     ->first();
-
-        // abort_if(! $template, 404, 'No active template found for this size.');
-
         $categories = $this->adFormCategories(['id', 'name', 'modules']);
 
         $moduleOptions = $this->adPlacementModuleOptions();
@@ -696,6 +688,16 @@ class UserAdController extends Controller
             return redirect()->route('ads.index')->with('success', 'Ad updated.');
         }
 
+        // A user's edit goes back through approval: changes to an approved ad are sent back to
+        // pending by UserAd::booted(); a rejected ad the user corrects is resubmitted here.
+        if ($ad->status === 'rejected' && $ad->isDirty()) {
+            $ad->fill([
+                'status' => 'pending',
+                'reviewed_by' => null,
+                'reviewed_at' => null,
+                'submitted_at' => now(),
+            ]);
+        }
         $ad->save();
 
         PortalNotificationService::notifyAdminsOfApprovalRequest('Updated ad', $ad->title, route('admin.ads.submissions.show', $ad));
@@ -861,16 +863,11 @@ class UserAdController extends Controller
     public function store(Request $request, string $sizeType): RedirectResponse|JsonResponse
     {
         $sizeType = $this->resolveSizeType($sizeType);
-        // abort_unless(AdSizes::exists($sizeType), 404);
         if (! $this->canUserAccessSize($request->user(), $sizeType)) {
             return redirect()->route('ads.create.size')->withErrors([
                 'size_type' => 'Please select and pay for this ad size before continuing.',
             ]);
         }
-
-       
-
-        // abort_if(! $templateId, 404, 'No active template found for this size.');
 
         $validated = $request->validate(array_merge([
             'title' => 'required|string|max:140',

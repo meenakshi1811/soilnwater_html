@@ -47,6 +47,6 @@
 
 @once
     @push('scripts')
-        <script src="{{ asset('assets/js/profile-emails.js') }}?v={{ now()->timestamp }}"></script>
+        <script src="{{ \App\Support\AssetVersion::url('assets/js/profile-emails.js') }}"></script>
     @endpush
 @endonce

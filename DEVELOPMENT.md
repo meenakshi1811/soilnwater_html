@@ -23,7 +23,7 @@ From the project root (`e:\xampp\htdocs\soilNwater`):
 This script will:
 
 1. Run `composer install`
-2. Copy `.env.example` → `.env` (if missing) and generate `APP_KEY`
+2. Copy `.env.example` → `.env` (if missing) and generate `APP_KEY` (the example has server defaults: set `APP_ENV=local` and `APP_DEBUG=true` for local development)
 3. Create the `snw_db` MySQL database
 4. Run migrations
 5. Create the `public/storage` symlink
@@ -44,6 +44,7 @@ If you prefer to run steps individually:
 ```powershell
 composer install
 copy .env.example .env        # skip if .env already exists
+# then set APP_ENV=local and APP_DEBUG=true in .env for local development
 php artisan key:generate
 
 # Create database snw_db in phpMyAdmin, then:

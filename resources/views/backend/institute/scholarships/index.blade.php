@@ -3,7 +3,7 @@
 @section('title', 'Scholarships')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/institute-portal.css') }}?v={{ now()->timestamp }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/institute-portal.css') }}">
 @endpush
 
 @section('content')
@@ -153,5 +153,5 @@ window.instScholarshipRoutes = {
     store: @json($portalRoute('scholarships.store')),
 };
 </script>
-<script src="{{ asset('assets/js/institute-scholarships.js') }}?v={{ now()->timestamp }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/institute-scholarships.js') }}"></script>
 @endpush

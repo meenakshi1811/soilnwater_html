@@ -7,6 +7,7 @@ use App\Services\PortalNotificationService;
 use App\Models\Category;
 use App\Models\UserAd;
 use App\Support\AdSizes;
+use App\Support\AuthActor;
 use App\Support\ModulePermissions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\JsonResponse;
@@ -128,7 +129,7 @@ class AdSubmissionController extends Controller
     {
         $ad->update([
             'status' => 'approved',
-            'reviewed_by' => $request->user()->id,
+            'reviewed_by' => AuthActor::usersTableId(), // null for employees: the column references users.id
             'reviewed_at' => now(),
             'review_note' => $request->string('review_note')->toString() ?: null,
         ]);
@@ -150,7 +151,7 @@ class AdSubmissionController extends Controller
 
         $ad->update([
             'status' => 'rejected',
-            'reviewed_by' => $request->user()->id,
+            'reviewed_by' => AuthActor::usersTableId(), // null for employees: the column references users.id
             'reviewed_at' => now(),
             'review_note' => $request->string('review_note')->toString(),
         ]);

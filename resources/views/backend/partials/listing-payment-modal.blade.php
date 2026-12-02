@@ -104,5 +104,5 @@
 </div>
 
 @push('scripts')
-<script src="{{ asset('assets/js/listing-payment.js') }}?v={{ now()->timestamp }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/listing-payment.js') }}"></script>
 @endpush

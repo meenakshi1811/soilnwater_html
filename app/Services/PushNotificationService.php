@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\DeviceToken;
 use App\Models\User;
 use Firebase\JWT\JWT;
+use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -29,6 +31,9 @@ use Throwable;
 class PushNotificationService
 {
     private const SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
+
+    /** Requests sent to FCM at the same time */
+    private const CONCURRENCY = 50;
 
     /** Whether the Firebase credentials are set up */
     public static function isConfigured(): bool
@@ -98,50 +103,75 @@ class PushNotificationService
 
         $endpoint = 'https://fcm.googleapis.com/v1/projects/'.$credentials['project_id'].'/messages:send';
         $payloadData = self::dataPayload($url, $data);
+        $notification = [
+            'title' => mb_substr($title, 0, 200),
+            'body' => mb_substr($body, 0, 1000),
+        ];
 
-        foreach (array_unique($tokens) as $token) {
+        // FCM v1 takes one token per request: send them concurrently, a batch at a time,
+        // instead of one after another (a broadcast to N devices costs ~N/50 round trips).
+        foreach (array_chunk(array_values(array_unique($tokens)), self::CONCURRENCY) as $batch) {
             try {
-                $response = Http::withToken($accessToken)->acceptJson()->timeout(10)->post($endpoint, [
-                    'message' => [
-                        'token' => $token,
-                        'notification' => [
-                            'title' => mb_substr($title, 0, 200),
-                            'body' => mb_substr($body, 0, 1000),
+                $responses = Http::pool(fn (Pool $pool): array => array_map(
+                    fn (string $token) => $pool->as($token)->withToken($accessToken)->acceptJson()->timeout(10)->post($endpoint, [
+                        'message' => [
+                            'token' => $token,
+                            'notification' => $notification,
+                            'data' => $payloadData,
+                            'android' => ['priority' => 'high'],
                         ],
-                        'data' => $payloadData,
-                        'android' => ['priority' => 'high'],
-                    ],
-                ]);
+                    ]),
+                    $batch
+                ));
             } catch (Throwable $e) {
-                $result['failed']++;
-                Log::warning('Push notification could not be sent: '.$e->getMessage());
+                $result['failed'] += count($batch);
+                Log::warning('Push notifications could not be sent: '.$e->getMessage());
 
                 continue;
             }
 
-            if ($response->successful()) {
-                $result['sent']++;
-
-                continue;
+            foreach ($batch as $token) {
+                self::recordResponse($responses[$token] ?? null, $token, $result);
             }
-
-            $result['failed']++;
-            $errorCode = (string) data_get($response->json(), 'error.details.0.errorCode', '');
-            $status = (string) data_get($response->json(), 'error.status', '');
-
-            // The token no longer belongs to an installed app: forget it
-            if ($errorCode === 'UNREGISTERED' || $response->status() === 404
-                || ($status === 'INVALID_ARGUMENT' && str_contains((string) data_get($response->json(), 'error.message', ''), 'registration token'))) {
-                DeviceToken::query()->where('token', $token)->delete();
-                $result['removed']++;
-
-                continue;
-            }
-
-            Log::warning('Push notification rejected by Firebase', ['status' => $response->status(), 'error' => $response->json('error')]);
         }
 
         return $result;
+    }
+
+    /**
+     * Count one FCM answer and forget tokens Firebase says are gone.
+     *
+     * @param  array{sent: int, failed: int, removed: int}  $result
+     */
+    private static function recordResponse(mixed $response, string $token, array &$result): void
+    {
+        if (! $response instanceof Response) {
+            $result['failed']++;
+            Log::warning('Push notification could not be sent: '.($response instanceof Throwable ? $response->getMessage() : 'no response'));
+
+            return;
+        }
+
+        if ($response->successful()) {
+            $result['sent']++;
+
+            return;
+        }
+
+        $result['failed']++;
+        $errorCode = (string) data_get($response->json(), 'error.details.0.errorCode', '');
+        $status = (string) data_get($response->json(), 'error.status', '');
+
+        // The token no longer belongs to an installed app: forget it
+        if ($errorCode === 'UNREGISTERED' || $response->status() === 404
+            || ($status === 'INVALID_ARGUMENT' && str_contains((string) data_get($response->json(), 'error.message', ''), 'registration token'))) {
+            DeviceToken::query()->where('token', $token)->delete();
+            $result['removed']++;
+
+            return;
+        }
+
+        Log::warning('Push notification rejected by Firebase', ['status' => $response->status(), 'error' => $response->json('error')]);
     }
 
     /**

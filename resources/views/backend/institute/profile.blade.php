@@ -3,7 +3,7 @@
 @section('title', $institute->roleLabel().' Profile')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/institute-portal.css') }}?v={{ now()->timestamp }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/institute-portal.css') }}">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
 @endpush
 
@@ -175,7 +175,7 @@
                         </div>
                     </template>
                     <button type="button" class="btn btn-sm btn-outline-secondary mt-2" id="addStreamRow">+ Add stream</button>
-                    @endunless
+                    @endif
                 </div>
                 <div class="mb-3 inst-profile-section">
                     <div class="inst-profile-section__head">
@@ -352,9 +352,9 @@
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jquery-validation@1.19.5/dist/jquery.validate.min.js"></script>
-<script src="{{ asset('assets/js/profile-phone-numbers.js') }}?v={{ now()->timestamp }}"></script>
-<script src="{{ asset('assets/js/form.js') }}?v={{ now()->timestamp }}"></script>
-<script src="{{ asset('assets/js/institute-profile.js') }}?v={{ now()->timestamp }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/profile-phone-numbers.js') }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/form.js') }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/institute-profile.js') }}"></script>
 @if(config('services.google.maps_api_key'))
 <script>
 window.initSchoolInstituteProfilePlacesAutocomplete = function () {

@@ -3,7 +3,7 @@
 @section('title', $topic->title)
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/discussion.css') }}?v={{ now()->timestamp }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/discussion.css') }}">
 <style>
     .admin-chat-thread {
         display: flex;

@@ -58,7 +58,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
 {{-- Only for the Hindi editor: loaded without holding up the page --}}
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Tiro+Devanagari+Hindi&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="{{ asset('assets/css/educator-material-upload.css') }}?v={{ now()->timestamp }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/educator-material-upload.css') }}">
 @endpush
 
 @section('content')
@@ -864,12 +864,12 @@
   window.communityBodyEditorLibraries = [
     'https://cdn.ckeditor.com/ckeditor5/41.4.2/super-build/ckeditor.js',
     'https://cdn.jsdelivr.net/npm/@indic-transliteration/sanscript@1.3.3/sanscript.js',
-    @json(asset('assets/js/krutidev-to-unicode.js').'?v='.now()->timestamp),
+    @json(\App\Support\AssetVersion::url('assets/js/krutidev-to-unicode.js')),
   ];
 </script>
-<script src="{{ asset('assets/js/community-body-editor.js') }}?v={{ now()->timestamp }}"></script>
-<script src="{{ asset('assets/js/form.js') }}?v={{ now()->timestamp }}"></script>
-<script src="{{ asset('assets/js/educator-material-upload.js') }}?v={{ now()->timestamp }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/community-body-editor.js') }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/form.js') }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/educator-material-upload.js') }}"></script>
 <script>
   document.addEventListener('DOMContentLoaded', function () {
     if (window.EducatorMaterialUpload) {

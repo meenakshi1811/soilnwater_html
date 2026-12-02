@@ -326,7 +326,7 @@
         };
     }
 </script>
-<script src="{{ asset('assets/js/form.js') }}?v={{ now()->timestamp }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/form.js') }}"></script>
 @include('backend.partials.create-account-scripts')
-<script src="{{ asset('assets/js/admin-users.js') }}?v={{ now()->timestamp }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/admin-users.js') }}"></script>
 @endpush

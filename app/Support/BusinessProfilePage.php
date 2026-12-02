@@ -126,7 +126,8 @@ class BusinessProfilePage
     {
         $emptyParagraph = '(?:\s*<p[^>]*>(?:\s|&nbsp;|<br\s*\/?>)*<\/p>)+';
 
-        return trim(preg_replace(['/^'.$emptyParagraph.'/i', '/'.$emptyParagraph.'\s*$/i'], '', StoreRichText::normalizeTypography($html)));
+        // Sanitize after normalizeTypography(): it entity-decodes, which could turn escaped text back into markup.
+        return trim(preg_replace(['/^'.$emptyParagraph.'/i', '/'.$emptyParagraph.'\s*$/i'], '', RichText::clean(StoreRichText::normalizeTypography($html))));
     }
 
     private static function initials(string $name): string

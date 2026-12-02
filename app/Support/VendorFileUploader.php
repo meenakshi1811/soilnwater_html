@@ -15,7 +15,7 @@ class VendorFileUploader
             File::makeDirectory($directory, 0755, true);
         }
 
-        $filename = Str::uuid().'.'.$file->getClientOriginalExtension();
+        $filename = SafeUploadName::random($file);
         $file->move($directory, $filename);
 
         return 'uploads/vendors/'.$folder.'/'.$filename;

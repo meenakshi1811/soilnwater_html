@@ -7,6 +7,7 @@ use App\Services\DiscussionGroupInvitationService;
 use App\Services\PortalNotificationService;
 use App\Services\PremiumPromptService;
 use App\Support\GoogleGeocoder;
+use App\Support\OtpGuard;
 use App\Support\UserDashboard;
 use App\Support\UserFileUploader;
 use App\Mail\ConsultantStatusMail;
@@ -197,9 +198,13 @@ class LoginController extends Controller
         $user = $this->findUserByLogin($credentials['login_contact']);
 
         if (! $user) {
-            throw ValidationException::withMessages([
-                'login_contact' => 'No account found with this email address.',
-            ]);
+            // Answer exactly as for a real account, so this form can't be used to find out who is registered.
+            $request->session()->forget('otp_login_user_id');
+            $request->session()->put('otp_login_unknown_email', $credentials['login_contact']);
+            $request->session()->put('otp_login_unknown_expires_at', now()->addMinutes(5)->toIso8601String());
+            $request->session()->forget('otp_login_unknown_failures');
+
+            return $this->otpSentResponse($request);
         }
 
         $blockedResponse = $this->ensureAccountNotBlocked($request, $user);
@@ -243,6 +248,7 @@ class LoginController extends Controller
             'otp' => $otpCode,
             'expires_at' => $expiresAt->toIso8601String(),
         ], $expiresAt);
+        OtpGuard::reset($cacheKey);
 
         Mail::to($user->email)->send(new OtpMail(
             otpCode: $otpCode,
@@ -251,18 +257,26 @@ class LoginController extends Controller
             contextLine: 'Use the OTP below to securely complete your login to your SoilNWater account.',
         ));
 
+        $request->session()->forget(['otp_login_unknown_email', 'otp_login_unknown_expires_at', 'otp_login_unknown_failures']);
         $request->session()->put('otp_login_user_id', $user->id);
+
+        return $this->otpSentResponse($request);
+    }
+
+    private function otpSentResponse(Request $request): RedirectResponse|JsonResponse
+    {
+        $message = 'If an account exists for this email address, we have sent a one-time password (OTP) to it.';
 
         if ($request->expectsJson()) {
             return response()->json([
-                'message' => 'We sent a one-time password (OTP) to your email address.',
+                'message' => $message,
                 'redirect' => route('login.otp.form'),
             ]);
         }
 
         return redirect()
             ->route('login.otp.form')
-            ->with('status', 'We sent a one-time password (OTP) to your email address.');
+            ->with('status', $message);
     }
 
     public function showOtpForm(Request $request)
@@ -270,6 +284,22 @@ class LoginController extends Controller
         $userId = $request->session()->get('otp_login_user_id');
 
         if (! $userId) {
+            // An email with no account gets the same screen (see sendOtp)
+            $unknownEmail = $request->session()->get('otp_login_unknown_email');
+            if ($unknownEmail) {
+                $expiresAt = (string) $request->session()->get('otp_login_unknown_expires_at');
+                if ($expiresAt === '' || now()->isAfter($expiresAt)) {
+                    return redirect()->route('login')->withErrors([
+                        'otp' => 'OTP has expired. Please request a new code.',
+                    ]);
+                }
+
+                return view('auth.otp-login', [
+                    'email' => $unknownEmail,
+                    'expiresAt' => $expiresAt,
+                ]);
+            }
+
             return redirect()->route('login');
         }
 
@@ -300,6 +330,10 @@ class LoginController extends Controller
 
         $userId = $request->session()->get('otp_login_user_id');
 
+        if (! $userId && $request->session()->has('otp_login_unknown_email')) {
+            return $this->rejectUnknownEmailOtp($request);
+        }
+
         if (! $userId) {
             $message = 'Your OTP session has expired. Please login again.';
 
@@ -328,10 +362,15 @@ class LoginController extends Controller
         }
 
         if (! hash_equals((string) $otpData['otp'], (string) $request->string('otp'))) {
+            // After a few wrong codes the code is discarded, so it can't be guessed.
             throw ValidationException::withMessages([
-                'otp' => 'Invalid OTP. Please try again.',
+                'otp' => OtpGuard::registerFailure($this->otpCacheKey($userId))
+                    ? OtpGuard::TOO_MANY_FAILURES_MESSAGE
+                    : 'Invalid OTP. Please try again.',
             ]);
         }
+
+        OtpGuard::reset($this->otpCacheKey($userId));
 
         $user = User::find($userId);
 
@@ -846,33 +885,59 @@ class LoginController extends Controller
         return redirect()->route('login')->with('status', 'Your account has been created. Please sign in to continue.');
     }
 
+    /**
+     * OTP check for an email with no account: behaves like a wrong code for a real
+     * account (same messages, same expiry, same attempt limit) and never succeeds.
+     */
+    private function rejectUnknownEmailOtp(Request $request): RedirectResponse|JsonResponse
+    {
+        $expiresAt = (string) $request->session()->get('otp_login_unknown_expires_at');
+
+        if ($expiresAt === '' || now()->isAfter($expiresAt)) {
+            $request->session()->forget(['otp_login_unknown_email', 'otp_login_unknown_expires_at', 'otp_login_unknown_failures']);
+            $message = 'OTP has expired. Please request a new code.';
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message], 422);
+            }
+
+            return redirect()->route('login')->withErrors(['otp' => $message]);
+        }
+
+        $failures = (int) $request->session()->get('otp_login_unknown_failures', 0) + 1;
+        $request->session()->put('otp_login_unknown_failures', $failures);
+
+        if ($failures >= OtpGuard::MAX_FAILED_ATTEMPTS) {
+            $request->session()->put('otp_login_unknown_expires_at', now()->subSecond()->toIso8601String());
+        }
+
+        throw ValidationException::withMessages([
+            'otp' => $failures >= OtpGuard::MAX_FAILED_ATTEMPTS
+                ? OtpGuard::TOO_MANY_FAILURES_MESSAGE
+                : 'Invalid OTP. Please try again.',
+        ]);
+    }
+
     public function resendVerification(Request $request): RedirectResponse|JsonResponse
     {
         $data = $request->validate([
-            'email' => ['required', 'email', Rule::exists('users', 'email')],
+            'email' => ['required', 'email'],
         ]);
 
         $user = User::where('email', $data['email'])->first();
 
-        if (! $user) {
-            throw ValidationException::withMessages([
-                'email' => 'No account found with this email address.',
-            ]);
-        }
+        // Same answer whether or not the address is registered (or already verified).
+        $message = 'If this email belongs to an account that still needs verification, a new verification email is on its way. Already verified? Just sign in.';
 
-        if ($user->hasVerifiedEmail()) {
-            $message = 'Your email is already verified. Please login with your password or OTP.';
-
+        if (! $user || $user->hasVerifiedEmail()) {
             if ($request->expectsJson()) {
-                return response()->json(['message' => $message], 422);
+                return response()->json(['message' => $message]);
             }
 
             return redirect()->route('login')->with('status', $message);
         }
 
         $user->sendEmailVerificationNotification();
-
-        $message = 'A new verification email has been sent. Please check your inbox.';
 
         if ($request->expectsJson()) {
             return response()->json(['message' => $message]);

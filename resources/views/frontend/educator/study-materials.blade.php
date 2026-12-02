@@ -4,10 +4,10 @@
 @section('meta_description', 'Browse study materials, notes, question papers, assignments and more from '.$educator->display_name.'.')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/educator-module.css') }}?v={{ now()->timestamp }}">
-<link rel="stylesheet" href="{{ asset('assets/css/educator-profile.css') }}?v={{ now()->timestamp }}">
-<link rel="stylesheet" href="{{ asset('assets/css/educator-courses.css') }}?v={{ now()->timestamp }}">
-<link rel="stylesheet" href="{{ asset('assets/css/educator-study-materials.css') }}?v={{ now()->timestamp }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/educator-module.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/educator-profile.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/educator-courses.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/educator-study-materials.css') }}">
 @endpush
 
 @section('content')
@@ -153,6 +153,6 @@
 
 @push('scripts')
 @include('community.partials.toastr-assets')
-<script src="{{ asset('assets/js/study-material-payment.js') }}?v={{ now()->timestamp }}" defer></script>
-<script src="{{ asset('assets/js/educator-study-materials.js') }}?v={{ now()->timestamp }}" defer></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/study-material-payment.js') }}" defer></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/educator-study-materials.js') }}" defer></script>
 @endpush

@@ -46,6 +46,6 @@
             data-community-body-protected
             lang="{{ $editorHtmlLang }}"
             @if($editorLanguage === 'ur') dir="rtl" @endif
-        >{!! $post->body !!}</div>
+        >{!! $post->bodyHtml() !!}</div>
     @endunless
 @endif

@@ -3,6 +3,7 @@
 namespace App\Rules;
 
 use App\Support\CommunityPostUploadSanitizer;
+use App\Support\SafeUploadName;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Http\UploadedFile;
@@ -44,13 +45,18 @@ class SafeUploadedImage implements ValidationRule
             return;
         }
 
+        // Never accept a script/markup name (e.g. "photo.php", "x.svg") even when the bytes are an image.
+        // Names without an extension or with an image-like one (jfif, heic...) fall through to the content check.
         $extension = strtolower($value->getClientOriginalExtension());
-        $allowedExtensions = array_map('strtolower', $this->mimes);
+        $imageLikeExtensions = [...array_map('strtolower', $this->mimes), ...SafeUploadName::IMAGE, 'jfif', 'pjpeg', 'pjp'];
 
-        if ($extension !== '' && in_array($extension, $allowedExtensions, true)) {
+        if ($extension !== '' && ! in_array($extension, $imageLikeExtensions, true)) {
+            $fail('The :attribute must be an image of type: '.implode(', ', $this->mimes).'.');
+
             return;
         }
 
+        // Always check the actual content: the extension alone proves nothing.
         $imageInfo = @getimagesize($path);
         if ($imageInfo === false) {
             $fail('The :attribute must be an image.');

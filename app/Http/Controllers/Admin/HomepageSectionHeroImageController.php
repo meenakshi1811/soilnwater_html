@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\HomepageSectionHeroImage;
 use App\Support\HomepageDesktopShowcase;
 use App\Support\HomepageSectionHero;
+use App\Support\SafeUploadName;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
@@ -83,7 +84,7 @@ class HomepageSectionHeroImageController extends Controller
         File::ensureDirectoryExists($directory);
 
         $file = $request->file('image');
-        $filename = Str::uuid().'.'.$file->getClientOriginalExtension();
+        $filename = SafeUploadName::random($file, '', SafeUploadName::IMAGE, 'png');
         $file->move($directory, $filename);
 
         return 'uploads/homepage/section-heroes/'.$filename;

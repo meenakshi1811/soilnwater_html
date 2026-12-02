@@ -8,6 +8,8 @@ use App\Models\ServiceProviderBannerSlide;
 use App\Models\ServiceProvider;
 use App\Models\ServiceProviderPageSection;
 use App\Models\ServiceProviderService;
+use App\Support\RichText;
+use App\Support\SafeUploadName;
 use App\Support\ServiceProviderFileUploader;
 use App\Support\AuthActor;
 use Illuminate\Http\JsonResponse;
@@ -107,6 +109,13 @@ class ServiceProviderPublicPageController extends Controller
 
         if (array_key_exists('description_encoded', $validated)) {
             $validated['description'] = $this->decodedField((string) $validated['description_encoded']);
+        }
+
+        // Page HTML is shown on the public profile and in admin review: keep only safe markup.
+        foreach (['hero_sub_heading', 'description'] as $richField) {
+            if (isset($validated[$richField])) {
+                $validated[$richField] = RichText::clean((string) $validated[$richField]);
+            }
         }
 
         if ($request->hasFile('logo')) {
@@ -297,8 +306,8 @@ class ServiceProviderPublicPageController extends Controller
             );
 
             $section->fill([
-                'title' => $plainTitle !== '' ? $title : 'Section',
-                'content' => $this->service_providerEmbeddedContentImages((string) $content),
+                'title' => $plainTitle !== '' ? RichText::clean($title) : 'Section',
+                'content' => RichText::clean($this->service_providerEmbeddedContentImages((string) $content)),
                 'sort_order' => $sort++,
             ]);
             $section->service_provider_id = $service_provider->id;
@@ -327,7 +336,7 @@ class ServiceProviderPublicPageController extends Controller
             if (! File::isDirectory($directory)) {
                 File::makeDirectory($directory, 0755, true);
             }
-            $filename = uniqid('section-video-', true).'.'.$videoFile->getClientOriginalExtension();
+            $filename = uniqid('section-video-', true).'.'.SafeUploadName::extension($videoFile, SafeUploadName::VIDEO, 'mp4');
             $videoFile->move($directory, $filename);
             $content .= '<div class="vendor-section-video mt-3"><video controls preload="metadata"><source src="'.asset($videoDirectory.'/'.$filename).'"></video></div>';
         } elseif ($youtubeUrl !== '') {

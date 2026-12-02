@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\HomepageSetting;
+use App\Support\SafeUploadName;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,7 +51,7 @@ class HomepageSettingController extends Controller
             }
 
             $file = $request->file('hero_banner_image');
-            $path = 'uploads/homepage/hero-'.Str::uuid().'.'.$file->getClientOriginalExtension();
+            $path = 'uploads/homepage/hero-'.SafeUploadName::random($file, '', SafeUploadName::IMAGE, 'png');
             $file->move(public_path('uploads/homepage'), basename($path));
             $validated['hero_banner_image'] = $path;
         }
@@ -62,7 +63,7 @@ class HomepageSettingController extends Controller
 
             $file = $request->file('offers_market_banner_image');
             
-            $path = 'uploads/homepage/offers-market-'.Str::uuid().'.'.$file->getClientOriginalExtension();
+            $path = 'uploads/homepage/offers-market-'.SafeUploadName::random($file, '', SafeUploadName::IMAGE, 'png');
             $file->move(public_path('uploads/homepage'), basename($path));
             $validated['offers_market_banner_image'] = $path;
         }
@@ -73,7 +74,7 @@ class HomepageSettingController extends Controller
             }
 
             $file = $request->file('ads_market_banner_image');
-            $path = 'uploads/homepage/ads-market-'.Str::uuid().'.'.$file->getClientOriginalExtension();
+            $path = 'uploads/homepage/ads-market-'.SafeUploadName::random($file, '', SafeUploadName::IMAGE, 'png');
             $file->move(public_path('uploads/homepage'), basename($path));
             $validated['ads_market_banner_image'] = $path;
         }

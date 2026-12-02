@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\CategoryHomepageImage;
 use App\Support\CategoryHomepagePostingCounts;
 use App\Support\ImageThumbnail;
+use App\Support\SafeUploadName;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -238,7 +239,7 @@ class CategoryHomepageImageController extends Controller
         File::ensureDirectoryExists($directory);
 
         $file = $request->file('image');
-        $filename = Str::uuid().'.'.$file->getClientOriginalExtension();
+        $filename = SafeUploadName::random($file, '', SafeUploadName::IMAGE, 'png');
         $file->move($directory, $filename);
 
         // The homepage shows a small copy: make it now rather than on someone's visit

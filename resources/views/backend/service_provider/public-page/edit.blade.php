@@ -3,9 +3,9 @@
 @section('title', 'Manage Website')
 
 @php
-    $service_providerStoreCssVersion = file_exists(public_path('assets/css/vendor-store.css')) ? filemtime(public_path('assets/css/vendor-store.css')) : now()->timestamp;
-    $service_providerPortalCssVersion = file_exists(public_path('assets/css/vendor-portal.css')) ? filemtime(public_path('assets/css/vendor-portal.css')) : now()->timestamp;
-    $service_providerPublicPageJsVersion = file_exists(public_path('assets/js/vendor-public-page.js')) ? filemtime(public_path('assets/js/vendor-public-page.js')) : now()->timestamp;
+    $service_providerStoreCssVersion = \App\Support\AssetVersion::version('assets/css/vendor-store.css');
+    $service_providerPortalCssVersion = \App\Support\AssetVersion::version('assets/css/vendor-portal.css');
+    $service_providerPublicPageJsVersion = \App\Support\AssetVersion::version('assets/js/vendor-public-page.js');
 @endphp
 
 @push('styles')
@@ -195,7 +195,7 @@
             <p class="text-muted small mb-1">Click text to edit</p>
             <h1 class="vendor-live-editable" contenteditable="true" data-sync-target="hero-main" data-hero-editable="main" data-word-limit="500" style="@if(!empty($service_provider->hero_main_style)){{ collect($service_provider->hero_main_style)->filter(fn($v) => filled($v))->map(fn($v, $k) => \Illuminate\Support\Str::kebab($k).':'.$v)->implode(';') }}@endif">{{ old('hero_main_heading', $service_provider->hero_main_heading ?: 'Your Main Heading') }}</h1>
             <div class="d-flex justify-content-end small text-muted mb-2" data-hero-word-counter="hero-main">0 / 500 words</div>
-            <div id="heroSubHeadingEditor" class="vendor-live-editable vendor-lite-html-editor mt-2" contenteditable="true" data-sync-target="hero-sub" data-sync-html="1" data-hero-editable="sub" role="textbox" aria-label="Hero subheading" style="@if(!empty($service_provider->hero_sub_style)){{ collect($service_provider->hero_sub_style)->filter(fn($v) => filled($v))->map(fn($v, $k) => \Illuminate\Support\Str::kebab($k).':'.$v)->implode(';') }}@endif">{!! old('hero_sub_heading', $service_provider->hero_sub_heading ?: 'Your sub heading appears here') !!}</div>
+            <div id="heroSubHeadingEditor" class="vendor-live-editable vendor-lite-html-editor mt-2" contenteditable="true" data-sync-target="hero-sub" data-sync-html="1" data-hero-editable="sub" role="textbox" aria-label="Hero subheading" style="@if(!empty($service_provider->hero_sub_style)){{ collect($service_provider->hero_sub_style)->filter(fn($v) => filled($v))->map(fn($v, $k) => \Illuminate\Support\Str::kebab($k).':'.$v)->implode(';') }}@endif">{!! \App\Support\RichText::clean(old('hero_sub_heading', $service_provider->hero_sub_heading ?: 'Your sub heading appears here')) !!}</div>
         </div>
 
         <div class="service_provider-form-card mb-4">
@@ -218,7 +218,7 @@
                     <button type="button" class="btn btn-sm btn-outline-dark" data-lite-command="createLink" title="Add link"><i class="fa-solid fa-link"></i></button>
                     <button type="button" class="btn btn-sm btn-outline-secondary" data-lite-command="removeFormat" title="Remove formatting"><i class="fa-solid fa-eraser"></i></button>
                 </div>
-                <div id="service_providerAboutUsEditor" class="vendor-lite-html-editor" contenteditable="true" data-lite-editor-target="description" role="textbox" aria-label="About Us page content">{!! old('description', $service_provider->description) ?: '<p>Write your About Us content here...</p>' !!}</div>
+                <div id="service_providerAboutUsEditor" class="vendor-lite-html-editor" contenteditable="true" data-lite-editor-target="description" role="textbox" aria-label="About Us page content">{!! \App\Support\RichText::clean(old('description', $service_provider->description) ?: '<p>Write your About Us content here...</p>') !!}</div>
                 <textarea name="description" id="service_providerAboutUsInput" class="d-none" rows="10">{{ old('description', $service_provider->description) }}</textarea>
             </div>
         </div>

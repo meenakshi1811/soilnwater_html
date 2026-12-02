@@ -3,7 +3,7 @@
 @section('title', $config['moduleTitle'])
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/institute-portal.css') }}?v={{ now()->timestamp }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/institute-portal.css') }}">
 @endpush
 
 @section('content')
@@ -223,5 +223,5 @@
 window.instDiaryRoutes = @json($diaryRoutes);
 window.instDiaryAudiences = @json(array_keys($config['audiences']));
 </script>
-<script src="{{ asset('assets/js/institute-diary.js') }}?v={{ now()->timestamp }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/institute-diary.js') }}"></script>
 @endpush

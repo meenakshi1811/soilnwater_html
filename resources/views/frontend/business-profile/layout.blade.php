@@ -77,8 +77,8 @@
 @endif
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/vendor-store.css') }}?v={{ now()->timestamp }}">
-<link rel="stylesheet" href="{{ asset('assets/css/business-profile.css') }}?v={{ now()->timestamp }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/vendor-store.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/business-profile.css') }}">
 @endpush
 
 @section('content')
@@ -536,5 +536,5 @@
 @include('community.partials.toastr-assets')
 
 @push('scripts')
-<script src="{{ asset('assets/js/business-profile.js') }}?v={{ now()->timestamp }}" defer></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/business-profile.js') }}" defer></script>
 @endpush

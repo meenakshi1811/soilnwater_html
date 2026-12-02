@@ -1,7 +1,7 @@
 @extends('frontend.layouts.app')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/style.css') }}?v={{ now()->timestamp }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/style.css') }}">
 @endpush
 
 @section('content')
@@ -56,5 +56,5 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('assets/js/form.js') }}?v={{ now()->timestamp }}"></script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/form.js') }}"></script>
 @endpush
