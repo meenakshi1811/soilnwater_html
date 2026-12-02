@@ -138,6 +138,8 @@ final class ModuleSidebar
                         'active_routes' => ['admin.study-materials.*'],
                         'items' => [
                             ['label' => 'All Study Materials', 'route' => 'admin.study-materials.index', 'icon' => 'fa-solid fa-list', 'module' => 'study_materials', 'action' => 'read', 'active' => 'admin.study-materials.*'],
+                            // Employees upload from here (admins have their own "Upload Study Material" link)
+                            ['label' => 'Upload Study Material', 'route' => 'admin.materials.index', 'icon' => 'fa-solid fa-cloud-arrow-up', 'module' => 'study_materials', 'action' => 'add', 'active' => 'admin.materials.*', 'hidden_for_admin' => true],
                         ],
                     ],
                     'schools' => [
@@ -208,6 +210,10 @@ final class ModuleSidebar
                     $groupItems = [];
 
                     foreach ($group['items'] as $item) {
+                        if ($isAdmin && ! empty($item['hidden_for_admin'])) {
+                            continue;
+                        }
+
                         if (! self::canSeeItem($user, $isAdmin, $item['module'], $item['action'])) {
                             continue;
                         }
@@ -277,6 +283,10 @@ final class ModuleSidebar
             $items = [];
 
             foreach ($section['items'] as $item) {
+                if ($isAdmin && ! empty($item['hidden_for_admin'])) {
+                    continue;
+                }
+
                 if (! self::canSeeItem($user, $isAdmin, $item['module'], $item['action'])) {
                     continue;
                 }

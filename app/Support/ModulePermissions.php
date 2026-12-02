@@ -105,6 +105,7 @@ final class ModulePermissions
             'admin.service-provider-services.' => 'service_providers',
             'admin.educators.' => 'educators',
             'admin.study-materials.' => 'study_materials',
+            'admin.materials.' => 'study_materials',
             'admin.schools.' => 'schools',
             'admin.colleges.' => 'colleges',
             'admin.institutes.' => 'institutes',
@@ -170,6 +171,21 @@ final class ModulePermissions
             'admin.study-materials.approve' => 'approve',
             'admin.study-materials.reject' => 'approve',
             'admin.study-materials.destroy' => 'delete',
+
+            // Uploading study material from the employee portal: uploading and seeing your own
+            // uploads needs "add", editing them "write", deleting them "delete"
+            'admin.materials.index' => 'add',
+            'admin.materials.data' => 'add',
+            'admin.materials.type-config' => 'add',
+            'admin.materials.create' => 'add',
+            'admin.materials.store' => 'add',
+            'admin.materials.show' => 'add',
+            'admin.materials.download' => 'add',
+            'admin.materials.solution-download' => 'add',
+            'admin.materials.solved-worksheet-download' => 'add',
+            'admin.materials.edit' => 'write',
+            'admin.materials.update' => 'write',
+            'admin.materials.destroy' => 'delete',
         ];
 
         if (isset($overrides[$routeName])) {

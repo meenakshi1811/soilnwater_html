@@ -67,16 +67,18 @@
 
 <div class="ex-page">
     {{-- Hero --}}
-    <section class="ex-hero ex-hero--compact">
+    <section class="ex-hero ex-hero--wide-art">
         <div class="ex-container ex-hero__inner">
             <div>
-                <div class="ex-hero__brand">
+                <div class="ex-hero__brand ex-hero__brand--stack">
                     <span class="ex-hands" aria-hidden="true"><img src="{{ asset('assets/images/edu-exchange/icon-give-hands.webp') }}" alt="" class="ex-pic"></span>
-                    <h1 class="ex-hero__title">Give Back to Education</h1>
+                    <div>
+                        <h1 class="ex-hero__title">Give Back to Education</h1>
+                        <p class="ex-hero__text mb-0">Donate or Request educational items to support students, schools and institutions in need.</p>
+                    </div>
                 </div>
-                <p class="ex-hero__text mt-2 mb-0">Donate or Request educational items to support students, schools and institutions in need.</p>
             </div>
-            @include('frontend.edu-exchange.partials.hero-art', ['key' => 'hero-give-back', 'box' => true, 'position' => '30% center'])
+            @include('frontend.edu-exchange.partials.hero-art', ['key' => 'hero-give-back', 'box' => true, 'position' => 'center'])
         </div>
     </section>
 
@@ -175,7 +177,7 @@
                     {{-- 4. Location & contact --}}
                     <section class="ex-step">
                         <h2 class="ex-step__title"><span class="ex-step__num">4</span>Your Location &amp; Contact</h2>
-                        <div class="ex-row ex-row--2 mb-0">
+                        <div class="ex-row ex-row--2 ex-row--contact mb-0">
                             <div>
                                 <label class="ex-label" for="exDonCity">City / Location <span class="ex-req">*</span></label>
                                 <div class="ex-select-icon">
@@ -217,7 +219,7 @@
                     </ol>
                 </section>
 
-                <section class="ex-card ex-box">
+                <section class="ex-card ex-box ex-box--blue">
                     <h2 class="ex-box__title">You Can Donate</h2>
                     <div class="ex-minis">
                         @foreach ($canDonate as $item)

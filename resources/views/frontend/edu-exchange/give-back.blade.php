@@ -36,21 +36,24 @@
 
 <div class="ex-page">
     {{-- Hero --}}
-    <section class="ex-hero">
+    <section class="ex-hero ex-hero--wide-art">
         <div class="ex-container ex-hero__inner">
             <div>
-                <div class="ex-hero__brand">
+                {{-- (the hands on the left, the title, text and ticks beside them, as in the design) --}}
+                <div class="ex-hero__brand ex-hero__brand--stack">
                     <span class="ex-hands" aria-hidden="true"><img src="{{ asset('assets/images/edu-exchange/icon-give-hands.webp') }}" alt="" class="ex-pic"></span>
-                    <h1 class="ex-hero__title">Give Back to Education</h1>
+                    <div>
+                        <h1 class="ex-hero__title">Give Back to Education</h1>
+                        <p class="ex-hero__text">Donate books, uniforms, stationery and other educational items to support students and schools in need.</p>
+                        <ul class="ex-hero__checks">
+                            <li><i class="fa-solid fa-circle-check"></i>Share</li>
+                            <li><i class="fa-solid fa-circle-check"></i>Reuse</li>
+                            <li><i class="fa-solid fa-circle-check"></i>Support Learning</li>
+                        </ul>
+                    </div>
                 </div>
-                <p class="ex-hero__text mt-2">Donate books, uniforms, stationery and other educational items to support students and schools in need.</p>
-                <ul class="ex-hero__checks">
-                    <li><i class="fa-solid fa-circle-check"></i>Share</li>
-                    <li><i class="fa-solid fa-circle-check"></i>Reuse</li>
-                    <li><i class="fa-solid fa-circle-check"></i>Support Learning</li>
-                </ul>
             </div>
-            @include('frontend.edu-exchange.partials.hero-art', ['key' => 'hero-give-back', 'box' => true, 'position' => '30% center'])
+            @include('frontend.edu-exchange.partials.hero-art', ['key' => 'hero-give-back', 'box' => true, 'position' => 'center'])
         </div>
     </section>
 

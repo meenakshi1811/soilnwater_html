@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Educator;
 
 use App\Http\Controllers\Controller;
+use App\Models\Employee;
 use App\Models\StudyMaterial;
 use App\Services\PortalNotificationService;
+use App\Support\AuthActor;
 use App\Support\EducatorFileUploader;
 use App\Support\StudyMaterialUploadConfig;
 use Illuminate\Http\JsonResponse;
@@ -29,9 +31,18 @@ class StudyMaterialController extends Controller
         abort_unless($request->ajax(), 404);
 
         $routePrefix = $this->materialRoutePrefix();
+        $actor = auth()->user();
+        // An employee sees what they uploaded, with Edit / Delete only when their role allows it
+        $isEmployee = $actor instanceof Employee;
+        $canEdit = ! $isEmployee || $actor->canModule('study_materials', 'write');
+        $canDelete = ! $isEmployee || $actor->canModule('study_materials', 'delete');
 
         $query = StudyMaterial::query()
-            ->where('user_id', auth()->id())
+            ->when(
+                $isEmployee,
+                fn ($query) => $query->where('employee_id', $actor->id),
+                fn ($query) => $query->where('user_id', $actor->id)
+            )
             ->select([
                 'id',
                 'title',
@@ -65,10 +76,14 @@ class StudyMaterialController extends Controller
                 return '<span class="badge bg-'.$badge.'">'.ucfirst($status).'</span>';
             })
             ->addColumn('downloads_display', fn (StudyMaterial $material): string => number_format((int) $material->downloads_count))
-            ->addColumn('actions', function (StudyMaterial $material) use ($routePrefix): string {
+            ->addColumn('actions', function (StudyMaterial $material) use ($routePrefix, $canEdit, $canDelete): string {
                 $view = '<a href="'.route($routePrefix.'.show', $material).'" class="btn btn-sm btn-outline-secondary">View</a>';
-                $edit = '<a href="'.route($routePrefix.'.edit', $material).'" class="btn btn-sm btn-outline-primary">Edit</a>';
-                $delete = '<button type="button" class="btn btn-sm btn-outline-danger js-delete" data-id="'.$material->id.'">Delete</button>';
+                $edit = $canEdit
+                    ? '<a href="'.route($routePrefix.'.edit', $material).'" class="btn btn-sm btn-outline-primary">Edit</a>'
+                    : '';
+                $delete = $canDelete
+                    ? '<button type="button" class="btn btn-sm btn-outline-danger js-delete" data-id="'.$material->id.'">Delete</button>'
+                    : '';
 
                 return '<div class="d-flex gap-2 justify-content-end flex-wrap">'.$view.$edit.$delete.'</div>';
             })
@@ -132,8 +147,18 @@ class StudyMaterialController extends Controller
         $routePrefix = $this->materialRoutePrefix();
         $data = $this->validated($request);
         $user = auth()->user();
-        $data['user_id'] = $user->id;
-        $data['educator_id'] = $user->educator?->id;
+        if ($user instanceof Employee) {
+            // Employees upload on behalf of the admin team (like their offers): the admin who created
+            // their account (or else the first admin) owns it, employee_id records who uploaded it
+            $ownerId = AuthActor::ownerUserId();
+            abort_unless($ownerId !== null, 422, 'There is no admin account to publish this material under.');
+            $data['user_id'] = $ownerId;
+            $data['educator_id'] = null;
+            $data['employee_id'] = $user->id;
+        } else {
+            $data['user_id'] = $user->id;
+            $data['educator_id'] = $user->educator?->id;
+        }
         $data['slug'] = StudyMaterial::generateUniqueSlug($data['title']);
         $data = array_merge($data, $this->approvalAttributesForStore($user));
 
@@ -246,7 +271,7 @@ class StudyMaterialController extends Controller
 
         $user = auth()->user();
         $data = array_merge($data, $this->approvalAttributesForUpdate($user, $material));
-        if (! $user->isAdmin()) {
+        if (! $this->publishesWithoutReview($user)) {
             $data['is_verified'] = false;
             $data['is_trending'] = false;
         }
@@ -331,6 +356,10 @@ class StudyMaterialController extends Controller
     {
         $user = auth()->user();
 
+        if ($user instanceof Employee) {
+            return 'Employee Portal';
+        }
+
         if ($user->isAdmin()) {
             return 'Admin Portal';
         }
@@ -345,6 +374,10 @@ class StudyMaterialController extends Controller
     private function publisherDisplayName(): string
     {
         $user = auth()->user();
+
+        if ($user instanceof Employee) {
+            return ($user->name ?: 'Employee').' (employee)';
+        }
 
         if ($user->isAdmin()) {
             return $user->name ?: 'Admin';
@@ -368,13 +401,14 @@ class StudyMaterialController extends Controller
     /**
      * @return array{status: string, approved_at: ?\Illuminate\Support\Carbon, approved_by: ?int}
      */
-    private function approvalAttributesForStore(\App\Models\User $user): array
+    private function approvalAttributesForStore(\App\Models\User|Employee $user): array
     {
-        if ($user->isAdmin()) {
+        if ($this->publishesWithoutReview($user)) {
             return [
                 'status' => 'approved',
                 'approved_at' => now(),
-                'approved_by' => $user->id,
+                // approved_by points at users: none for an employee (as when they approve in review)
+                'approved_by' => $user instanceof Employee ? null : $user->id,
             ];
         }
 
@@ -388,13 +422,13 @@ class StudyMaterialController extends Controller
     /**
      * @return array{status: string, approved_at: ?\Illuminate\Support\Carbon, approved_by: ?int}
      */
-    private function approvalAttributesForUpdate(\App\Models\User $user, StudyMaterial $material): array
+    private function approvalAttributesForUpdate(\App\Models\User|Employee $user, StudyMaterial $material): array
     {
-        if ($user->isAdmin()) {
+        if ($this->publishesWithoutReview($user)) {
             return [
                 'status' => 'approved',
                 'approved_at' => $material->approved_at ?? now(),
-                'approved_by' => $material->approved_by ?? $user->id,
+                'approved_by' => $material->approved_by ?? ($user instanceof Employee ? null : $user->id),
             ];
         }
 
@@ -403,6 +437,19 @@ class StudyMaterialController extends Controller
             'approved_at' => null,
             'approved_by' => null,
         ];
+    }
+
+    /**
+     * Admins publish straight away, and so do employees whose role can approve study materials;
+     * everyone else's uploads and edits wait in the Approval Center.
+     */
+    private function publishesWithoutReview(\App\Models\User|Employee $user): bool
+    {
+        if ($user instanceof Employee) {
+            return $user->canModule('study_materials', 'approve');
+        }
+
+        return $user->isAdmin();
     }
 
     /**

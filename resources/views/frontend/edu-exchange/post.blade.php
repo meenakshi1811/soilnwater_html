@@ -75,7 +75,7 @@
                     <h2 class="ex-step__title"><span class="ex-step__num">1</span>Choose Listing Type <span class="ex-req">*</span></h2>
                     <div class="ex-choices">
                         @foreach ($listingTypes as $type)
-                            <label class="ex-choice">
+                            <label class="ex-choice ex-choice--top">
                                 <input type="radio" name="listing_type" value="{{ $type['value'] }}" @checked($type['value'] === $selectedType)>
                                 <span class="ex-choice__box">
                                     <i class="fa-solid {{ $type['icon'] }} ex-choice__icon ex-ink--{{ $type['tone'] }}" aria-hidden="true"></i>
@@ -114,7 +114,7 @@
                             </select>
                         </div>
                         <div>
-                            <span class="ex-label">Item Condition <span class="ex-req">*</span></span>
+                            <span class="ex-label">Item Condition <span class="ex-req">*</span> <i class="fa-solid fa-circle-info text-secondary" title="New: unused. Like New: used once or twice. Good: normal signs of use. Fair: visible wear but fully usable."></i></span>
                             <div class="ex-segs" role="radiogroup" aria-label="Item Condition">
                                 @foreach (['New', 'Like New', 'Good', 'Fair'] as $condition)
                                     <label class="ex-seg"><input type="radio" name="condition" value="{{ $condition }}" @checked($condition === 'Good')><span>{{ $condition }}</span></label>
@@ -135,7 +135,7 @@
                             </select>
                         </div>
                         <div>
-                            <label class="ex-label" for="exBoard">Board / University</label>
+                            <label class="ex-label" for="exBoard">Board / University <span class="ex-req">*</span></label>
                             <select id="exBoard" class="form-select">
                                 <option value="">Select Board / University</option>
                                 @foreach ($boards as $board)<option>{{ $board }}</option>@endforeach
@@ -167,7 +167,7 @@
                         </div>
                         <div>
                             <label class="ex-label" for="exPrice">Selling Price <span class="ex-req">*</span></label>
-                            <div class="input-group ex-money">
+                            <div class="input-group ex-money ex-money--accent">
                                 <span class="input-group-text">₹</span>
                                 <input type="number" id="exPrice" class="form-control" placeholder="e.g. 800" min="0">
                             </div>
@@ -235,7 +235,7 @@
                             </div>
                         </div>
                         <div>
-                            <label class="ex-label" for="exAvailability">Availability</label>
+                            <label class="ex-label" for="exAvailability">Availability <span class="ex-req">*</span></label>
                             <div class="ex-avail">
                                 <select id="exAvailability" class="form-select">
                                     <option>Available</option>

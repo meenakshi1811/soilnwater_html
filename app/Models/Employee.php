@@ -144,9 +144,13 @@ class Employee extends Authenticatable
         return false;
     }
 
+    /**
+     * Employees whose role has Study Materials → Add upload study material from their portal
+     * (admin.materials.*), on behalf of the admin team.
+     */
     public function canPublishStudyMaterials(): bool
     {
-        return false;
+        return $this->canModule('study_materials', 'add');
     }
 
     public function portalRoutePrefix(): string

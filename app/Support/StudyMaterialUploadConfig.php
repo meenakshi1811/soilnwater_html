@@ -34,7 +34,7 @@ class StudyMaterialUploadConfig
         };
     }
 
-    public static function resolveUploaderRole(?\App\Models\User $user): string
+    public static function resolveUploaderRole(\App\Models\User|\App\Models\Employee|null $user): string
     {
         if (! $user) {
             return 'teacher';
@@ -59,7 +59,7 @@ class StudyMaterialUploadConfig
     /**
      * Parent uploads for a child profile — child accounts use the student role.
      */
-    public static function shouldShowChildSelector(?\App\Models\User $user): bool
+    public static function shouldShowChildSelector(\App\Models\User|\App\Models\Employee|null $user): bool
     {
         if (! $user || $user->isTeacher() || $user->isStudent()) {
             return false;
@@ -72,7 +72,7 @@ class StudyMaterialUploadConfig
     /**
      * @return array<string, array{label: string, icon: string}>
      */
-    public static function visibleUploaderRoles(?\App\Models\User $user): array
+    public static function visibleUploaderRoles(\App\Models\User|\App\Models\Employee|null $user): array
     {
         $resolved = self::resolveUploaderRole($user);
 
@@ -86,7 +86,7 @@ class StudyMaterialUploadConfig
         );
     }
 
-    public static function shouldShowUploaderRolePicker(?\App\Models\User $user): bool
+    public static function shouldShowUploaderRolePicker(\App\Models\User|\App\Models\Employee|null $user): bool
     {
         if (self::shouldShowChildSelector($user)) {
             return false;

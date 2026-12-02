@@ -26,6 +26,7 @@ class StudyMaterial extends Model
     protected $fillable = [
         'educator_id',
         'user_id',
+        'employee_id',
         'title',
         'slug',
         'description',
@@ -106,6 +107,14 @@ class StudyMaterial extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * The employee who uploaded it from the employee portal (owned by the admin team in user_id)
+     */
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class);
     }
 
     public function approver(): BelongsTo
@@ -325,8 +334,13 @@ class StudyMaterial extends Model
         return '₹'.number_format((float) ($this->price ?? 0), 2);
     }
 
-    public function isOwnedBy(?User $user): bool
+    public function isOwnedBy(User|Employee|null $user): bool
     {
+        // An employee owns what they uploaded (the record itself belongs to the admin team)
+        if ($user instanceof Employee) {
+            return $this->employee_id !== null && (int) $this->employee_id === (int) $user->id;
+        }
+
         return $user && (int) $this->user_id === (int) $user->id;
     }
 

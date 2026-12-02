@@ -18,7 +18,10 @@
       <span class="badge bg-light text-dark border">{{ $material->materialTypeLabel() }}</span>
     </div>
     <div class="d-flex gap-2 flex-wrap">
-      <a href="{{ route($materialRoutePrefix.'.edit', $material) }}" class="btn btn-primary">Edit</a>
+      {{-- (an employee edits only when their role has Study Materials → Write) --}}
+      @if(! auth()->user() instanceof \App\Models\Employee || auth()->user()->canModule('study_materials', 'write'))
+        <a href="{{ route($materialRoutePrefix.'.edit', $material) }}" class="btn btn-primary">Edit</a>
+      @endif
       @if($material->isApproved())
         <a href="{{ $material->publicUrl() }}" target="_blank" rel="noopener" class="btn btn-outline-primary">Public page</a>
       @endif
