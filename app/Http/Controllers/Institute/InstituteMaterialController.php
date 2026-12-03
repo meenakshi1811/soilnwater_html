@@ -30,9 +30,20 @@ class InstituteMaterialController extends Controller
         $institute = ManagedInstitute::current();
         abort_unless($institute, 404);
 
+        $byApproval = $institute->materials()->reorder()
+            ->selectRaw('approval_status, count(*) as total')
+            ->groupBy('approval_status')
+            ->pluck('total', 'approval_status');
+
         return view('backend.institute.materials.index', [
             'institute' => $institute,
             'materials' => $institute->materials()->withCount('enquiries')->paginate(15),
+            'counts' => [
+                'total' => (int) $byApproval->sum(),
+                'pending' => (int) ($byApproval[InstituteMaterial::APPROVAL_PENDING] ?? 0),
+                'approved' => (int) ($byApproval[InstituteMaterial::APPROVAL_APPROVED] ?? 0),
+                'declined' => (int) ($byApproval[InstituteMaterial::APPROVAL_DECLINED] ?? 0),
+            ],
             'categories' => InstituteMaterial::CATEGORIES,
             'conditions' => InstituteMaterial::CONDITIONS,
             'genders' => InstituteMaterial::GENDERS,

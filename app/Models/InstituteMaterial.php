@@ -254,7 +254,7 @@ class InstituteMaterial extends Model
     {
         $parts = match ($this->category) {
             'book' => [$this->class_label, $this->subject, $this->publisher, $this->edition],
-            'book_set' => [$this->class_label, $this->board, count($this->setBooks()) > 0 ? count($this->setBooks()).' books' : null],
+            'book_set' => [$this->class_label, $this->board, count($this->setBooks()) > 0 ? count($this->setBooks()).' '.\Illuminate\Support\Str::plural('book', count($this->setBooks())) : null],
             'uniform' => [$this->class_label, $this->item_type, self::GENDERS[$this->gender] ?? null, filled($this->sizes) ? 'Sizes '.$this->sizes : null],
             default => [$this->class_label, $this->brand],
         };
@@ -284,6 +284,31 @@ class InstituteMaterial extends Model
         ];
 
         return array_filter($rows, fn ($value) => filled($value));
+    }
+
+    /**
+     * Up to four key facts for the item page's highlight tiles, e.g. Class, Board, Books in set,
+     * Sizes: label => [value, icon]
+     *
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public function highlights(): array
+    {
+        $books = count($this->setBooks());
+        $facts = [
+            'Class' => [$this->class_label, 'fa-graduation-cap'],
+            'Board' => [$this->board, 'fa-building-columns'],
+            'Books in set' => [$books > 0 ? (string) $books : null, 'fa-layer-group'],
+            'Subject' => [$this->subject, 'fa-book'],
+            'Publisher' => [$this->publisher, 'fa-print'],
+            'Item' => [$this->item_type, 'fa-shirt'],
+            'For' => [self::GENDERS[$this->gender] ?? null, 'fa-children'],
+            'Sizes' => [$this->sizes, 'fa-ruler'],
+            'Season' => [self::SEASONS[$this->season] ?? null, 'fa-sun'],
+            'Brand' => [$this->brand, 'fa-certificate'],
+        ];
+
+        return array_slice(array_filter($facts, fn (array $fact) => filled($fact[0])), 0, 4, true);
     }
 
     /** The values the dashboard's edit form is filled with */

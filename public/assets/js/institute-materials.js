@@ -1,6 +1,8 @@
 // Dashboard: a school's / college's / institute's books, uniforms and other items for sale or
 // donation. The form adds one, or (after Edit) saves changes to one; it shows only the fields of
-// the chosen category. The list's buttons mark an item out of stock / available / hidden, and delete.
+// the chosen category. Photos: the ones it has (kept unless removed) and new ones (chosen or
+// dropped), each with a preview. The list's buttons mark an item out of stock / available /
+// hidden, and delete.
 (function ($) {
     'use strict';
 
@@ -15,7 +17,10 @@
     var $setBooks = $('#matSetBooks');
     var $photos = $('#matPhotos');
     var $fileInput = $('#mat_photos');
+    var $drop = $('.js-mat-drop');
     var editing = null; // the update URL of the item being edited
+    var keptPhotos = []; // [{path, url}] it already has
+    var newPhotos = []; // [{file, url}] chosen now
 
     var titleLabels = {
         book: ['Book name', 'e.g. Mathematics Textbook for Class 5'],
@@ -67,6 +72,10 @@
         return $form.find('[name="category"]:checked').val() || 'book';
     }
 
+    function isDonation() {
+        return $form.find('[name="listing_type"]:checked').val() === 'donate';
+    }
+
     // Only the chosen category's fields; book name / item name; class required for books and sets
     function applyCategory() {
         var current = category();
@@ -85,11 +94,25 @@
 
     // A donation has no selling price
     function applyListingType() {
-        var donate = $form.find('[name="listing_type"]:checked').val() === 'donate';
+        var donate = isDonation();
         $('.js-mat-price-wrap').toggleClass('d-none', donate);
+        $('.js-mat-free-note').toggleClass('d-none', !donate);
         if (donate) {
             $('#mat_price').val('');
         }
+        updateDiscount();
+    }
+
+    // "40% off the MRP" under the selling price
+    function updateDiscount() {
+        var mrp = parseFloat($('#mat_mrp').val());
+        var price = parseFloat($('#mat_price').val());
+        var $off = $('.js-mat-off');
+        if (isDonation() || !(mrp > 0) || isNaN(price) || price >= mrp) {
+            $off.addClass('d-none').text('');
+            return;
+        }
+        $off.removeClass('d-none').text(Math.round((1 - price / mrp) * 100) + '% off the MRP');
     }
 
     function addSetBook(values) {
@@ -103,27 +126,73 @@
     }
 
     function renumberSetBooks() {
-        $setBooks.children('.js-mat-set-row').each(function (index) {
+        var $rows = $setBooks.children('.js-mat-set-row');
+        $rows.each(function (index) {
+            $(this).find('.js-mat-set-no').text(index + 1);
             $(this).find('[data-name]').each(function () {
                 $(this).attr('name', 'set_items[' + index + '][' + $(this).data('name') + ']');
             });
         });
+        $('.js-mat-set-count').text($rows.length + ($rows.length === 1 ? ' book' : ' books'));
     }
 
-    // The photos it already has (kept unless removed), shown above the file picker
-    function renderKeptPhotos(photos) {
+    // The previews: kept photos first, then the new ones; the first is the cover
+    function renderPhotos() {
         $photos.empty();
-        (photos || []).forEach(function (photo) {
-            var $thumb = $('<div class="inst-material-photos__item"></div>');
-            $thumb.append($('<img alt="">').attr('src', photo.url));
-            $thumb.append($('<input type="hidden" name="keep_photos[]">').val(photo.path));
-            $thumb.append('<button type="button" class="inst-material-photos__remove js-mat-remove-photo" aria-label="Remove photo">&times;</button>');
-            $photos.append($thumb);
+        var position = 0;
+        keptPhotos.forEach(function (photo, index) {
+            $photos.append(photoTile(photo.url, position++ === 0, 'kept', index)
+                .append($('<input type="hidden" name="keep_photos[]">').val(photo.path)));
         });
+        newPhotos.forEach(function (photo, index) {
+            $photos.append(photoTile(photo.url, position++ === 0, 'new', index));
+        });
+        var total = keptPhotos.length + newPhotos.length;
+        $('.js-mat-photos-hint').toggleClass('d-none', total === 0);
+        $drop.toggleClass('is-full', total >= maxPhotos);
+        $drop.find('strong').text(total >= maxPhotos ? 'Photo limit reached (' + maxPhotos + ')' : 'Click to add photos');
     }
 
-    function keptPhotosCount() {
-        return $photos.find('input[name="keep_photos[]"]').length;
+    function photoTile(url, isCover, kind, index) {
+        var $tile = $('<div class="inst-mat-photo"></div>');
+        $tile.append($('<img alt="">').attr('src', url));
+        if (isCover) {
+            $tile.append('<span class="inst-mat-photo__cover">Cover</span>');
+        }
+        if (kind === 'new') {
+            $tile.append('<span class="inst-mat-photo__new">New</span>');
+        }
+        $tile.append($('<button type="button" class="inst-mat-photo__remove js-mat-remove-photo" aria-label="Remove photo"><i class="fa-solid fa-xmark"></i></button>')
+            .attr('data-kind', kind).attr('data-index', index));
+        return $tile;
+    }
+
+    function addFiles(files) {
+        var skipped = 0;
+        Array.prototype.forEach.call(files || [], function (file) {
+            if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
+                skipped++;
+                return;
+            }
+            if (file.size > 4 * 1024 * 1024) {
+                notify('warning', file.name + ' is larger than 4 MB.');
+                return;
+            }
+            if (keptPhotos.length + newPhotos.length >= maxPhotos) {
+                skipped++;
+                return;
+            }
+            newPhotos.push({ file: file, url: URL.createObjectURL(file) });
+        });
+        if (skipped) {
+            notify('warning', 'Only JPG, PNG or WebP photos, and up to ' + maxPhotos + ' in all.');
+        }
+        renderPhotos();
+    }
+
+    function clearNewPhotos() {
+        newPhotos.forEach(function (photo) { URL.revokeObjectURL(photo.url); });
+        newPhotos = [];
     }
 
     // Back to adding a new one
@@ -131,7 +200,9 @@
         editing = null;
         $form.trigger('reset');
         $setBooks.empty();
-        renderKeptPhotos([]);
+        keptPhotos = [];
+        clearNewPhotos();
+        renderPhotos();
         $('.js-material-form-title').text('Add an item');
         $('.js-material-submit .btn-text').text(routes.byAdmin ? 'Publish listing' : 'Submit for approval');
         $('.js-material-cancel, .js-mat-status-wrap').addClass('d-none');
@@ -142,20 +213,39 @@
 
     $form.on('change', '[name="category"]', applyCategory);
     $form.on('change', '[name="listing_type"]', applyListingType);
+    $form.on('input', '#mat_mrp, #mat_price', updateDiscount);
     $form.on('click', '.js-mat-add-book', function () { addSetBook({}); });
     $form.on('click', '.js-mat-remove-book', function () {
         $(this).closest('.js-mat-set-row').remove();
         renumberSetBooks();
     });
     $form.on('click', '.js-mat-remove-photo', function () {
-        $(this).closest('.inst-material-photos__item').remove();
+        var index = parseInt($(this).attr('data-index'), 10);
+        if ($(this).attr('data-kind') === 'new') {
+            URL.revokeObjectURL(newPhotos[index].url);
+            newPhotos.splice(index, 1);
+        } else {
+            keptPhotos.splice(index, 1);
+        }
+        renderPhotos();
     });
 
     $fileInput.on('change', function () {
-        var chosen = this.files ? this.files.length : 0;
-        if (keptPhotosCount() + chosen > maxPhotos) {
-            notify('warning', 'You can have up to ' + maxPhotos + ' photos. Remove some first, or choose fewer.');
-            this.value = '';
+        addFiles(this.files);
+        this.value = '';
+    });
+    $drop.on('dragenter dragover', function (event) {
+        event.preventDefault();
+        $drop.addClass('is-over');
+    });
+    $drop.on('dragleave drop', function (event) {
+        event.preventDefault();
+        $drop.removeClass('is-over');
+    });
+    $drop.on('drop', function (event) {
+        var transfer = event.originalEvent && event.originalEvent.dataTransfer;
+        if (transfer) {
+            addFiles(transfer.files);
         }
     });
 
@@ -163,6 +253,9 @@
         event.preventDefault();
         var $btn = $form.find('.js-material-submit');
         var data = new FormData($form[0]);
+        newPhotos.forEach(function (photo) {
+            data.append('photos[]', photo.file, photo.file.name);
+        });
         // (the fields of other categories are sent empty and cleared by the server)
         if (editing) {
             data.append('_method', 'PUT');
@@ -188,6 +281,7 @@
                     $('#instMaterialsList').prepend(response.html || '');
                 }
                 resetForm();
+                $('html, body').animate({ scrollTop: $('#instMaterialsList').offset().top - 120 }, 250);
             })
             .fail(showErrors)
             .always(function () {
@@ -210,7 +304,8 @@
         });
         $setBooks.empty();
         (values.set_items || []).forEach(addSetBook);
-        renderKeptPhotos(values.photos || []);
+        keptPhotos = (values.photos || []).slice();
+        renderPhotos();
         applyCategory();
         applyListingType();
         editing = $item.data('update-url');
@@ -218,7 +313,7 @@
         $('.js-material-form-title').text('Edit item');
         $('.js-material-submit .btn-text').text(routes.byAdmin ? 'Save changes' : 'Save and send for approval');
         $('.js-material-cancel, .js-mat-status-wrap').removeClass('d-none');
-        $('html, body').animate({ scrollTop: $form.closest('.chart-card').offset().top - 90 }, 250);
+        $('html, body').animate({ scrollTop: $form.closest('.inst-mat-card').offset().top - 90 }, 250);
         $form.find('[name="title"]').trigger('focus');
     });
 

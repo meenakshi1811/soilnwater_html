@@ -13,199 +13,244 @@
 @php
     $photos = $material->photoUrls();
     $setBooks = $material->setBooks();
+    $highlights = $material->highlights();
     $sellerCity = collect([$institute->city, $institute->state])->filter()->implode(', ');
+    $sellerKind = strtolower($institute->roleLabel());
     $whatsAppText = 'Hello, I saw "'.$material->title.'" on SoilnWater Edu Exchange and I am interested. '.$material->publicUrl();
+    $chips = array_values(array_filter([
+        [$material->categoryLabel(), $material->categoryIcon()],
+        [$material->conditionLabel(), 'fa-certificate'],
+        $material->class_label ? [$material->class_label, 'fa-graduation-cap'] : null,
+        $material->board ? [$material->board, 'fa-building-columns'] : null,
+    ]));
 @endphp
 
-<div class="ex-page">
-    <div class="ex-container">
-        <nav class="ex-breadcrumb" aria-label="Breadcrumb">
-            <a href="{{ route('edu-exchange.index') }}">Edu Exchange</a>
-            <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
-            <a href="{{ route('edu-exchange.index', ['category' => $material->category === 'book_set' ? 'book_set' : $material->category]) }}#ex-listings">{{ $material->categoryLabel() }}</a>
-            <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
-            <span>{{ \Illuminate\Support\Str::limit($material->title, 60) }}</span>
-        </nav>
+<div class="ex-page ex-pdp-page">
+    {{-- Breadcrumb band --}}
+    <div class="ex-pdp-band">
+        <div class="ex-container">
+            <nav class="ex-breadcrumb" aria-label="Breadcrumb">
+                <a href="{{ route('edu-exchange.index') }}"><i class="fa-solid fa-store" aria-hidden="true"></i> Edu Exchange</a>
+                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                <a href="{{ route('edu-exchange.index', ['category' => $material->category]) }}#ex-listings">{{ $material->categoryLabel() }}</a>
+                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                <span>{{ \Illuminate\Support\Str::limit($material->title, 60) }}</span>
+            </nav>
+        </div>
+    </div>
 
+    <div class="ex-container">
         @if(session('status'))
-            <div class="alert alert-success ex-detail-alert" role="status"><i class="fa-solid fa-circle-check me-1"></i>{{ session('status') }}</div>
+            <div class="ex-pdp-alert" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>{{ session('status') }}</div>
         @endif
 
-        <div class="ex-detail">
+        <div class="ex-pdp">
             {{-- Photos --}}
-            <div class="ex-detail__gallery ex-card">
-                <div class="ex-detail__main js-ex-gallery-main">
-                    <span class="ex-badge {{ $material->isDonation() ? 'ex-badge--donate' : 'ex-badge--sale' }}">{{ $material->isDonation() ? 'Free (Donation)' : 'For Sale' }}</span>
-                    @if($photos !== [])
-                        <img src="{{ $photos[0] }}" alt="{{ $material->title }}" class="js-ex-gallery-image">
-                    @else
-                        <span class="ex-art ex-tone--green" aria-hidden="true"><i class="fa-solid {{ $material->categoryIcon() }}"></i></span>
-                    @endif
-                </div>
+            <div class="ex-card ex-pdp__gallery{{ count($photos) > 1 ? ' has-thumbs' : '' }}">
                 @if(count($photos) > 1)
-                    <div class="ex-detail__thumbs" role="list">
+                    <div class="ex-pdp__thumbs" role="list" aria-label="Photos">
                         @foreach($photos as $photo)
-                            <button type="button" class="ex-detail__thumb js-ex-gallery-thumb {{ $loop->first ? 'is-active' : '' }}" data-src="{{ $photo }}" aria-label="Photo {{ $loop->iteration }}" role="listitem">
+                            <button type="button" class="ex-pdp__thumb js-ex-gallery-thumb {{ $loop->first ? 'is-active' : '' }}" data-src="{{ $photo }}" aria-label="Show photo {{ $loop->iteration }}" role="listitem">
                                 <img src="{{ $photo }}" alt="" loading="lazy">
                             </button>
                         @endforeach
                     </div>
                 @endif
+                <div class="ex-pdp__stage">
+                    <span class="ex-pdp__ribbon {{ $material->isDonation() ? 'is-donate' : 'is-sale' }}">
+                        <i class="fa-solid {{ $material->isDonation() ? 'fa-heart' : 'fa-tag' }}" aria-hidden="true"></i>
+                        {{ $material->isDonation() ? 'Free (Donation)' : 'For Sale' }}
+                    </span>
+                    @unless($material->isAvailable())
+                        <span class="ex-pdp__soldout">Out of stock</span>
+                    @endunless
+                    @if($photos !== [])
+                        <img src="{{ $photos[0] }}" alt="{{ $material->title }}" class="js-ex-gallery-image">
+                    @else
+                        <span class="ex-pdp__placeholder" aria-hidden="true"><i class="fa-solid {{ $material->categoryIcon() }}"></i></span>
+                    @endif
+                </div>
             </div>
 
-            {{-- Title, price, contact --}}
-            <div class="ex-detail__side">
-                <div class="ex-card ex-detail__buy">
-                    <span class="ex-detail__category"><i class="fa-solid {{ $material->categoryIcon() }}" aria-hidden="true"></i> {{ $material->categoryLabel() }} · {{ $material->conditionLabel() }}</span>
-                    <h1 class="ex-detail__title">{{ $material->title }}</h1>
-                    @if($material->summaryLine() !== '')
-                        <p class="ex-detail__summary">{{ $material->summaryLine() }}</p>
-                    @endif
+            {{-- Title, price, contact, seller --}}
+            <div class="ex-card ex-pdp__info">
+                <div class="ex-pdp__chips">
+                    @foreach($chips as [$label, $icon])
+                        <span class="ex-pdp__chip"><i class="fa-solid {{ $icon }}" aria-hidden="true"></i>{{ $label }}</span>
+                    @endforeach
+                </div>
+                <h1 class="ex-pdp__title">{{ $material->title }}</h1>
 
-                    <div class="ex-detail__price">
-                        @if($material->isDonation())
-                            <strong class="is-free">Free (Donation)</strong>
-                        @else
-                            <strong>{{ $material->priceLabel() ?? 'Ask for price' }}</strong>
-                        @endif
+                <div class="ex-pdp__price">
+                    @if($material->isDonation())
+                        <strong class="is-free">Free</strong>
+                        <span class="ex-pdp__price-note">Donated by the {{ $sellerKind }}</span>
+                    @else
+                        <strong>{{ $material->priceLabel() ?? 'Ask for price' }}</strong>
                         @if($material->mrpLabel())
-                            <s>MRP {{ $material->mrpLabel() }}</s>
+                            <span class="ex-pdp__mrp">MRP <s>{{ $material->mrpLabel() }}</s></span>
                         @endif
                         @if($material->discountPercent())
-                            <span class="ex-detail__off">{{ $material->discountPercent() }}% off</span>
+                            <span class="ex-pdp__off">{{ $material->discountPercent() }}% off</span>
                         @endif
-                    </div>
-
-                    <p class="ex-detail__stock {{ $material->isAvailable() ? 'is-in' : 'is-out' }}">
-                        <i class="fa-solid {{ $material->isAvailable() ? 'fa-circle-check' : 'fa-circle-xmark' }}" aria-hidden="true"></i>
-                        {{ $material->isAvailable() ? ($material->quantity !== null ? number_format($material->quantity).' in stock' : 'Available') : 'Out of stock' }}
-                    </p>
-
-                    <div class="ex-detail__contact">
-                        @if($phone)
-                            <a href="tel:+{{ $phone }}" class="ex-btn ex-btn--outline-green"><i class="fa-solid fa-phone"></i>Call</a>
-                        @endif
-                        @if($whatsapp)
-                            <a href="https://wa.me/{{ $whatsapp }}?text={{ rawurlencode($whatsAppText) }}" target="_blank" rel="noopener" class="ex-btn ex-btn--outline-green"><i class="fa-brands fa-whatsapp"></i>WhatsApp</a>
-                        @endif
-                        <a href="#enquire" class="ex-btn ex-btn--green"><i class="fa-solid fa-envelope"></i>I'm interested</a>
-                    </div>
-                    <p class="ex-detail__note"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Listed by a verified {{ strtolower($institute->roleLabel()) }} and reviewed by SoilnWater. Pay and collect directly with the {{ strtolower($institute->roleLabel()) }}.</p>
+                    @endif
                 </div>
 
-                {{-- The seller --}}
-                <a href="{{ $institute->publicUrl() }}" class="ex-card ex-detail__seller">
-                    <span class="ex-detail__logo">
+                <span class="ex-pdp__stock {{ $material->isAvailable() ? 'is-in' : 'is-out' }}">
+                    <i class="fa-solid {{ $material->isAvailable() ? 'fa-circle-check' : 'fa-circle-xmark' }}" aria-hidden="true"></i>
+                    {{ $material->isAvailable() ? ($material->quantity !== null ? 'In stock · '.number_format($material->quantity).' available' : 'In stock') : 'Out of stock' }}
+                </span>
+
+                @if($highlights !== [])
+                    <div class="ex-pdp__highlights">
+                        @foreach($highlights as $label => [$value, $icon])
+                            <div class="ex-pdp__fact">
+                                <i class="fa-solid {{ $icon }}" aria-hidden="true"></i>
+                                <span><small>{{ $label }}</small>{{ $value }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+
+                <div class="ex-pdp__actions">
+                    <a href="#enquire" class="ex-btn ex-btn--green ex-btn--lg ex-btn--block"><i class="fa-solid fa-hand-pointer"></i>I'm interested</a>
+                    @if($phone || $whatsapp)
+                        <div class="ex-pdp__quick">
+                            @if($phone)
+                                <a href="tel:+{{ $phone }}" class="ex-btn ex-btn--outline-green"><i class="fa-solid fa-phone"></i>Call</a>
+                            @endif
+                            @if($whatsapp)
+                                <a href="https://wa.me/{{ $whatsapp }}?text={{ rawurlencode($whatsAppText) }}" target="_blank" rel="noopener" class="ex-btn ex-btn--whatsapp"><i class="fa-brands fa-whatsapp"></i>WhatsApp</a>
+                            @endif
+                        </div>
+                    @endif
+                </div>
+
+                <ul class="ex-pdp__trust">
+                    <li><i class="fa-solid fa-shield-halved" aria-hidden="true"></i>Verified {{ $sellerKind }}</li>
+                    <li><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i>Reviewed by SoilnWater</li>
+                    <li><i class="fa-solid fa-handshake" aria-hidden="true"></i>Pay &amp; collect directly</li>
+                </ul>
+
+                <a href="{{ $institute->publicUrl() }}" class="ex-pdp__seller">
+                    <span class="ex-pdp__logo">
                         @if($institute->logoUrl())
                             <img src="{{ $institute->logoUrl() }}" alt="">
                         @else
                             <i class="fa-solid fa-school" aria-hidden="true"></i>
                         @endif
                     </span>
-                    <span>
-                        <small>Sold by</small>
+                    <span class="ex-pdp__seller-text">
+                        <small>Listed by</small>
                         <strong>{{ $institute->displayName() }}</strong>
-                        @if($sellerCity !== '')<span class="ex-detail__city"><i class="fa-solid fa-location-dot"></i>{{ $sellerCity }}</span>@endif
+                        @if($sellerCity !== '')<span><i class="fa-solid fa-location-dot" aria-hidden="true"></i>{{ $sellerCity }}</span>@endif
                     </span>
-                    <i class="fa-solid fa-chevron-right ex-detail__go" aria-hidden="true"></i>
+                    <span class="ex-pdp__seller-go">View profile <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
                 </a>
             </div>
         </div>
 
-        <div class="ex-detail ex-detail--lower">
-            {{-- Details --}}
-            <div>
-                <section class="ex-card ex-panel">
-                    <h2 class="ex-panel__title"><i class="fa-solid fa-list-ul"></i>Details</h2>
-                    <dl class="ex-detail__table">
+        <div class="ex-pdp ex-pdp--lower">
+            <div class="ex-pdp__main">
+                {{-- Details --}}
+                <section class="ex-card ex-pdp__section">
+                    <h2 class="ex-pdp__heading"><i class="fa-solid fa-circle-info" aria-hidden="true"></i>Item details</h2>
+                    <dl class="ex-pdp__specs">
                         @foreach($material->detailRows() as $label => $value)
-                            <dt>{{ $label }}</dt>
-                            <dd>{{ $value }}</dd>
+                            <div>
+                                <dt>{{ $label }}</dt>
+                                <dd>{{ $value }}</dd>
+                            </div>
                         @endforeach
                     </dl>
                 </section>
 
                 @if($setBooks !== [])
-                    <section class="ex-card ex-panel mt-3">
-                        <h2 class="ex-panel__title"><i class="fa-solid fa-book-open"></i>Books in this set ({{ count($setBooks) }})</h2>
-                        <div class="table-responsive">
-                            <table class="table ex-detail__books mb-0">
-                                <thead><tr><th>#</th><th>Book</th><th>Author</th><th>Publisher</th><th>Edition</th></tr></thead>
-                                <tbody>
-                                    @foreach($setBooks as $book)
-                                        <tr>
-                                            <td>{{ $loop->iteration }}</td>
-                                            <td>{{ $book['name'] }}</td>
-                                            <td>{{ $book['author'] ?? '—' }}</td>
-                                            <td>{{ $book['publisher'] ?? '—' }}</td>
-                                            <td>{{ $book['edition'] ?? '—' }}</td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
+                    <section class="ex-card ex-pdp__section">
+                        <h2 class="ex-pdp__heading"><i class="fa-solid fa-layer-group" aria-hidden="true"></i>Books in this set <span class="ex-pdp__count">{{ count($setBooks) }}</span></h2>
+                        <div class="ex-pdp__books">
+                            @foreach($setBooks as $book)
+                                <div class="ex-pdp__book">
+                                    <span class="ex-pdp__book-no">{{ $loop->iteration }}</span>
+                                    <span class="ex-pdp__book-text">
+                                        <strong>{{ $book['name'] }}</strong>
+                                        @php $bookMeta = collect([$book['author'] ?? null, $book['publisher'] ?? null, $book['edition'] ?? null])->filter()->implode(' · '); @endphp
+                                        @if($bookMeta !== '')<small>{{ $bookMeta }}</small>@endif
+                                    </span>
+                                </div>
+                            @endforeach
                         </div>
                     </section>
                 @endif
 
                 @if($material->description)
-                    <section class="ex-card ex-panel mt-3">
-                        <h2 class="ex-panel__title"><i class="fa-solid fa-align-left"></i>Description</h2>
-                        <p class="ex-detail__description">{{ $material->description }}</p>
+                    <section class="ex-card ex-pdp__section">
+                        <h2 class="ex-pdp__heading"><i class="fa-solid fa-align-left" aria-hidden="true"></i>Description</h2>
+                        <p class="ex-pdp__description">{{ $material->description }}</p>
                     </section>
                 @endif
             </div>
 
             {{-- I'm interested --}}
-            <section class="ex-card ex-panel ex-detail__enquiry" id="enquire">
-                <h2 class="ex-panel__title"><i class="fa-solid fa-envelope"></i>I'm interested</h2>
+            <aside class="ex-card ex-pdp__enquiry" id="enquire">
+                <div class="ex-pdp__enquiry-head">
+                    <span class="ex-pdp__enquiry-icon"><i class="fa-solid fa-envelope-open-text" aria-hidden="true"></i></span>
+                    <div>
+                        <h2>I'm interested</h2>
+                        <p>Send your details and the {{ $sellerKind }} will contact you.</p>
+                    </div>
+                </div>
                 @if(! $material->isAvailable())
-                    <p class="mb-0">This item is out of stock right now. You can still ask the {{ strtolower($institute->roleLabel()) }} when it will be available.</p>
+                    <p class="ex-pdp__enquiry-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i>Out of stock right now: you can still ask when it will be available.</p>
                 @endif
                 @auth
                     @if($errors->any())
-                        <div class="alert alert-danger py-2 small">
-                            @foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach
+                        <div class="ex-pdp__errors">
+                            @foreach($errors->all() as $error)<div><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>{{ $error }}</div>@endforeach
                         </div>
                     @endif
-                    <form method="POST" action="{{ route('edu-exchange.items.enquiry', $material) }}" class="ex-detail__form">
+                    <form method="POST" action="{{ route('edu-exchange.items.enquiry', $material) }}" class="ex-pdp__form">
                         @csrf
-                        <div class="row g-2">
-                            <div class="col-sm-6">
-                                <label class="form-label" for="enqName">Your name <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control" id="enqName" name="name" value="{{ old('name', auth()->user()->full_name ?? auth()->user()->name) }}" required maxlength="255">
+                        <div class="ex-pdp__field">
+                            <label for="enqName">Your name <span class="ex-req">*</span></label>
+                            <input type="text" class="form-control" id="enqName" name="name" value="{{ old('name', auth()->user()->full_name ?? auth()->user()->name) }}" required maxlength="255">
+                        </div>
+                        <div class="ex-pdp__field-row">
+                            <div class="ex-pdp__field">
+                                <label for="enqPhone">Phone <span class="ex-req">*</span></label>
+                                <input type="tel" class="form-control" id="enqPhone" name="phone" value="{{ old('phone', auth()->user()->phone_number ?? '') }}" required maxlength="20" inputmode="tel" placeholder="10-digit mobile">
                             </div>
-                            <div class="col-sm-6">
-                                <label class="form-label" for="enqPhone">Phone <span class="text-danger">*</span></label>
-                                <input type="tel" class="form-control" id="enqPhone" name="phone" value="{{ old('phone', auth()->user()->phone_number ?? '') }}" required maxlength="20" inputmode="tel">
-                            </div>
-                            <div class="col-sm-8">
-                                <label class="form-label" for="enqEmail">Email</label>
-                                <input type="email" class="form-control" id="enqEmail" name="email" value="{{ old('email', auth()->user()->email) }}" maxlength="255">
-                            </div>
-                            <div class="col-sm-4">
-                                <label class="form-label" for="enqQty">Quantity</label>
+                            <div class="ex-pdp__field ex-pdp__field--qty">
+                                <label for="enqQty">Quantity</label>
                                 <input type="number" class="form-control" id="enqQty" name="quantity" value="{{ old('quantity', 1) }}" min="1" max="10000">
                             </div>
-                            <div class="col-12">
-                                <label class="form-label" for="enqMessage">Message</label>
-                                <textarea class="form-control" id="enqMessage" name="message" rows="3" maxlength="2000" placeholder="e.g. Is the Class 5 set available? When can I collect it?">{{ old('message') }}</textarea>
-                            </div>
                         </div>
-                        <button type="submit" class="ex-btn ex-btn--green ex-btn--block mt-3"><i class="fa-solid fa-paper-plane"></i>Send enquiry</button>
-                        <p class="ex-detail__note mt-2 mb-0">The {{ strtolower($institute->roleLabel()) }} gets your name and phone number and will contact you.</p>
+                        <div class="ex-pdp__field">
+                            <label for="enqEmail">Email <small>(optional)</small></label>
+                            <input type="email" class="form-control" id="enqEmail" name="email" value="{{ old('email', auth()->user()->email) }}" maxlength="255">
+                        </div>
+                        <div class="ex-pdp__field">
+                            <label for="enqMessage">Message <small>(optional)</small></label>
+                            <textarea class="form-control" id="enqMessage" name="message" rows="3" maxlength="2000" placeholder="e.g. Is it available for Class 5? When can I collect it?">{{ old('message') }}</textarea>
+                        </div>
+                        <button type="submit" class="ex-btn ex-btn--green ex-btn--lg ex-btn--block"><i class="fa-solid fa-paper-plane"></i>Send enquiry</button>
+                        <p class="ex-pdp__privacy"><i class="fa-solid fa-lock" aria-hidden="true"></i>Only {{ $institute->displayName() }} sees your name and phone number.</p>
                     </form>
                 @else
-                    <p>Sign in to send your enquiry to the {{ strtolower($institute->roleLabel()) }}. They will contact you about this item.</p>
-                    <a href="{{ route('login') }}" class="ex-btn ex-btn--green ex-btn--block"><i class="fa-solid fa-right-to-bracket"></i>Sign in to send an enquiry</a>
+                    <div class="ex-pdp__guest">
+                        <p>Sign in to send your enquiry. It takes less than a minute, and the {{ $sellerKind }} will call you back.</p>
+                        <a href="{{ route('login') }}" class="ex-btn ex-btn--green ex-btn--lg ex-btn--block"><i class="fa-solid fa-right-to-bracket"></i>Sign in to enquire</a>
+                        <a href="{{ route('register') }}" class="ex-btn ex-btn--outline-green ex-btn--block"><i class="fa-solid fa-user-plus"></i>Create a free account</a>
+                    </div>
                 @endauth
-            </section>
+            </aside>
         </div>
 
         {{-- More from this school --}}
         @if($more->isNotEmpty())
-            <section class="ex-section">
+            <section class="ex-section ex-pdp__more">
                 <div class="ex-panel__head">
-                    <h2 class="ex-panel__title"><i class="fa-solid fa-school"></i>More from {{ $institute->displayName() }}</h2>
+                    <h2 class="ex-pdp__heading mb-0"><i class="fa-solid fa-school" aria-hidden="true"></i>More from {{ $institute->displayName() }}</h2>
                     <a href="{{ $institute->publicSectionUrl('books-uniforms') }}" class="ex-panel__more">View all <i class="fa-solid fa-arrow-right"></i></a>
                 </div>
                 <div class="ex-listings ex-listings--four">
