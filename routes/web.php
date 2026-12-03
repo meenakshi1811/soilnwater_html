@@ -96,6 +96,7 @@ use App\Http\Controllers\Frontend\AdsMarketController;
 use App\Http\Controllers\Frontend\ConsultantStoreController;
 use App\Http\Controllers\Frontend\EducatorProfileController as FrontendEducatorProfileController;
 use App\Http\Controllers\Frontend\EducationHubController;
+use App\Http\Controllers\Frontend\EduExchangeController;
 use App\Http\Controllers\Frontend\EducatorListingController;
 use App\Http\Controllers\Frontend\EducatorInlineEditController;
 use App\Http\Controllers\Frontend\InstituteInlineEditController;
@@ -227,7 +228,7 @@ Route::get('/schools/compare', [InstituteEngagementController::class, 'schoolCom
 Route::get('/schools/{slug}/diary', [InstituteProfileController::class, 'schoolDiary'])->name('schools.diary');
 Route::get('/schools/{slug}/fee-structure', [InstituteProfileController::class, 'schoolFeeStructure'])->name('schools.fee-structure');
 Route::get('/schools/{slug}/{section}', [InstituteProfileController::class, 'schoolSection'])
-    ->where('section', 'notices|courses|facilities|faculty|gallery|achievements|results|books|notes-materials|question-papers|news|articles|events|reviews|jobs|scholarships')
+    ->where('section', 'notices|courses|facilities|faculty|gallery|achievements|results|books|notes-materials|question-papers|news|articles|events|reviews|jobs|scholarships|books-uniforms')
     ->name('schools.section');
 Route::get('/schools/{slug}', [InstituteProfileController::class, 'schoolShow'])->name('schools.show');
 Route::post('/schools/{slug}/enquiry', [InstituteProfileController::class, 'schoolEnquiry'])->middleware('auth')->name('schools.enquiry');
@@ -284,7 +285,7 @@ Route::get('/institutes/compare', [InstituteEngagementController::class, 'instit
 Route::get('/institutes/{slug}/diary', [InstituteProfileController::class, 'instituteDiary'])->name('institutes.diary');
 Route::get('/institutes/{slug}/fee-structure', [InstituteProfileController::class, 'instituteFeeStructure'])->name('institutes.fee-structure');
 Route::get('/institutes/{slug}/{section}', [InstituteProfileController::class, 'instituteSection'])
-    ->where('section', 'notices|courses|facilities|faculty|gallery|achievements|results|books|notes-materials|question-papers|news|articles|events|reviews|jobs|scholarships')
+    ->where('section', 'notices|courses|facilities|faculty|gallery|achievements|results|books|notes-materials|question-papers|news|articles|events|reviews|jobs|scholarships|books-uniforms')
     ->name('institutes.section');
 Route::get('/institutes/{slug}', [InstituteProfileController::class, 'instituteShow'])->name('institutes.show');
 Route::post('/institutes/{slug}/enquiry', [InstituteProfileController::class, 'instituteEnquiry'])->middleware('auth')->name('institutes.enquiry');
@@ -304,7 +305,7 @@ Route::get('/colleges/compare', [InstituteEngagementController::class, 'collegeC
 Route::get('/colleges/{slug}/diary', [InstituteProfileController::class, 'collegeDiary'])->name('colleges.diary');
 Route::get('/colleges/{slug}/fee-structure', [InstituteProfileController::class, 'collegeFeeStructure'])->name('colleges.fee-structure');
 Route::get('/colleges/{slug}/{section}', [InstituteProfileController::class, 'collegeSection'])
-    ->where('section', 'notices|courses|facilities|faculty|gallery|achievements|results|books|notes-materials|question-papers|news|articles|events|reviews|jobs|scholarships')
+    ->where('section', 'notices|courses|facilities|faculty|gallery|achievements|results|books|notes-materials|question-papers|news|articles|events|reviews|jobs|scholarships|books-uniforms')
     ->name('colleges.section');
 Route::get('/colleges/{slug}', [InstituteProfileController::class, 'collegeShow'])->name('colleges.show');
 Route::post('/colleges/{slug}/enquiry', [InstituteProfileController::class, 'collegeEnquiry'])->middleware('auth')->name('colleges.enquiry');
@@ -324,8 +325,11 @@ Route::get('/education-hub/courses', [EducationHubController::class, 'courses'])
 Route::get('/education-hub/scholarships', [EducationHubController::class, 'scholarships'])->name('education.scholarships');
 Route::get('/education-hub/search', [EducationHubController::class, 'search'])->name('education.search');
 
-// Edu Exchange: buy, sell, donate and exchange educational items (static pages for now)
-Route::view('/edu-exchange', 'frontend.edu-exchange.index')->name('edu-exchange.index');
+// Edu Exchange: books, uniforms and other items schools, colleges and institutes sell or donate
+// (the Give Back, Post a Listing and donation forms are still static pages)
+Route::get('/edu-exchange', [EduExchangeController::class, 'index'])->name('edu-exchange.index');
+Route::get('/edu-exchange/items/{material}', [EduExchangeController::class, 'show'])->whereNumber('material')->name('edu-exchange.items.show');
+Route::post('/edu-exchange/items/{material}/enquiry', [EduExchangeController::class, 'enquiry'])->whereNumber('material')->middleware(['auth', 'throttle:10,1'])->name('edu-exchange.items.enquiry');
 Route::view('/edu-exchange/give-back', 'frontend.edu-exchange.give-back')->name('edu-exchange.give-back');
 Route::view('/edu-exchange/post-listing', 'frontend.edu-exchange.post')->name('edu-exchange.post');
 Route::view('/edu-exchange/donate', 'frontend.edu-exchange.donate')->name('edu-exchange.donate');

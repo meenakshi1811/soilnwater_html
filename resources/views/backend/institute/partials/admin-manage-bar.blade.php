@@ -8,6 +8,7 @@
     'fee-structure.edit' => ['Fee structure', 'fa-indian-rupee-sign'],
     'jobs.index' => ['Jobs', 'fa-briefcase'],
     'scholarships.index' => ['Scholarships', 'fa-award'],
+    'materials.index' => ['Books & Uniforms', 'fa-book-open-reader'],
   ];
 @endphp
 <div class="chart-card mb-4">

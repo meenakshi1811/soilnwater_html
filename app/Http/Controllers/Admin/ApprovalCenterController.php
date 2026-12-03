@@ -8,6 +8,7 @@ use App\Models\CommunityPost;
 use App\Models\Consultant;
 use App\Models\ConsultantService;
 use App\Models\Educator;
+use App\Models\InstituteMaterial;
 use App\Models\Offer;
 use App\Models\PremiumPaymentSubmission;
 use App\Models\ServiceProvider;
@@ -17,6 +18,7 @@ use App\Models\UserAd;
 use App\Models\Vendor;
 use App\Models\VendorProduct;
 use App\Services\PortalNotificationService;
+use App\Support\ManagedInstitute;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -112,6 +114,7 @@ class ApprovalCenterController extends Controller
             ->merge($this->pendingPremiumPayments())
             ->merge($this->pendingEducatorAccounts())
             ->merge($this->pendingStudyMaterials())
+            ->merge($this->pendingInstituteMaterials())
             ->merge($this->pendingChildProfiles());
     }
 
@@ -173,6 +176,29 @@ class ApprovalCenterController extends Controller
                 $material->created_at,
                 route('admin.study-materials.index', ['status' => 'pending'])
             ));
+    }
+
+    /** Books, uniforms and other items schools, colleges and institutes sell or donate */
+    private function pendingInstituteMaterials(): Collection
+    {
+        return InstituteMaterial::query()
+            ->with('institute.user')
+            ->where('approval_status', InstituteMaterial::APPROVAL_PENDING)
+            ->get()
+            ->filter(fn (InstituteMaterial $material): bool => $material->institute !== null)
+            ->map(fn (InstituteMaterial $material): array => $this->makeItem(
+                'institute_material',
+                'school-materials',
+                'School books & uniforms',
+                'fa-book-open-reader',
+                $material->id,
+                $material->title,
+                $material->institute->displayName(),
+                $material->categoryLabel().' · '.($material->isDonation() ? 'Free (donation)' : ($material->priceLabel() ?? 'No price')).($material->class_label ? ' · '.$material->class_label : ''),
+                $material->updated_at,
+                ManagedInstitute::adminRoute($material->institute, 'materials.index')
+            ))
+            ->values();
     }
 
     private function pendingAds(): Collection
@@ -408,6 +434,7 @@ class ApprovalCenterController extends Controller
             'premium-payments' => 'Premium payments',
             'educators' => 'Teachers / Tutors',
             'study-materials' => 'Study materials',
+            'school-materials' => 'School books & uniforms',
             'child-profiles' => 'Child profiles',
         ];
     }
@@ -451,6 +478,7 @@ class ApprovalCenterController extends Controller
             'study_material' => $approved
                 ? app(StudyMaterialApprovalController::class)->approve(StudyMaterial::findOrFail($id))
                 : app(StudyMaterialApprovalController::class)->reject(StudyMaterial::findOrFail($id)),
+            'institute_material' => $this->reviewInstituteMaterial($request, InstituteMaterial::findOrFail($id), $approved),
             'child_profile' => $approved
                 ? app(ChildProfileController::class)->approve(ChildProfile::findOrFail($id))
                 : app(ChildProfileController::class)->reject($this->withDefaultReviewNote($request), ChildProfile::findOrFail($id)),
@@ -476,6 +504,33 @@ class ApprovalCenterController extends Controller
         }
 
         return $request;
+    }
+
+    private function reviewInstituteMaterial(Request $request, InstituteMaterial $material, bool $approved): JsonResponse
+    {
+        $reviewer = $request->user();
+        $note = trim((string) $request->input('review_note', ''));
+
+        $material->update([
+            'approval_status' => $approved ? InstituteMaterial::APPROVAL_APPROVED : InstituteMaterial::APPROVAL_DECLINED,
+            'reviewed_at' => now(),
+            // (an employee reviewing is not in the users table)
+            'reviewed_by' => $reviewer instanceof \App\Models\User ? $reviewer->id : null,
+            'review_note' => $approved || $note === '' ? null : mb_substr($note, 0, 500),
+        ]);
+
+        $material->loadMissing('institute.user');
+        $owner = $material->institute?->user;
+        PortalNotificationService::notifyOwnerOfReview(
+            $owner,
+            'Listing',
+            $material->title,
+            $approved ? 'approved' : 'declined',
+            $owner?->portalRoute('materials.index'),
+            $approved ? null : $material->review_note
+        );
+
+        return response()->json(['message' => 'Listing '.($approved ? 'approved' : 'declined').' successfully.']);
     }
 
     private function reviewOffer(Offer $offer, bool $approved): JsonResponse
@@ -513,6 +568,7 @@ class ApprovalCenterController extends Controller
             'premium_payment',
             'educator',
             'study_material',
+            'institute_material',
             'child_profile',
         ], true);
     }

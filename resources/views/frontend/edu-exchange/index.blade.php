@@ -8,43 +8,33 @@
 
 @section('content')
 @php
-    // Static content for now (no database yet)
+    // The listings come from EduExchangeController: books, uniforms and other items schools,
+    // colleges and institutes sell or donate (approved by an admin). Each chip filters by a category.
     $categories = [
-        ['label' => 'Books', 'img' => 'cat-books', 'icon' => 'fa-book', 'tone' => 'orange'],
-        ['label' => 'School Uniforms & Dresses', 'img' => 'cat-uniforms', 'icon' => 'fa-shirt', 'tone' => 'blue'],
-        ['label' => 'Stationery', 'img' => 'cat-stationery', 'icon' => 'fa-pencil', 'tone' => 'amber'],
-        ['label' => 'School Bags', 'img' => 'cat-bags', 'icon' => 'fa-bag-shopping', 'tone' => 'blue'],
-        ['label' => 'Shoes', 'img' => 'cat-shoes', 'icon' => 'fa-shoe-prints', 'tone' => 'slate'],
-        ['label' => 'Sports Items', 'img' => 'cat-sports', 'icon' => 'fa-futbol', 'tone' => 'slate'],
-        ['label' => 'Study Equipment & Gadgets', 'img' => 'cat-equipment', 'icon' => 'fa-calculator', 'tone' => 'sky'],
-        ['label' => 'Lab & Science Kits', 'img' => 'cat-lab', 'icon' => 'fa-flask', 'tone' => 'purple'],
-        ['label' => 'School & Hostel Essentials', 'img' => 'cat-essentials', 'icon' => 'fa-palette', 'tone' => 'orange'],
-        ['label' => 'Others', 'img' => 'cat-others', 'icon' => 'fa-ellipsis', 'tone' => 'blue'],
+        ['label' => 'Books', 'img' => 'cat-books', 'filter' => 'book'],
+        ['label' => 'School Uniforms & Dresses', 'img' => 'cat-uniforms', 'filter' => 'uniform'],
+        ['label' => 'Stationery', 'img' => 'cat-stationery', 'filter' => 'stationery'],
+        ['label' => 'School Bags', 'img' => 'cat-bags', 'filter' => 'bag_shoes'],
+        ['label' => 'Shoes', 'img' => 'cat-shoes', 'filter' => 'bag_shoes'],
+        ['label' => 'Sports Items', 'img' => 'cat-sports', 'filter' => 'other'],
+        ['label' => 'Study Equipment & Gadgets', 'img' => 'cat-equipment', 'filter' => 'other'],
+        ['label' => 'Lab & Science Kits', 'img' => 'cat-lab', 'filter' => 'other'],
+        ['label' => 'School & Hostel Essentials', 'img' => 'cat-essentials', 'filter' => 'other'],
+        ['label' => 'Others', 'img' => 'cat-others', 'filter' => 'other'],
     ];
 
+    // Tabs: quick filters (the other filters are kept)
     $tabs = [
-        ['label' => 'Featured Listings', 'icon' => 'fa-solid fa-star'],
-        ['label' => 'Recently Added', 'icon' => 'fa-regular fa-clock'],
-        ['label' => 'Free Donations', 'icon' => 'fa-regular fa-heart'],
-        ['label' => 'Wanted Items', 'icon' => 'fa-solid fa-magnifying-glass'],
-        ['label' => 'Exchange Items', 'icon' => 'fa-solid fa-right-left'],
+        ['label' => 'All Listings', 'icon' => 'fa-solid fa-star', 'params' => ['type' => null, 'category' => null]],
+        ['label' => 'For Sale', 'icon' => 'fa-solid fa-tag', 'params' => ['type' => 'sell', 'category' => null]],
+        ['label' => 'Free Donations', 'icon' => 'fa-regular fa-heart', 'params' => ['type' => 'donate', 'category' => null]],
+        ['label' => 'Book Sets', 'icon' => 'fa-solid fa-book-open', 'params' => ['type' => null, 'category' => 'book_set']],
+        ['label' => 'Uniforms', 'icon' => 'fa-solid fa-shirt', 'params' => ['type' => null, 'category' => 'uniform']],
     ];
-
-    // type: sale | donate | exchange
-    $listings = [
-        ['key' => 'listing-ncert-books', 'icon' => 'fa-book', 'tone' => 'red', 'type' => 'sale', 'title' => 'NCERT Class 10 Books Set', 'category' => 'Books', 'condition' => 'Used – Good', 'price' => '₹1,200', 'city' => 'Dehradun'],
-        ['key' => 'listing-school-uniform', 'icon' => 'fa-shirt', 'tone' => 'sky', 'type' => 'sale', 'title' => 'School Uniform – Class 6–10', 'category' => 'Uniforms', 'condition' => 'Used – Good', 'price' => '₹800', 'city' => 'Dehradun'],
-        ['key' => 'listing-story-books', 'icon' => 'fa-book-open', 'tone' => 'amber', 'type' => 'donate', 'title' => 'Assorted Story Books', 'category' => 'Books', 'condition' => 'Used – Good', 'price' => null, 'city' => 'Dehradun'],
-        ['key' => 'listing-school-bag', 'icon' => 'fa-bag-shopping', 'tone' => 'blue', 'type' => 'sale', 'title' => 'School Bag (Premium)', 'category' => 'Bags', 'condition' => 'New', 'price' => '₹1,499', 'city' => 'Dehradun'],
-        ['key' => 'listing-stationery-combo', 'icon' => 'fa-pen-ruler', 'tone' => 'pink', 'type' => 'sale', 'title' => 'Stationery Combo Set', 'category' => 'Stationery', 'condition' => 'New', 'price' => '₹399', 'city' => 'Dehradun'],
-        ['key' => 'listing-sports-kit', 'icon' => 'fa-basketball', 'tone' => 'orange', 'type' => 'exchange', 'title' => 'Sports Kit (School Use)', 'category' => 'Sports Items', 'condition' => 'Used – Good', 'price' => null, 'city' => 'Dehradun'],
-    ];
-
-    $badges = [
-        'sale' => ['label' => 'For Sale', 'class' => 'ex-badge--sale'],
-        'donate' => ['label' => 'Donate', 'class' => 'ex-badge--donate'],
-        'exchange' => ['label' => 'Exchange', 'class' => 'ex-badge--exchange'],
-    ];
+    $baseParams = array_filter($filters, fn ($value) => $value !== '');
+    $filterUrl = fn (array $changes) => route('edu-exchange.index', array_filter(array_merge($baseParams, $changes), fn ($value) => $value !== null && $value !== '')).'#ex-listings';
+    $isActiveTab = fn (array $params) => ($filters['type'] ?: null) === $params['type'] && ($filters['category'] ?: null) === $params['category'];
+    $hasFilters = $baseParams !== [];
 
     $promises = [
         ['icon' => 'fa-leaf', 'title' => 'Affordable Learning', 'text' => 'Buy quality items at lower cost'],
@@ -85,7 +75,7 @@
         {{-- Categories --}}
         <nav class="ex-cats" aria-label="Categories">
             @foreach ($categories as $category)
-                <a href="#ex-listings" class="ex-cat">
+                <a href="{{ $filterUrl(['category' => $category['filter']]) }}" class="ex-cat{{ $filters['category'] === $category['filter'] ? ' is-active' : '' }}">
                     <img src="{{ asset('assets/images/edu-exchange/'.$category['img'].'.webp') }}" alt="" class="ex-pic">
                     <span>{{ $category['label'] }}</span>
                 </a>
@@ -93,36 +83,33 @@
         </nav>
 
         {{-- Filters --}}
-        <form class="ex-filters" role="search" onsubmit="return false;">
-            <select class="form-select" aria-label="Category">
-                <option>All Categories</option>
-                @foreach ($categories as $category)
-                    <option>{{ $category['label'] }}</option>
+        <form class="ex-filters" role="search" method="GET" action="{{ route('edu-exchange.index') }}#ex-listings">
+            <select class="form-select" name="category" aria-label="Category">
+                <option value="">All Categories</option>
+                @foreach ($categoryOptions as $key => [$label])
+                    <option value="{{ $key }}" @selected($filters['category'] === $key)>{{ $label }}</option>
                 @endforeach
             </select>
-            <select class="form-select" aria-label="Condition">
-                <option>Condition: New &amp; Used</option>
-                <option>New</option>
-                <option>Like New</option>
-                <option>Used – Good</option>
-                <option>Used – Fair</option>
+            <select class="form-select" name="condition" aria-label="Condition">
+                <option value="">Condition: New &amp; Used</option>
+                @foreach ($conditionOptions as $key => $label)
+                    <option value="{{ $key }}" @selected($filters['condition'] === $key)>{{ $label }}</option>
+                @endforeach
             </select>
-            <select class="form-select" aria-label="Listing type">
-                <option>Type: Buy / Sell / Donate / Exchange</option>
-                <option>For Sale</option>
-                <option>Donate</option>
-                <option>Exchange</option>
-                <option>Wanted</option>
+            <select class="form-select" name="type" aria-label="Listing type">
+                <option value="">Type: For Sale / Donate</option>
+                <option value="sell" @selected($filters['type'] === 'sell')>For Sale</option>
+                <option value="donate" @selected($filters['type'] === 'donate')>Free (Donation)</option>
             </select>
-            <select class="form-select" aria-label="Location">
-                <option>Location: All</option>
-                <option>Dehradun</option>
-                <option>Haridwar</option>
-                <option>Rishikesh</option>
+            <select class="form-select" name="city" aria-label="Location">
+                <option value="">Location: All</option>
+                @foreach ($cities as $city)
+                    <option value="{{ $city }}" @selected($filters['city'] === $city)>{{ $city }}</option>
+                @endforeach
             </select>
             <div class="ex-filters__search">
                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                <input type="search" placeholder="Search for books, uniforms, stationery, bags..." aria-label="Search">
+                <input type="search" name="q" value="{{ $filters['q'] }}" maxlength="100" placeholder="Search for books, uniforms, stationery, bags..." aria-label="Search">
                 <button type="submit" class="ex-btn ex-btn--green">Search</button>
             </div>
         </form>
@@ -130,41 +117,61 @@
         <div class="ex-market" id="ex-listings">
             <div>
                 {{-- Tabs --}}
-                <div class="ex-tabs js-ex-tabs" role="tablist">
+                <nav class="ex-tabs" aria-label="Quick filters">
                     @foreach ($tabs as $tab)
-                        <button type="button" class="ex-tab {{ $loop->first ? 'is-active' : '' }}" role="tab" aria-selected="{{ $loop->first ? 'true' : 'false' }}">
+                        <a href="{{ $filterUrl($tab['params']) }}" class="ex-tab {{ $isActiveTab($tab['params']) ? 'is-active' : '' }}" @if($isActiveTab($tab['params'])) aria-current="page" @endif>
                             <i class="{{ $tab['icon'] }}" aria-hidden="true"></i>{{ $tab['label'] }}
-                        </button>
+                        </a>
                     @endforeach
-                    <a href="#ex-listings" class="ex-tabs__more">View All Listings <i class="fa-solid fa-arrow-right"></i></a>
-                </div>
+                    @if ($hasFilters)
+                        <a href="{{ route('edu-exchange.index') }}#ex-listings" class="ex-tabs__more">Clear filters <i class="fa-solid fa-xmark"></i></a>
+                    @endif
+                </nav>
 
                 {{-- Listings --}}
-                <div class="ex-listings">
-                    @foreach ($listings as $item)
-                        <article class="ex-card ex-item">
-                            <div class="ex-item__media">
-                                <span class="ex-badge {{ $badges[$item['type']]['class'] }}">{{ $badges[$item['type']]['label'] }}</span>
-                                <button type="button" class="ex-item__fav js-ex-fav" aria-label="Save {{ $item['title'] }}" aria-pressed="false"><i class="fa-regular fa-heart"></i></button>
-                                @include('frontend.edu-exchange.partials.art', ['key' => $item['key'], 'icon' => $item['icon'], 'tone' => $item['tone'], 'alt' => $item['title']])
-                            </div>
-                            <h3 class="ex-item__title" title="{{ $item['title'] }}">{{ $item['title'] }}</h3>
-                            <div class="ex-item__meta">{{ $item['category'] }} &nbsp;|&nbsp; {{ $item['condition'] }}</div>
-                            @if ($item['type'] === 'donate')
-                                <div class="ex-item__price ex-item__price--donate">Free (Donation)</div>
-                            @elseif ($item['type'] === 'exchange')
-                                <div class="ex-item__price ex-item__price--exchange">Exchange</div>
-                            @else
-                                <div class="ex-item__price">{{ $item['price'] }}</div>
-                            @endif
-                            <div class="ex-item__loc"><i class="fa-solid fa-location-dot"></i>{{ $item['city'] }}</div>
-                            <div class="ex-item__actions">
-                                <a href="#" class="ex-btn ex-btn--green ex-btn--sm">View Details</a>
-                                <a href="#" class="ex-btn ex-btn--outline-gray ex-btn--sm"><i class="fa-brands fa-whatsapp"></i>Enquire</a>
-                            </div>
-                        </article>
-                    @endforeach
-                </div>
+                @if ($listings->isEmpty())
+                    <div class="ex-card ex-empty">
+                        <i class="fa-solid fa-box-open" aria-hidden="true"></i>
+                        <h3>{{ $hasFilters ? 'No items match these filters' : 'No items listed yet' }}</h3>
+                        <p>{{ $hasFilters ? 'Try another category or location, or clear the filters.' : 'Schools, colleges and institutes will list their books, uniforms and other items here soon.' }}</p>
+                        @if ($hasFilters)
+                            <a href="{{ route('edu-exchange.index') }}#ex-listings" class="ex-btn ex-btn--outline-green">Clear filters</a>
+                        @endif
+                    </div>
+                @else
+                    <div class="ex-listings">
+                        @foreach ($listings as $item)
+                            <article class="ex-card ex-item">
+                                <a href="{{ $item->publicUrl() }}" class="ex-item__media" aria-label="{{ $item->title }}">
+                                    <span class="ex-badge {{ $item->isDonation() ? 'ex-badge--donate' : 'ex-badge--sale' }}">{{ $item->isDonation() ? 'Donate' : 'For Sale' }}</span>
+                                    @if ($item->coverUrl())
+                                        <img src="{{ $item->coverUrl() }}" alt="" class="ex-art__img" loading="lazy">
+                                    @else
+                                        <span class="ex-art ex-tone--green" aria-hidden="true"><i class="fa-solid {{ $item->categoryIcon() }}"></i></span>
+                                    @endif
+                                    @unless ($item->isAvailable())
+                                        <span class="ex-item__stock">Out of stock</span>
+                                    @endunless
+                                </a>
+                                <h3 class="ex-item__title" title="{{ $item->title }}"><a href="{{ $item->publicUrl() }}">{{ $item->title }}</a></h3>
+                                <div class="ex-item__meta">{{ $item->categoryLabel() }} &nbsp;|&nbsp; {{ $item->conditionLabel() }}{{ $item->class_label ? ' · '.$item->class_label : '' }}</div>
+                                @if ($item->isDonation())
+                                    <div class="ex-item__price ex-item__price--donate">Free (Donation)</div>
+                                @else
+                                    <div class="ex-item__price">{{ $item->priceLabel() ?? 'Ask for price' }} @if ($item->mrpLabel())<s class="ex-item__mrp">{{ $item->mrpLabel() }}</s>@endif</div>
+                                @endif
+                                <div class="ex-item__loc" title="{{ $item->institute?->displayName() }}"><i class="fa-solid fa-school"></i>{{ $item->institute?->displayName() }}{{ $item->institute?->city ? ', '.$item->institute->city : '' }}</div>
+                                <div class="ex-item__actions">
+                                    <a href="{{ $item->publicUrl() }}" class="ex-btn ex-btn--green ex-btn--sm">View Details</a>
+                                    <a href="{{ $item->publicUrl() }}#enquire" class="ex-btn ex-btn--outline-gray ex-btn--sm"><i class="fa-solid fa-envelope"></i>Enquire</a>
+                                </div>
+                            </article>
+                        @endforeach
+                    </div>
+                    @if ($listings->hasPages())
+                        <div class="ex-pagination">{{ $listings->fragment('ex-listings')->links() }}</div>
+                    @endif
+                @endif
 
                 {{-- Why use it --}}
                 <div class="ex-promises">

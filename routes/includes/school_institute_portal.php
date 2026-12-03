@@ -11,6 +11,7 @@ use App\Http\Controllers\Institute\InstituteNoticeController;
 use App\Http\Controllers\Institute\InstituteProfileController as PortalInstituteProfileController;
 use App\Http\Controllers\Institute\InstituteJobController;
 use App\Http\Controllers\Institute\InstituteScholarshipController;
+use App\Http\Controllers\Institute\InstituteMaterialController;
 use App\Http\Controllers\Institute\InstitutePublicContentController;
 use App\Http\Controllers\Institute\InstitutePublicPageController;
 use Illuminate\Support\Facades\Route;
@@ -33,6 +34,11 @@ foreach (['school', 'college', 'institute'] as $role) {
         Route::post('/scholarships', [InstituteScholarshipController::class, 'store'])->middleware($role)->name('scholarships.store');
         Route::put('/scholarships/{scholarship}', [InstituteScholarshipController::class, 'update'])->middleware($role)->name('scholarships.update');
         Route::delete('/scholarships/{scholarship}', [InstituteScholarshipController::class, 'destroy'])->middleware($role)->name('scholarships.destroy');
+        // Books, uniforms and other materials for sale or donation
+        Route::get('/materials', [InstituteMaterialController::class, 'index'])->middleware($role)->name('materials.index');
+        Route::post('/materials', [InstituteMaterialController::class, 'store'])->middleware($role)->name('materials.store');
+        Route::put('/materials/{material}', [InstituteMaterialController::class, 'update'])->middleware($role)->name('materials.update');
+        Route::delete('/materials/{material}', [InstituteMaterialController::class, 'destroy'])->middleware($role)->name('materials.destroy');
         Route::get('/engagement', [InstituteEngagementPortalController::class, 'index'])->middleware($role)->name('engagement.index');
         Route::get('/diary', [InstituteDiaryController::class, 'index'])->middleware($role)->name('diary.index');
         Route::get('/fee-structure', [InstituteFeeStructureController::class, 'edit'])->middleware($role)->name('fee-structure.edit');

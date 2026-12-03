@@ -797,6 +797,12 @@
                             </a>
                         </li>
                         <li>
+                            <a class="{{ request()->routeIs($providerPortal.'.materials.*') ? 'active' : '' }}" href="{{ $user->portalRoute('materials.index') }}">
+                                <i class="fa-solid fa-book-open-reader"></i>
+                                <span>Books &amp; Uniforms</span>
+                            </a>
+                        </li>
+                        <li>
                             <a class="{{ request()->routeIs($providerPortal.'.engagement.*') ? 'active' : '' }}" href="{{ $user->portalRoute('engagement.index') }}">
                                 <i class="fa-solid fa-chart-line"></i>
                                 <span>Engagement</span>

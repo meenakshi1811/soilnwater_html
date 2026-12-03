@@ -9,6 +9,7 @@ class InstituteEnquiry extends Model
 {
     protected $fillable = [
         'institute_id',
+        'institute_material_id',
         'user_id',
         'name',
         'email',
@@ -26,5 +27,11 @@ class InstituteEnquiry extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** The book, uniform or other item it is about, if it came from an item's "I'm interested" */
+    public function material(): BelongsTo
+    {
+        return $this->belongsTo(InstituteMaterial::class, 'institute_material_id');
     }
 }

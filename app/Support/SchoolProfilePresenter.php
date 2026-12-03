@@ -30,6 +30,7 @@ final class SchoolProfilePresenter
         'reviews' => 3,
         'jobs' => 4,
         'scholarships' => 3,
+        'books-uniforms' => 6,
     ];
 
     /** @var Collection<int, StudyMaterial>|null the school's notes (loaded once) */
@@ -51,7 +52,22 @@ final class SchoolProfilePresenter
             'books',
             'jobs' => fn ($query) => $query->open()->latest('published_at')->latest('id'),
             'scholarships' => fn ($query) => $query->open()->reorder()->orderByRaw('application_deadline is null')->orderBy('application_deadline')->latest('published_at'),
+            // (only what parents may see: approved, not hidden)
+            'materials' => fn ($query) => $query->publiclyVisible()->reorder()->forDisplay(),
         ]);
+    }
+
+    /** Books, uniforms and other items it sells or donates (approved, not hidden), available first */
+    public function publicMaterials(?int $limit = null): Collection
+    {
+        $materials = $this->institute->materials;
+
+        return $limit !== null ? $materials->take($limit)->values() : $materials;
+    }
+
+    public function publicMaterialsCount(): int
+    {
+        return $this->institute->materials->count();
     }
 
     /** Open scholarships, the nearest last date first (those without one last) */
@@ -865,6 +881,7 @@ final class SchoolProfilePresenter
             // (right under Admission Info, as on the page)
             ['id' => 'sch-jobs', 'label' => 'Jobs & Careers', 'icon' => 'fa-briefcase'],
             ['id' => 'sch-scholarships', 'label' => 'Scholarships', 'icon' => 'fa-award'],
+            ['id' => 'sch-books-uniforms', 'label' => 'Books & Uniforms', 'icon' => 'fa-book-open-reader'],
             // (its own page, like the diary)
             [
                 'id' => 'sch-fee-structure',
@@ -905,6 +922,7 @@ final class SchoolProfilePresenter
                 'sch-results' => $this->institute->topPerformers->isNotEmpty(),
                 'sch-jobs' => $this->openJobsCount() > 0,
                 'sch-scholarships' => $this->openScholarshipsCount() > 0,
+                'sch-books-uniforms' => $this->publicMaterialsCount() > 0,
                 'sch-notes-material' => $this->notesMaterialBooks()->isNotEmpty(),
                 'sch-question-papers' => $this->questionPaperBooks()->isNotEmpty(),
                 'sch-faculty' => $this->facultyMembers() !== [],
@@ -988,6 +1006,10 @@ final class SchoolProfilePresenter
             'scholarships' => [
                 'title' => 'Scholarships',
                 'lead' => 'Scholarships offered by this institution: who can apply, what they give and how to apply.',
+            ],
+            'books-uniforms' => [
+                'title' => 'Books & Uniforms',
+                'lead' => 'Books, book sets, uniforms and other items this institution sells or donates. Contact them directly about any item.',
             ],
         ];
     }

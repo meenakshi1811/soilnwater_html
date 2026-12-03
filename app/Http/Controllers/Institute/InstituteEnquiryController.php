@@ -14,7 +14,7 @@ class InstituteEnquiryController extends Controller
 
         $institute->enquiries()->where('status', 'new')->update(['status' => 'seen']);
 
-        $enquiries = $institute->enquiries()->with('user:id,name,email')->paginate(20);
+        $enquiries = $institute->enquiries()->with(['user:id,name,email', 'material:id,title'])->paginate(20);
 
         return view('backend.institute.enquiries.index', compact('institute', 'enquiries'));
     }

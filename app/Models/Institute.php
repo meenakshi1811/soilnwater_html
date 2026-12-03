@@ -161,6 +161,12 @@ class Institute extends Model
         return $this->hasMany(InstituteScholarship::class)->latest('published_at')->latest('id');
     }
 
+    /** Books, uniforms and other materials it sells or donates (InstituteMaterial) */
+    public function materials(): HasMany
+    {
+        return $this->hasMany(InstituteMaterial::class)->latest('updated_at')->latest('id');
+    }
+
     public function affiliatedEducators(): BelongsToMany
     {
         return $this->belongsToMany(Educator::class, 'educator_institute_affiliations')

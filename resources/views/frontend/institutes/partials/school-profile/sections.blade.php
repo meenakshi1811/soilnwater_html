@@ -510,6 +510,36 @@
   </section>
 @endif
 
+{{-- Books & Uniforms: what it sells or donates (approved by an admin); on the profile the first few,
+     on its own page all of them --}}
+@if($showSection('books-uniforms') && $profile->publicMaterialsCount() > 0)
+  @php
+    $materialsPreview = $profile->publicMaterials($isProfilePreview ? $previewLimits['books-uniforms'] : null);
+  @endphp
+  <section id="sch-books-uniforms" class="sch-card sch-section sch-materials-section">
+    <div class="sch-section__head">
+      <div>
+        <h2 class="sch-section__title mb-1">Books &amp; Uniforms</h2>
+        <p class="sch-section__lead mb-0">Books, book sets, uniforms and other items this {{ strtolower($entityLabel ?? 'institution') }} sells or donates. Contact them directly about any item.</p>
+      </div>
+      @include('frontend.institutes.partials.school-profile.section-view-all', [
+        'institute' => $institute,
+        'isProfilePreview' => $isProfilePreview,
+        'sectionKey' => 'books-uniforms',
+        'total' => $profile->publicMaterialsCount(),
+        'limit' => $previewLimits['books-uniforms'],
+        'label' => 'items',
+        'inHead' => true,
+      ])
+    </div>
+    <div class="sch-materials-grid">
+      @foreach($materialsPreview as $material)
+        @include('frontend.institutes.partials.school-profile.material-card', ['material' => $material])
+      @endforeach
+    </div>
+  </section>
+@endif
+
 @if($showSection('notes-materials') && $profile->notesMaterialBooksCount() > 0)
   <section id="sch-notes-material" class="sch-card sch-section sch-books-section">
     <div class="sch-section__head sch-books-section__head">

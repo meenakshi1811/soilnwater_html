@@ -1,0 +1,252 @@
+@extends('backend.layouts.app')
+
+@section('title', 'Books & Uniforms')
+
+@push('styles')
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/institute-portal.css') }}">
+@endpush
+
+@section('content')
+<div class="admin-panel ems-page institute-portal">
+    @includeWhen($managedInstitute, 'backend.institute.partials.admin-manage-bar')
+
+    <div class="ems-hero mb-4 d-flex flex-wrap justify-content-between align-items-start gap-3">
+        <div>
+            <p class="ems-kicker mb-1">{{ $institute->roleLabel() }}</p>
+            <h2 class="admin-title mb-1">Books &amp; Uniforms</h2>
+            <p class="mb-0 text-secondary">
+                Sell or donate the books, book sets, uniforms and other items your students need. Parents see each listing
+                on your profile and in Edu Exchange{{ $byAdmin ? '' : ' once an admin approves it' }}, and contact you directly.
+            </p>
+        </div>
+        @if($institute->isApproved())
+            <a href="{{ $institute->publicSectionUrl('books-uniforms') }}" target="_blank" class="btn btn-outline-primary">
+                <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> View public listings
+            </a>
+        @endif
+    </div>
+
+    <div id="instMaterialsAlert" class="alert d-none" role="alert"></div>
+
+    <div class="row g-4">
+        <div class="col-xl-6">
+            <div class="chart-card h-100">
+                <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                    <h3 class="h5 mb-0 js-material-form-title">Add an item</h3>
+                    <button type="button" class="btn btn-sm btn-outline-secondary d-none js-material-cancel">
+                        <i class="fa-solid fa-xmark me-1" aria-hidden="true"></i> Cancel editing
+                    </button>
+                </div>
+
+                <form id="instMaterialForm" class="sch-portal-form" enctype="multipart/form-data" novalidate>
+                    @csrf
+                    <h4 class="sch-form-group-title">What are you listing?</h4>
+                    <div class="mb-3">
+                        <span class="form-label d-block">Category <span class="text-danger">*</span></span>
+                        <div class="inst-material-choices">
+                            @foreach($categories as $key => [$label, $icon])
+                                <label class="inst-material-choice">
+                                    <input type="radio" name="category" value="{{ $key }}" @checked($key === 'book')>
+                                    <span><i class="fa-solid {{ $icon }}" aria-hidden="true"></i>{{ $label }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <span class="form-label d-block">Sell or donate <span class="text-danger">*</span></span>
+                        <div class="btn-group" role="group" aria-label="Sell or donate">
+                            <input type="radio" class="btn-check" name="listing_type" id="mat_type_sell" value="sell" checked>
+                            <label class="btn btn-outline-success" for="mat_type_sell"><i class="fa-solid fa-tag me-1"></i>For sale</label>
+                            <input type="radio" class="btn-check" name="listing_type" id="mat_type_donate" value="donate">
+                            <label class="btn btn-outline-danger" for="mat_type_donate"><i class="fa-solid fa-heart me-1"></i>Free (donation)</label>
+                        </div>
+                    </div>
+
+                    <h4 class="sch-form-group-title">Details</h4>
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label" for="mat_title">
+                                <span class="js-mat-title-label">Book name</span> <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control" id="mat_title" name="title" required maxlength="255" placeholder="e.g. Mathematics Textbook for Class 5">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="mat_class">Class <span class="text-danger js-mat-class-required">*</span></label>
+                            <input type="text" class="form-control" id="mat_class" name="class_label" maxlength="120" placeholder="e.g. Class 5 or Class 1–5">
+                        </div>
+
+                        {{-- Book --}}
+                        <div class="col-md-6" data-mat-for="book">
+                            <label class="form-label" for="mat_subject">Subject</label>
+                            <input type="text" class="form-control" id="mat_subject" name="subject" maxlength="120" placeholder="e.g. Mathematics">
+                        </div>
+                        <div class="col-md-6" data-mat-for="book">
+                            <label class="form-label" for="mat_author">Author</label>
+                            <input type="text" class="form-control" id="mat_author" name="author" maxlength="255" placeholder="e.g. R.D. Sharma">
+                        </div>
+                        <div class="col-md-6" data-mat-for="book">
+                            <label class="form-label" for="mat_publisher">Publisher</label>
+                            <input type="text" class="form-control" id="mat_publisher" name="publisher" maxlength="255" placeholder="e.g. NCERT, Dhanpat Rai">
+                        </div>
+                        <div class="col-md-6" data-mat-for="book">
+                            <label class="form-label" for="mat_edition">Edition / year</label>
+                            <input type="text" class="form-control" id="mat_edition" name="edition" maxlength="60" placeholder="e.g. 2025 edition">
+                        </div>
+                        <div class="col-md-6" data-mat-for="book book_set">
+                            <label class="form-label" for="mat_board">Board</label>
+                            <input type="text" class="form-control" id="mat_board" name="board" maxlength="80" placeholder="e.g. CBSE, ICSE, State Board">
+                        </div>
+                        <div class="col-md-6" data-mat-for="book">
+                            <label class="form-label" for="mat_isbn">ISBN <span class="text-muted small">(optional)</span></label>
+                            <input type="text" class="form-control" id="mat_isbn" name="isbn" maxlength="20" placeholder="e.g. 978-81-7450-...">
+                        </div>
+
+                        {{-- Uniform --}}
+                        <div class="col-md-6" data-mat-for="uniform">
+                            <label class="form-label" for="mat_item_type">Item</label>
+                            <input type="text" class="form-control" id="mat_item_type" name="item_type" maxlength="60" list="matUniformItems" placeholder="e.g. Shirt, Skirt, Blazer">
+                            <datalist id="matUniformItems">
+                                @foreach($uniformItems as $item)
+                                    <option value="{{ $item }}">
+                                @endforeach
+                            </datalist>
+                        </div>
+                        <div class="col-md-6" data-mat-for="uniform bag_shoes">
+                            <label class="form-label" for="mat_gender">For</label>
+                            <select class="form-select" id="mat_gender" name="gender">
+                                <option value="">Select</option>
+                                @foreach($genders as $key => $label)
+                                    <option value="{{ $key }}">{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-6" data-mat-for="uniform stationery bag_shoes">
+                            <label class="form-label" for="mat_sizes">Sizes available</label>
+                            <input type="text" class="form-control" id="mat_sizes" name="sizes" maxlength="160" placeholder="e.g. 22, 24, 26, 28 or S, M, L">
+                        </div>
+                        <div class="col-md-6" data-mat-for="uniform">
+                            <label class="form-label" for="mat_season">Season</label>
+                            <select class="form-select" id="mat_season" name="season">
+                                <option value="">Select</option>
+                                @foreach($seasons as $key => $label)
+                                    <option value="{{ $key }}">{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        {{-- Stationery, bags & shoes, other --}}
+                        <div class="col-md-6" data-mat-for="stationery bag_shoes other">
+                            <label class="form-label" for="mat_brand">Brand</label>
+                            <input type="text" class="form-control" id="mat_brand" name="brand" maxlength="120" placeholder="e.g. Classmate, Bata">
+                        </div>
+                    </div>
+
+                    {{-- Book set: the books in it --}}
+                    <div class="mt-3" data-mat-for="book_set">
+                        <span class="form-label d-block">Books in the set <span class="text-danger">*</span></span>
+                        <div id="matSetBooks" class="inst-material-set"></div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary mt-2 js-mat-add-book">
+                            <i class="fa-solid fa-plus me-1" aria-hidden="true"></i> Add a book
+                        </button>
+                        <template id="matSetBookTemplate">
+                            <div class="inst-material-set__row js-mat-set-row">
+                                <input type="text" class="form-control form-control-sm" data-name="name" maxlength="255" placeholder="Book name *" aria-label="Book name">
+                                <input type="text" class="form-control form-control-sm" data-name="author" maxlength="255" placeholder="Author" aria-label="Author">
+                                <input type="text" class="form-control form-control-sm" data-name="publisher" maxlength="255" placeholder="Publisher" aria-label="Publisher">
+                                <input type="text" class="form-control form-control-sm" data-name="edition" maxlength="60" placeholder="Edition" aria-label="Edition">
+                                <button type="button" class="btn btn-sm btn-outline-danger js-mat-remove-book" aria-label="Remove book">&times;</button>
+                            </div>
+                        </template>
+                    </div>
+
+                    <h4 class="sch-form-group-title">Price &amp; stock</h4>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label" for="mat_condition">Condition <span class="text-danger">*</span></label>
+                            <select class="form-select" id="mat_condition" name="item_condition">
+                                @foreach($conditions as $key => $label)
+                                    <option value="{{ $key }}">{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="mat_mrp">Original price (MRP)</label>
+                            <div class="input-group">
+                                <span class="input-group-text">₹</span>
+                                <input type="number" class="form-control" id="mat_mrp" name="mrp" min="0" step="0.01" placeholder="e.g. 750">
+                            </div>
+                        </div>
+                        <div class="col-md-4 js-mat-price-wrap">
+                            <label class="form-label" for="mat_price">Selling price <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text">₹</span>
+                                <input type="number" class="form-control" id="mat_price" name="price" min="0" step="0.01" placeholder="e.g. 450">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="mat_quantity">Quantity in stock</label>
+                            <input type="number" class="form-control" id="mat_quantity" name="quantity" min="0" max="1000000" placeholder="e.g. 25">
+                        </div>
+                        <div class="col-md-4 d-none js-mat-status-wrap">
+                            <label class="form-label" for="mat_status">Status</label>
+                            <select class="form-select" id="mat_status" name="status">
+                                @foreach($statuses as $key => $label)
+                                    <option value="{{ $key }}">{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+
+                    <h4 class="sch-form-group-title">Photos &amp; description</h4>
+                    <div class="mb-3">
+                        <label class="form-label" for="mat_photos">Photos <span class="text-muted small">(up to {{ \App\Models\InstituteMaterial::MAX_PHOTOS }}, JPG, PNG or WebP, 4 MB each)</span></label>
+                        <div id="matPhotos" class="inst-material-photos"></div>
+                        <input type="file" class="form-control" id="mat_photos" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple>
+                        <div class="form-text">The first photo is the one parents see first. Real photos of the item get more enquiries.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="mat_description">Description</label>
+                        <textarea class="form-control" id="mat_description" name="description" rows="3" maxlength="5000" placeholder="Anything parents should know, e.g. where and when to collect it, or what the set includes."></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary js-material-submit">
+                        <span class="btn-text">{{ $byAdmin ? 'Publish listing' : 'Submit for approval' }}</span>
+                        <span class="btn-loader d-none"><i class="fa-solid fa-spinner fa-spin"></i></span>
+                    </button>
+                    @unless($byAdmin)
+                        <p class="form-text mb-0 mt-2"><i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i>New listings and edited ones show to parents once an admin approves them.</p>
+                    @endunless
+                </form>
+            </div>
+        </div>
+
+        <div class="col-xl-6">
+            <div class="chart-card">
+                <h3 class="h5 mb-3">Your listings</h3>
+                <div id="instMaterialsList" class="sch-manage-list">
+                    @forelse($materials as $material)
+                        @include('backend.institute.partials.material-item', ['material' => $material])
+                    @empty
+                        <p class="sch-manage-empty mb-0" id="instMaterialsEmpty">No listings yet. Use the form to add your first book, set or uniform.</p>
+                    @endforelse
+                </div>
+                {{ $materials->links() }}
+            </div>
+        </div>
+    </div>
+</div>
+@endsection
+
+@push('scripts')
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/2.1.4/toastr.min.css">
+<script src="https://code.jquery.com/jquery-3.7.1.min.js" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/2.1.4/toastr.min.js"></script>
+<script>
+window.instMaterialRoutes = {
+    store: @json($portalRoute('materials.store')),
+    maxPhotos: {{ \App\Models\InstituteMaterial::MAX_PHOTOS }},
+    byAdmin: @json($byAdmin),
+};
+</script>
+<script src="{{ \App\Support\AssetVersion::url('assets/js/institute-materials.js') }}"></script>
+@endpush

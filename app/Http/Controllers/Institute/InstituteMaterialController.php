@@ -1,0 +1,323 @@
+<?php
+
+namespace App\Http\Controllers\Institute;
+
+use App\Http\Controllers\Controller;
+use App\Models\Institute;
+use App\Models\InstituteMaterial;
+use App\Rules\SafeUploadedImage;
+use App\Services\PortalNotificationService;
+use App\Support\InstituteFileUploader;
+use App\Support\ManagedInstitute;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+
+/**
+ * A school's, college's or institute's books, uniforms and other materials for sale or donation, in
+ * its dashboard (and the admin's, managing one): list, add, edit, mark out of stock / hide, delete.
+ *
+ * A new listing, or one whose details change, waits for an admin's approval before parents see it
+ * (in the admin's Approval Center). Only marking it out of stock, hidden or available again does not.
+ * Listings an admin adds or edits while managing the school are approved straight away.
+ */
+class InstituteMaterialController extends Controller
+{
+    public function index(): View
+    {
+        $institute = ManagedInstitute::current();
+        abort_unless($institute, 404);
+
+        return view('backend.institute.materials.index', [
+            'institute' => $institute,
+            'materials' => $institute->materials()->withCount('enquiries')->paginate(15),
+            'categories' => InstituteMaterial::CATEGORIES,
+            'conditions' => InstituteMaterial::CONDITIONS,
+            'genders' => InstituteMaterial::GENDERS,
+            'seasons' => InstituteMaterial::SEASONS,
+            'uniformItems' => InstituteMaterial::UNIFORM_ITEMS,
+            'statuses' => InstituteMaterial::STATUSES,
+            'byAdmin' => ManagedInstitute::fromAdmin() !== null,
+        ]);
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $institute = ManagedInstitute::current();
+        abort_unless($institute, 404);
+
+        $validated = $request->validate($this->rules($request), $this->messages());
+        $data = $this->attributesFrom($validated);
+        $photos = $this->storePhotos($request, []);
+
+        $material = $institute->materials()->create([
+            ...$data,
+            'photos' => $photos,
+            'status' => $validated['status'] ?? 'available',
+            ...$this->approvalAfterChange(),
+        ]);
+        $this->askAdminsToReview($material, 'New');
+
+        return response()->json([
+            'ok' => true,
+            'message' => $this->byAdmin()
+                ? 'Listing added and published.'
+                : 'Listing added. It will show to parents once an admin approves it.',
+            'html' => view('backend.institute.partials.material-item', compact('material'))->render(),
+        ]);
+    }
+
+    public function update(Request $request, InstituteMaterial $material): JsonResponse
+    {
+        $this->authorizeMaterial($material);
+
+        // Only marking it available / out of stock / hidden, from the list: no new approval needed
+        if (array_diff($request->keys(), ['status', '_token', '_method']) === []) {
+            $validated = $request->validate(['status' => ['required', Rule::in(array_keys(InstituteMaterial::STATUSES))]]);
+            $material->update($validated);
+
+            return response()->json([
+                'ok' => true,
+                'message' => 'Marked as '.strtolower($material->statusLabel()).'.',
+                'html' => view('backend.institute.partials.material-item', ['material' => $material->loadCount('enquiries')])->render(),
+            ]);
+        }
+
+        $validated = $request->validate($this->rules($request), $this->messages());
+        $data = $this->attributesFrom($validated);
+
+        // The photos it keeps (only its own), then the new ones; the removed ones are deleted
+        $current = array_values(array_filter((array) ($material->photos ?? []), 'is_string'));
+        $keep = array_values(array_intersect($current, (array) $request->input('keep_photos', [])));
+        $photos = $this->storePhotos($request, $keep);
+        foreach (array_diff($current, $keep) as $removed) {
+            InstituteFileUploader::deleteIfExists($removed);
+        }
+
+        $material->update([
+            ...$data,
+            'photos' => $photos,
+            'status' => $validated['status'] ?? $material->status,
+            ...$this->approvalAfterChange(),
+        ]);
+        $this->askAdminsToReview($material, 'Updated');
+
+        return response()->json([
+            'ok' => true,
+            'message' => $this->byAdmin()
+                ? 'Listing updated.'
+                : 'Listing updated. The changes show to parents once an admin approves them.',
+            'html' => view('backend.institute.partials.material-item', ['material' => $material->loadCount('enquiries')])->render(),
+        ]);
+    }
+
+    public function destroy(InstituteMaterial $material): JsonResponse
+    {
+        $this->authorizeMaterial($material);
+
+        foreach ((array) ($material->photos ?? []) as $path) {
+            InstituteFileUploader::deleteIfExists(is_string($path) ? $path : null);
+        }
+        $material->delete();
+
+        return response()->json([
+            'ok' => true,
+            'message' => 'Listing deleted.',
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function rules(Request $request): array
+    {
+        $category = (string) $request->input('category');
+        $isDonation = $request->input('listing_type') === 'donate';
+
+        return [
+            'category' => ['required', Rule::in(array_keys(InstituteMaterial::CATEGORIES))],
+            'listing_type' => ['required', Rule::in(array_keys(InstituteMaterial::LISTING_TYPES))],
+            'title' => ['required', 'string', 'max:255'],
+            'class_label' => [in_array($category, ['book', 'book_set'], true) ? 'required' : 'nullable', 'string', 'max:120'],
+            'subject' => ['nullable', 'string', 'max:120'],
+            'author' => ['nullable', 'string', 'max:255'],
+            'publisher' => ['nullable', 'string', 'max:255'],
+            'edition' => ['nullable', 'string', 'max:60'],
+            'board' => ['nullable', 'string', 'max:80'],
+            'isbn' => ['nullable', 'string', 'max:20', 'regex:/^[0-9Xx\- ]+$/'],
+            'set_items' => [$category === 'book_set' ? 'required' : 'nullable', 'array', 'max:40'],
+            'set_items.*.name' => ['nullable', 'string', 'max:255'],
+            'set_items.*.author' => ['nullable', 'string', 'max:255'],
+            'set_items.*.publisher' => ['nullable', 'string', 'max:255'],
+            'set_items.*.edition' => ['nullable', 'string', 'max:60'],
+            'item_type' => ['nullable', 'string', 'max:60'],
+            'gender' => ['nullable', Rule::in(array_keys(InstituteMaterial::GENDERS))],
+            'sizes' => ['nullable', 'string', 'max:160'],
+            'season' => ['nullable', Rule::in(array_keys(InstituteMaterial::SEASONS))],
+            'brand' => ['nullable', 'string', 'max:120'],
+            'item_condition' => ['required', Rule::in(array_keys(InstituteMaterial::CONDITIONS))],
+            'mrp' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
+            'price' => [$isDonation ? 'nullable' : 'required', 'numeric', 'min:0', 'max:9999999'],
+            'quantity' => ['nullable', 'integer', 'min:0', 'max:1000000'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'status' => ['nullable', Rule::in(array_keys(InstituteMaterial::STATUSES))],
+            'photos' => ['nullable', 'array', 'max:'.InstituteMaterial::MAX_PHOTOS],
+            // (nullable: a form sent with no photo chosen has one empty entry)
+            'photos.*' => ['nullable', 'image', new SafeUploadedImage(4096, ['jpg', 'jpeg', 'png', 'webp'])],
+            'keep_photos' => ['nullable', 'array'],
+            'keep_photos.*' => ['string', 'max:500'],
+        ];
+    }
+
+    /** @return array<string, string> */
+    private function messages(): array
+    {
+        return [
+            'category.required' => 'Choose what kind of item it is.',
+            'title.required' => 'Give the item a name.',
+            'class_label.required' => 'Write which class the book or set is for.',
+            'set_items.required' => 'Add the books in the set.',
+            'price.required' => 'Write the selling price, or choose "Free (donation)".',
+            'price.numeric' => 'The selling price must be a number.',
+            'mrp.numeric' => 'The original price (MRP) must be a number.',
+            'isbn.regex' => 'The ISBN can only have numbers, X and dashes.',
+            'photos.max' => 'You can add up to '.InstituteMaterial::MAX_PHOTOS.' photos.',
+            'photos.*.image' => 'Each photo must be an image (JPG, PNG or WebP).',
+        ];
+    }
+
+    /**
+     * The saved fields from the validated input: only the ones for its category (the others
+     * cleared), no price for a donation.
+     *
+     * @return array<string, mixed>
+     */
+    private function attributesFrom(array $validated): array
+    {
+        $category = $validated['category'];
+        $fieldsFor = [
+            'book' => ['subject', 'author', 'publisher', 'edition', 'board', 'isbn'],
+            'book_set' => ['board'],
+            'uniform' => ['item_type', 'gender', 'sizes', 'season'],
+            'stationery' => ['brand', 'sizes'],
+            'bag_shoes' => ['brand', 'sizes', 'gender'],
+            'other' => ['brand'],
+        ][$category] ?? [];
+
+        $data = [
+            'category' => $category,
+            'listing_type' => $validated['listing_type'],
+            'title' => trim($validated['title']),
+            'class_label' => $this->clean($validated['class_label'] ?? null),
+            'item_condition' => $validated['item_condition'],
+            'mrp' => $validated['mrp'] ?? null,
+            'price' => $validated['listing_type'] === 'donate' ? null : ($validated['price'] ?? null),
+            'quantity' => $validated['quantity'] ?? null,
+            'description' => $this->clean($validated['description'] ?? null),
+        ];
+
+        foreach (['subject', 'author', 'publisher', 'edition', 'board', 'isbn', 'item_type', 'gender', 'sizes', 'season', 'brand'] as $field) {
+            $data[$field] = in_array($field, $fieldsFor, true) ? $this->clean($validated[$field] ?? null) : null;
+        }
+
+        $data['set_items'] = null;
+        if ($category === 'book_set') {
+            $books = collect($validated['set_items'] ?? [])
+                ->filter(fn ($row) => is_array($row) && filled($row['name'] ?? null))
+                ->map(fn (array $row) => [
+                    'name' => trim((string) $row['name']),
+                    'author' => $this->clean($row['author'] ?? null),
+                    'publisher' => $this->clean($row['publisher'] ?? null),
+                    'edition' => $this->clean($row['edition'] ?? null),
+                ])
+                ->values()
+                ->all();
+
+            if ($books === []) {
+                throw ValidationException::withMessages(['set_items' => 'Add at least one book to the set.']);
+            }
+            $data['set_items'] = $books;
+        }
+
+        return $data;
+    }
+
+    /**
+     * The photos to keep, then the new uploads (no more than MAX_PHOTOS in all).
+     *
+     * @param  list<string>  $keep
+     * @return list<string>
+     */
+    private function storePhotos(Request $request, array $keep): array
+    {
+        $uploads = array_values(array_filter((array) $request->file('photos', [])));
+        if (count($keep) + count($uploads) > InstituteMaterial::MAX_PHOTOS) {
+            throw ValidationException::withMessages([
+                'photos' => 'You can have up to '.InstituteMaterial::MAX_PHOTOS.' photos. Remove some before adding more.',
+            ]);
+        }
+
+        $paths = $keep;
+        foreach ($uploads as $file) {
+            $paths[] = InstituteFileUploader::storeImage($file, 'materials');
+        }
+
+        return $paths;
+    }
+
+    /** @return array<string, mixed> approved for an admin's change, waiting for one otherwise */
+    private function approvalAfterChange(): array
+    {
+        if ($this->byAdmin()) {
+            // (an employee managing it is not in the users table)
+            $reviewer = request()->user();
+
+            return [
+                'approval_status' => InstituteMaterial::APPROVAL_APPROVED,
+                'reviewed_at' => now(),
+                'reviewed_by' => $reviewer instanceof \App\Models\User ? $reviewer->id : null,
+                'review_note' => null,
+            ];
+        }
+
+        return [
+            'approval_status' => InstituteMaterial::APPROVAL_PENDING,
+            'reviewed_at' => null,
+            'reviewed_by' => null,
+            'review_note' => null,
+        ];
+    }
+
+    /** Tells the admins a school's listing waits for approval (not for an admin's own change) */
+    private function askAdminsToReview(InstituteMaterial $material, string $what): void
+    {
+        if ($this->byAdmin()) {
+            return;
+        }
+
+        $material->loadMissing('institute');
+        PortalNotificationService::notifyAdminsOfApprovalRequest(
+            $what.' school listing',
+            $material->title.' ('.($material->institute?->displayName() ?? 'school').')',
+            route('admin.approvals.index', ['module' => 'school-materials'])
+        );
+    }
+
+    private function byAdmin(): bool
+    {
+        return ManagedInstitute::fromAdmin() !== null;
+    }
+
+    private function clean(mixed $value): ?string
+    {
+        $value = is_string($value) ? trim($value) : null;
+
+        return $value === '' ? null : $value;
+    }
+
+    private function authorizeMaterial(InstituteMaterial $material): void
+    {
+        $institute = ManagedInstitute::current();
+        abort_unless($institute instanceof Institute && (int) $material->institute_id === (int) $institute->id, 404);
+    }
+}

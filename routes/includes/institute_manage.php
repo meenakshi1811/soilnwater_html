@@ -10,6 +10,7 @@ use App\Http\Controllers\Institute\InstituteDiaryHolidayController;
 use App\Http\Controllers\Institute\InstituteFeeStructureController;
 use App\Http\Controllers\Institute\InstituteJobController;
 use App\Http\Controllers\Institute\InstituteScholarshipController;
+use App\Http\Controllers\Institute\InstituteMaterialController;
 use App\Http\Controllers\Institute\InstituteLeaveRuleController;
 use App\Http\Controllers\Institute\InstituteNoticeController;
 use App\Http\Controllers\Institute\InstituteProfileController as PortalInstituteProfileController;
@@ -50,3 +51,7 @@ Route::get('/scholarships', [InstituteScholarshipController::class, 'index'])->n
 Route::post('/scholarships', [InstituteScholarshipController::class, 'store'])->name('scholarships.store');
 Route::put('/scholarships/{scholarship}', [InstituteScholarshipController::class, 'update'])->name('scholarships.update');
 Route::delete('/scholarships/{scholarship}', [InstituteScholarshipController::class, 'destroy'])->name('scholarships.destroy');
+Route::get('/materials', [InstituteMaterialController::class, 'index'])->name('materials.index');
+Route::post('/materials', [InstituteMaterialController::class, 'store'])->name('materials.store');
+Route::put('/materials/{material}', [InstituteMaterialController::class, 'update'])->name('materials.update');
+Route::delete('/materials/{material}', [InstituteMaterialController::class, 'destroy'])->name('materials.destroy');

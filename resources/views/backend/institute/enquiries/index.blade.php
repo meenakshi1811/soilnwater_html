@@ -40,7 +40,15 @@
                                 <div class="small text-muted">Account: {{ $enquiry->user->name }}</div>
                             @endif
                         </td>
-                        <td>{{ $enquiry->subject ?: '—' }}</td>
+                        <td>
+                            {{ $enquiry->subject ?: '—' }}
+                            {{-- (an "I'm interested" about a book, uniform or other item: a link to it) --}}
+                            @if($enquiry->material)
+                                <div class="small mt-1">
+                                    <a href="{{ $portalRoute('materials.index') }}" class="text-decoration-none"><i class="fa-solid fa-book-open-reader me-1" aria-hidden="true"></i>Books &amp; Uniforms listing</a>
+                                </div>
+                            @endif
+                        </td>
                         <td style="white-space:pre-wrap">{{ $enquiry->message }}</td>
                         <td>
                             @if($enquiry->email)<div>{{ $enquiry->email }}</div>@endif

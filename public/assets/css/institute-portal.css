@@ -615,3 +615,99 @@
   border-color: #93c5fd;
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
 }
+
+/* ---------- Books & Uniforms (materials for sale or donation) ---------- */
+.inst-material-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 575.98px) {
+  .inst-material-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.inst-material-choice { margin: 0; cursor: pointer; }
+.inst-material-choice input { position: absolute; opacity: 0; pointer-events: none; }
+
+.inst-material-choice span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1.5px solid #dbe3ec;
+  border-radius: 10px;
+  background: #fff;
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.inst-material-choice span i { color: #16a34a; width: 18px; text-align: center; }
+.inst-material-choice input:checked + span { border-color: #16a34a; background: #f0fdf4; box-shadow: 0 0 0 1px #16a34a; }
+.inst-material-choice input:focus-visible + span { outline: 2px solid #16a34a; outline-offset: 2px; }
+
+.inst-material-set { display: grid; gap: 6px; }
+
+.inst-material-set__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)) auto;
+  gap: 6px;
+}
+
+@media (max-width: 767.98px) {
+  .inst-material-set__row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inst-material-set__row input[data-name="name"] { grid-column: 1 / -1; }
+}
+
+.inst-material-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.inst-material-photos:empty { display: none; }
+
+.inst-material-photos__item {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  border: 1px solid #dbe3ec;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #f8fafc;
+}
+
+.inst-material-photos__item img { width: 100%; height: 100%; object-fit: cover; }
+
+.inst-material-photos__remove {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.75);
+  color: #fff;
+  line-height: 1;
+}
+
+.inst-material-item.is-editing { border-color: #16a34a; box-shadow: 0 0 0 1px #16a34a; }
+.inst-material-item__body { display: flex; gap: 12px; align-items: flex-start; }
+.inst-material-item__body .min-w-0 { min-width: 0; }
+
+.inst-material-item__thumb {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #f0fdf4;
+  color: #16a34a;
+  font-size: 1.5rem;
+}
+
+.inst-material-item__thumb img { width: 100%; height: 100%; object-fit: cover; }
