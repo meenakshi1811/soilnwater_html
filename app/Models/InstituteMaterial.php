@@ -117,21 +117,24 @@ class InstituteMaterial extends Model
         return $this->hasMany(InstituteEnquiry::class);
     }
 
-    /** What parents may see: approved by an admin and not hidden by the school */
+    /**
+     * What parents may see: approved by an admin and not hidden by the school. (Columns named with
+     * their table: Edu Exchange joins institutes, which has a "status" too.)
+     */
     public function scopePubliclyVisible(Builder $query): Builder
     {
         return $query
-            ->where('approval_status', self::APPROVAL_APPROVED)
-            ->where('status', '!=', 'hidden');
+            ->where($this->qualifyColumn('approval_status'), self::APPROVAL_APPROVED)
+            ->where($this->qualifyColumn('status'), '!=', 'hidden');
     }
 
     /** Available first, then the newest */
     public function scopeForDisplay(Builder $query): Builder
     {
         return $query
-            ->orderByRaw("case when status = 'available' then 0 else 1 end")
-            ->latest('updated_at')
-            ->latest('id');
+            ->orderByRaw('case when '.$this->qualifyColumn('status')." = 'available' then 0 else 1 end")
+            ->latest($this->qualifyColumn('updated_at'))
+            ->latest($this->qualifyColumn('id'));
     }
 
     public function isPubliclyVisible(): bool

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
 use App\Mail\InstituteEnquiryReceivedMail;
+use App\Models\Institute;
 use App\Models\InstituteEnquiry;
 use App\Models\InstituteMaterial;
 use App\Services\PortalNotificationService;
@@ -67,13 +68,14 @@ class EduExchangeController extends Controller
         $listings = $query->forDisplay()->paginate(18)->withQueryString();
 
         // The cities that have listings, for the Location filter
-        $cities = $this->visibleListings()
-            ->join('institutes', 'institutes.id', '=', 'institute_materials.institute_id')
-            ->whereNotNull('institutes.city')
-            ->where('institutes.city', '!=', '')
+        $cities = Institute::query()
+            ->where('status', 'approved')
+            ->whereHas('materials', fn (Builder $materials) => $materials->publiclyVisible())
+            ->whereNotNull('city')
+            ->where('city', '!=', '')
             ->distinct()
-            ->orderBy('institutes.city')
-            ->pluck('institutes.city');
+            ->orderBy('city')
+            ->pluck('city');
 
         return view('frontend.edu-exchange.index', [
             'listings' => $listings,
