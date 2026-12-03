@@ -43,11 +43,12 @@
         ['icon' => 'fa-shield-halved', 'title' => 'Safe & Verified', 'text' => 'Admin reviewed & community trusted'],
     ];
 
+    // Real counts (EduExchangeController::stats(), refreshed every 10 minutes)
     $stats = [
-        ['value' => '1,248+', 'label' => 'Total Listings', 'icon' => 'fa-users', 'tone' => 'green'],
-        ['value' => '328+', 'label' => 'Donations', 'icon' => 'fa-heart', 'tone' => 'red'],
-        ['value' => '76+', 'label' => 'Exchanges', 'icon' => 'fa-right-left', 'tone' => 'green'],
-        ['value' => '2,500+', 'label' => 'Community Members', 'icon' => 'fa-user-group', 'tone' => 'blue'],
+        ['value' => number_format($counts['listings']), 'label' => 'Listings', 'icon' => 'fa-tags', 'tone' => 'green'],
+        ['value' => number_format($counts['donations']), 'label' => 'Free Donations', 'icon' => 'fa-heart', 'tone' => 'red'],
+        ['value' => number_format($counts['sellers']), 'label' => 'Schools & Institutes', 'icon' => 'fa-school', 'tone' => 'green'],
+        ['value' => number_format($counts['members']), 'label' => 'Community Members', 'icon' => 'fa-user-group', 'tone' => 'blue'],
     ];
 @endphp
 

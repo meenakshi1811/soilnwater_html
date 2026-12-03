@@ -7,7 +7,9 @@ use App\Mail\InstituteEnquiryReceivedMail;
 use App\Models\Institute;
 use App\Models\InstituteEnquiry;
 use App\Models\InstituteMaterial;
+use App\Models\User;
 use App\Services\PortalNotificationService;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -79,6 +81,7 @@ class EduExchangeController extends Controller
 
         return view('frontend.edu-exchange.index', [
             'listings' => $listings,
+            'counts' => $this->stats(),
             'cities' => $cities,
             'filters' => $filters,
             'categoryOptions' => InstituteMaterial::CATEGORIES,
@@ -175,6 +178,27 @@ class EduExchangeController extends Controller
         }
 
         return redirect()->to($material->publicUrl().'#enquire')->with('status', $reply);
+    }
+
+    /**
+     * The numbers strip: what parents can see now (listings, of them the free ones, the schools,
+     * colleges and institutes listing) and the registered users. Counted at most every 10 minutes.
+     *
+     * @return array{listings: int, donations: int, sellers: int, members: int}
+     */
+    private function stats(): array
+    {
+        return Cache::remember('edu_exchange.stats', now()->addMinutes(10), function (): array {
+            return [
+                'listings' => $this->visibleListings()->count(),
+                'donations' => $this->visibleListings()->where('listing_type', 'donate')->count(),
+                'sellers' => Institute::query()
+                    ->where('status', 'approved')
+                    ->whereHas('materials', fn (Builder $materials) => $materials->publiclyVisible())
+                    ->count(),
+                'members' => User::query()->count(),
+            ];
+        });
     }
 
     /** Approved listings, not hidden, of approved schools, colleges and institutes */
