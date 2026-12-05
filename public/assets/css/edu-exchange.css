@@ -2072,3 +2072,31 @@ a.ex-item__media { display: block; }
 }
 
 .ex-pdp__more { margin-top: 1.6rem; }
+
+/* Post a Listing: a donation has no price, "Free for the receiver" instead, and who it is for */
+.ex-row--qty__wide { grid-column: span 3; }
+
+.ex-free-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 40px;
+  padding: 0 1rem;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+.ex-donation-fields {
+  margin-top: 0.4rem;
+  padding: 0.9rem 1rem;
+  border: 1px dashed #fecaca;
+  border-radius: 10px;
+  background: #fffafa;
+}
+
+@media (max-width: 767.98px) {
+  .ex-row--qty__wide { grid-column: span 2; }
+}

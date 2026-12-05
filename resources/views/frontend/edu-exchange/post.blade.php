@@ -151,8 +151,10 @@
                 </section>
 
                 {{-- 3. Price --}}
+                {{-- (for a donation: no prices; who it is for instead. data-ex-show-for / data-ex-hide-for
+                     follow the listing type chosen in step 1) --}}
                 <section class="ex-step">
-                    <h2 class="ex-step__title"><span class="ex-step__num">3</span>Pricing &amp; Quantity</h2>
+                    <h2 class="ex-step__title"><span class="ex-step__num">3</span><span data-ex-show-for="sale exchange wanted">Pricing &amp; Quantity</span><span data-ex-show-for="donate">Donation Details</span></h2>
                     <div class="ex-row ex-row--qty">
                         <div>
                             <label class="ex-label" for="exQty">Quantity <span class="ex-req">*</span></label>
@@ -162,23 +164,43 @@
                                 <button type="button" data-step="1" aria-label="Increase quantity"><i class="fa-solid fa-plus"></i></button>
                             </div>
                         </div>
-                        <div>
+                        <div data-ex-hide-for="donate">
                             <label class="ex-label" for="exOriginal">Original Price <small>(Optional)</small></label>
                             <div class="input-group ex-money">
                                 <span class="input-group-text">₹</span>
-                                <input type="number" id="exOriginal" class="form-control" placeholder="e.g. 1,500" min="0">
+                                <input type="number" id="exOriginal" name="original_price" class="form-control" placeholder="e.g. 1,500" min="0">
                             </div>
                         </div>
-                        <div>
+                        <div data-ex-hide-for="donate">
                             <label class="ex-label" for="exPrice">Selling Price <span class="ex-req">*</span></label>
                             <div class="input-group ex-money ex-money--accent">
                                 <span class="input-group-text">₹</span>
-                                <input type="number" id="exPrice" class="form-control" placeholder="e.g. 800" min="0">
+                                <input type="number" id="exPrice" name="price" class="form-control" placeholder="e.g. 800" min="0">
                             </div>
                         </div>
-                        <label class="ex-check-tag"><input type="checkbox" checked>Negotiable</label>
+                        <label class="ex-check-tag" data-ex-hide-for="donate"><input type="checkbox" name="negotiable" checked>Negotiable</label>
+                        <div class="ex-row--qty__wide" data-ex-show-for="donate">
+                            <span class="ex-label">Price</span>
+                            <div class="ex-free-tag"><i class="fa-solid fa-heart" aria-hidden="true"></i>Free for the receiver</div>
+                        </div>
                     </div>
-                    <p class="ex-hint"><i class="fa-solid fa-circle-info"></i>For Donation listings, price is not required.</p>
+
+                    {{-- Donation only: who it is for --}}
+                    <div class="ex-donation-fields" data-ex-show-for="donate">
+                        <span class="ex-label">Donation For <span class="ex-req">*</span></span>
+                        <div class="ex-radios mb-3">
+                            @foreach (['individual' => ['Individual Student / Family', null], 'school' => ['School / College', null], 'ngo' => ['NGO / Organisation', null], 'open' => ['Open to anyone', '(Any verified need)']] as $value => [$label, $note])
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="donation_for" id="exDonFor{{ $value }}" value="{{ $value }}" @checked($value === 'individual')>
+                                    <label class="form-check-label" for="exDonFor{{ $value }}">{{ $label }}@if ($note)<small>{{ $note }}</small>@endif</label>
+                                </div>
+                            @endforeach
+                        </div>
+                        <label class="ex-label" for="exDonRecipient">Who should receive it? <small>(Optional)</small></label>
+                        <input type="text" id="exDonRecipient" name="donation_note" class="form-control" maxlength="200" placeholder="e.g. A Class 10 student who cannot afford new books">
+                    </div>
+
+                    <p class="ex-hint" data-ex-hide-for="donate"><i class="fa-solid fa-circle-info"></i>Choose "Donate" above to give it away for free (no price needed).</p>
                 </section>
 
                 {{-- 4. Photos --}}

@@ -149,6 +149,28 @@
     sync(false);
   });
 
+  // Post a Listing: parts that depend on the listing type (sale, donate, exchange, wanted).
+  // data-ex-show-for="donate" shows only for those types, data-ex-hide-for="donate" hides for them;
+  // the fields of a hidden part are disabled (a donation sends no price).
+  document.querySelectorAll('form').forEach(function (form) {
+    var radios = form.querySelectorAll('input[name="listing_type"]');
+    var parts = form.querySelectorAll('[data-ex-show-for], [data-ex-hide-for]');
+    if (!radios.length || !parts.length) return;
+    var apply = function () {
+      var checked = form.querySelector('input[name="listing_type"]:checked');
+      var type = checked ? checked.value : '';
+      parts.forEach(function (part) {
+        var show = part.hasAttribute('data-ex-show-for')
+          ? part.getAttribute('data-ex-show-for').split(' ').indexOf(type) !== -1
+          : part.getAttribute('data-ex-hide-for').split(' ').indexOf(type) === -1;
+        part.classList.toggle('d-none', !show);
+        part.querySelectorAll('input, select, textarea').forEach(function (field) { field.disabled = !show; });
+      });
+    };
+    radios.forEach(function (radio) { radio.addEventListener('change', apply); });
+    apply();
+  });
+
   // Static forms: nothing is saved yet
   document.querySelectorAll('.js-ex-form').forEach(function (form) {
     form.addEventListener('submit', function (event) {
