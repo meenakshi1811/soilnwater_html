@@ -26,7 +26,6 @@
   </a>
 
   {{-- Edu Exchange menu (on phones and tablets the same links are in the mobile menu below) --}}
-  {{-- Hidden for now: Edu Exchange menu commented out
   <nav class="header-main-nav header-main-nav--edu" aria-label="Edu Exchange">
     <div class="dropdown header-nav-dropdown">
       <button class="header-nav-link dropdown-toggle{{ request()->routeIs('edu-exchange.*') ? ' is-active' : '' }}" type="button" id="navEduExchange" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">Edu Exchange</button>
@@ -38,7 +37,6 @@
       </ul>
     </div>
   </nav>
-  --}}
 
   <div class="header-right-cluster">
     <div class="header-actions header-actions-desktop">
@@ -96,14 +94,12 @@
         <i class="fa-solid fa-xmark"></i>
       </button>
     </div>
-    {{-- Hidden for now: Edu Exchange links commented out
     <div class="header-mobile-group" role="group" aria-label="Edu Exchange">
       <span class="header-mobile-group__title">Edu Exchange</span>
       @foreach ($eduExchangeLinks as $link)
         <a class="header-mobile-group__link{{ request()->routeIs($link['route']) ? ' is-active' : '' }}" href="{{ route($link['route']) }}"><i class="fa-solid {{ $link['icon'] }} fa-fw" aria-hidden="true"></i>{{ $link['label'] }}</a>
       @endforeach
     </div>
-    --}}
     @if($isSignedIn)
       <a class="btn-login" href="{{ $dashboardUrl }}">My Account</a>
       @if($showEmployeePortal)
