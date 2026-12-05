@@ -20,8 +20,8 @@
     $mainCategories = ['Books', 'School Uniforms & Dresses', 'Stationery', 'School Bags', 'Shoes', 'Sports Items', 'Study Equipment & Gadgets', 'Lab & Science Kits', 'School & Hostel Essentials', 'Art & Craft', 'Others'];
     $classes = ['Nursery – KG', 'Class 1–5', 'Class 6–8', 'Class 9–10', 'Class 11–12', 'Undergraduate', 'Postgraduate', 'Competitive Exams', 'Other'];
     $boards = ['CBSE', 'ICSE', 'Uttarakhand Board', 'State Board', 'University', 'Other'];
-    $states = ['Uttarakhand', 'Uttar Pradesh', 'Delhi', 'Himachal Pradesh', 'Punjab', 'Haryana'];
-    $cities = ['Dehradun', 'Haridwar', 'Rishikesh', 'Roorkee', 'Haldwani', 'Nainital'];
+    // States: from the states table (EduExchangeController::postListing); cities come from Google's suggestions
+    $stateGroups = $stateGroups ?? collect();
 
     $guide = [
         'Choose the right listing type (Sell, Donate, Exchange or Wanted).',
@@ -211,25 +211,31 @@
 
                 {{-- 5. Location --}}
                 <section class="ex-step">
-                    <h2 class="ex-step__title"><span class="ex-step__num">5</span>Location &amp; Delivery</h2>
-                    <div class="ex-row ex-row--3">
+                    <div class="ex-step__title-row">
+                        <h2 class="ex-step__title"><span class="ex-step__num">5</span>Location &amp; Delivery</h2>
+                        <button type="button" class="ex-btn ex-btn--outline-green ex-btn--sm js-ex-detect-location">
+                            <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i><span>Use my current location</span>
+                        </button>
+                    </div>
+                    <div class="ex-row ex-row--3 js-ex-location">
                         <div>
                             <label class="ex-label" for="exState">State <span class="ex-req">*</span></label>
-                            <select id="exState" class="form-select">
+                            <select id="exState" name="state" class="form-select js-ex-state">
                                 <option value="">Select State</option>
-                                @foreach ($states as $state)<option>{{ $state }}</option>@endforeach
+                                @foreach ($stateGroups as $group => $names)
+                                    <optgroup label="{{ $group }}">
+                                        @foreach ($names as $name)<option value="{{ $name }}">{{ $name }}</option>@endforeach
+                                    </optgroup>
+                                @endforeach
                             </select>
                         </div>
                         <div>
                             <label class="ex-label" for="exCity">City <span class="ex-req">*</span></label>
-                            <select id="exCity" class="form-select">
-                                <option value="">Select City</option>
-                                @foreach ($cities as $city)<option>{{ $city }}</option>@endforeach
-                            </select>
+                            <input type="text" id="exCity" name="city" class="form-control js-ex-city" maxlength="120" autocomplete="off" placeholder="Start typing your city…">
                         </div>
                         <div>
                             <label class="ex-label" for="exPin">PIN Code</label>
-                            <input type="text" id="exPin" class="form-control" placeholder="e.g. 248001" inputmode="numeric" maxlength="6">
+                            <input type="text" id="exPin" name="pincode" class="form-control js-ex-pin" placeholder="e.g. 248001" inputmode="numeric" maxlength="6" pattern="[0-9]{6}">
                         </div>
                     </div>
                     <span class="ex-label">Delivery / Pickup Option <span class="ex-req">*</span></span>

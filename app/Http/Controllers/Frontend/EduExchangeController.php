@@ -7,6 +7,7 @@ use App\Mail\InstituteEnquiryReceivedMail;
 use App\Models\Institute;
 use App\Models\InstituteEnquiry;
 use App\Models\InstituteMaterial;
+use App\Models\State;
 use App\Models\User;
 use App\Services\PortalNotificationService;
 use Illuminate\Support\Facades\Cache;
@@ -86,6 +87,14 @@ class EduExchangeController extends Controller
             'filters' => $filters,
             'categoryOptions' => InstituteMaterial::CATEGORIES,
             'conditionOptions' => InstituteMaterial::CONDITIONS,
+        ]);
+    }
+
+    /** The Post a Listing form (still static): its State dropdown from the states table */
+    public function postListing(): View
+    {
+        return view('frontend.edu-exchange.post', [
+            'stateGroups' => State::grouped(),
         ]);
     }
 

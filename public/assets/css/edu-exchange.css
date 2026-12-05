@@ -2100,3 +2100,15 @@ a.ex-item__media { display: block; }
 @media (max-width: 767.98px) {
   .ex-row--qty__wide { grid-column: span 2; }
 }
+
+/* A step title with a button on its right (Location: "Use my current location") */
+.ex-step__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.85rem;
+}
+
+.ex-step__title-row .ex-step__title { margin-bottom: 0; }

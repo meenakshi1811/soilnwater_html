@@ -171,6 +171,97 @@
     apply();
   });
 
+  // Location: State (a dropdown from the states table), City (Google's city suggestions, which also
+  // fill State and PIN) and "Use my current location" (the phone's GPS, named by OpenStreetMap as
+  // the header does). Names from Google / OpenStreetMap are matched to the dropdown's.
+  document.querySelectorAll('.js-ex-location').forEach(function (row) {
+    var section = row.closest('section') || document;
+    var stateSelect = row.querySelector('.js-ex-state');
+    var cityInput = row.querySelector('.js-ex-city');
+    var pinInput = row.querySelector('.js-ex-pin');
+    var detectButton = section.querySelector('.js-ex-detect-location');
+    if (!stateSelect || !cityInput) return;
+
+    var aliases = {
+      'orissa': 'odisha',
+      'pondicherry': 'puducherry',
+      'national capital territory of delhi': 'delhi',
+      'new delhi': 'delhi',
+      'dadra and nagar haveli': 'dadra and nagar haveli and daman and diu',
+      'daman and diu': 'dadra and nagar haveli and daman and diu',
+      'andaman and nicobar': 'andaman and nicobar islands',
+    };
+    var normalise = function (name) {
+      var value = String(name || '').toLowerCase().replace(/&/g, 'and').replace(/^nct of /, '').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+      return aliases[value] || value;
+    };
+    var setState = function (name) {
+      var wanted = normalise(name);
+      if (!wanted) return;
+      var match = Array.prototype.find.call(stateSelect.options, function (option) {
+        return option.value && normalise(option.value) === wanted;
+      });
+      if (match) stateSelect.value = match.value;
+    };
+    var setPin = function (pin) {
+      var digits = String(pin || '').replace(/\D/g, '');
+      if (pinInput && digits.length === 6) pinInput.value = digits;
+    };
+
+    // Google's city suggestions, once the Maps script (loaded by the layout) is ready
+    var tries = 0;
+    var bindCities = function () {
+      var places = window.SoilnWaterGooglePlaces;
+      if (places && window.google && google.maps && google.maps.places) {
+        places.bindAutocomplete(cityInput, {
+          preferLegacy: true,
+          types: ['(cities)'],
+          onPlaceChanged: function (place) {
+            cityInput.value = places.getCity(place) || places.getPlaceName(place) || cityInput.value;
+            setState(places.getState(place));
+            setPin(places.getPincode(place));
+          },
+        });
+        return;
+      }
+      if (++tries < 40) setTimeout(bindCities, 400);
+    };
+    bindCities();
+
+    if (!detectButton) return;
+    var label = detectButton.querySelector('span');
+    var idleText = label ? label.textContent : '';
+    var busy = function (on) {
+      detectButton.disabled = on;
+      if (label) label.textContent = on ? 'Detecting your location…' : idleText;
+    };
+    detectButton.addEventListener('click', function () {
+      if (!navigator.geolocation) {
+        showToast('Your browser cannot share its location. Please choose your state and city.');
+        return;
+      }
+      busy(true);
+      navigator.geolocation.getCurrentPosition(function (position) {
+        var url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&lat='
+          + encodeURIComponent(position.coords.latitude) + '&lon=' + encodeURIComponent(position.coords.longitude);
+        fetch(url, { headers: { Accept: 'application/json' } })
+          .then(function (response) { return response.ok ? response.json() : null; })
+          .then(function (payload) {
+            var address = (payload && payload.address) || {};
+            setState(address.state || address.region);
+            cityInput.value = address.city || address.town || address.village || address.county || address.state_district || cityInput.value;
+            setPin(address.postcode);
+            showToast('Location filled in. Please check it.');
+          })
+          .catch(function () { showToast('Could not find your location. Please choose your state and city.'); })
+          .then(function () { busy(false); });
+      }, function () {
+        busy(false);
+        showToast('Location access was blocked. Please choose your state and city.');
+      }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 });
+    });
+  });
+
   // Static forms: nothing is saved yet
   document.querySelectorAll('.js-ex-form').forEach(function (form) {
     form.addEventListener('submit', function (event) {
