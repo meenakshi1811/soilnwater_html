@@ -276,12 +276,31 @@
       });
     }
 
+    // The "I confirm…" box: required
+    var confirmBox = form.querySelector('.js-ex-confirm');
+    var confirmError = form.querySelector('.js-ex-confirm-error');
+    if (confirmBox) {
+      confirmBox.addEventListener('change', function () {
+        if (confirmError && confirmBox.checked) confirmError.classList.add('d-none');
+      });
+    }
+
     form.addEventListener('submit', function (event) {
       event.preventDefault();
+      var firstProblem = null;
       if (!contactChosen()) {
         if (contactError) contactError.classList.remove('d-none');
-        contactGroup.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        showToast('Choose at least one way to be contacted.');
+        firstProblem = firstProblem || contactGroup;
+      }
+      if (confirmBox && !confirmBox.checked) {
+        if (confirmError) confirmError.classList.remove('d-none');
+        firstProblem = firstProblem || confirmBox;
+      }
+      if (firstProblem) {
+        firstProblem.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast(firstProblem === confirmBox
+          ? 'Please tick the confirmation box before submitting.'
+          : 'Choose at least one way to be contacted.');
         return;
       }
       showToast(form.dataset.exMessage || 'Thanks! This form will be live soon.');

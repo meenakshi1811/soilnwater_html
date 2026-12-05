@@ -214,8 +214,9 @@
                             </div>
                         </div>
                         <div class="form-check ex-confirm">
-                            <input class="form-check-input" type="checkbox" id="exDonConfirm" checked>
+                            <input class="form-check-input js-ex-confirm" type="checkbox" id="exDonConfirm" name="confirm" value="1" required>
                             <label class="form-check-label" for="exDonConfirm"><span data-donate="I confirm that the items listed are genuine and I am willing to donate them for educational use only." data-request="I confirm that this request is genuine and the items will be used for educational purposes only.">I confirm that the items listed are genuine and I am willing to donate them for educational use only.</span> <span class="ex-req">*</span></label>
+                            <p class="ex-field-error js-ex-confirm-error d-none"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>Please tick this box to confirm before submitting.</p>
                         </div>
                     </section>
 
