@@ -294,7 +294,7 @@
                     </div>
                     <div class="form-check ex-confirm">
                         <input class="form-check-input js-ex-confirm" type="checkbox" id="exConfirm" name="confirm" value="1" required>
-                        <label class="form-check-label" for="exConfirm">I confirm that I own this item or have the authority to sell, donate or exchange it, and the information provided is true and accurate. <span class="ex-req">*</span></label>
+                        <label class="form-check-label" for="exConfirm">I confirm that I own this item or have the authority to sell, donate or exchange it, and the information provided is true and accurate. I agree to the <a href="{{ route('frontend.terms.show', ['moduleKey' => 'edu_exchange']) }}" target="_blank" rel="noopener" class="ex-terms-link">Terms &amp; Conditions</a>. <span class="ex-req">*</span></label>
                         <p class="ex-field-error js-ex-confirm-error d-none"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>Please tick this box to confirm before submitting.</p>
                     </div>
                 </section>

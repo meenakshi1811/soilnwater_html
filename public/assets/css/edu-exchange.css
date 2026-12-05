@@ -2195,3 +2195,7 @@ a.ex-item__media { display: block; }
 @media (max-width: 575.98px) {
   .ex-contact-options { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* "Terms & Conditions" link in the confirmation line */
+.ex-terms-link { color: var(--ex-green-dark); font-weight: 700; text-decoration: underline; }
+.ex-terms-link:hover { color: var(--ex-green-deep); }

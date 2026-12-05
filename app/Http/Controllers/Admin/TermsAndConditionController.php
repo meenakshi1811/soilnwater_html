@@ -33,6 +33,8 @@ class TermsAndConditionController extends Controller
             'enquiry' => 'Enquiry',
             'products' => 'Products',
             'user_enquiry' => 'User Enquiry',
+            // Post a Listing and the donation form (/edu-exchange/...)
+            'edu_exchange' => 'Edu Exchange',
         ];
     }
 
