@@ -264,8 +264,26 @@
 
   // Static forms: nothing is saved yet
   document.querySelectorAll('.js-ex-form').forEach(function (form) {
+    // Contact preference: one or both, never none
+    var contactGroup = form.querySelector('.js-ex-contact-options');
+    var contactError = form.querySelector('.js-ex-contact-error');
+    var contactChosen = function () {
+      return !contactGroup || contactGroup.querySelectorAll('input[type="checkbox"]:checked').length > 0;
+    };
+    if (contactGroup) {
+      contactGroup.addEventListener('change', function () {
+        if (contactError && contactChosen()) contactError.classList.add('d-none');
+      });
+    }
+
     form.addEventListener('submit', function (event) {
       event.preventDefault();
+      if (!contactChosen()) {
+        if (contactError) contactError.classList.remove('d-none');
+        contactGroup.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast('Choose at least one way to be contacted.');
+        return;
+      }
       showToast(form.dataset.exMessage || 'Thanks! This form will be live soon.');
     });
     form.querySelectorAll('.js-ex-draft').forEach(function (button) {

@@ -254,27 +254,42 @@
                     <h2 class="ex-step__title"><span class="ex-step__num">6</span>Contact &amp; Visibility</h2>
                     <div class="ex-row ex-row--2">
                         <div>
-                            <span class="ex-label">Contact Preference <span class="ex-req">*</span></span>
-                            <div class="ex-radios">
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="contact" id="exContactChat" value="chat" checked>
-                                    <label class="form-check-label" for="exContactChat">Platform Enquiry / Chat</label>
-                                </div>
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="contact" id="exContactPhone" value="phone">
-                                    <label class="form-check-label" for="exContactPhone">Show Phone Number <i class="fa-solid fa-circle-info text-secondary" title="Your number will be visible on the listing"></i></label>
-                                </div>
+                            {{-- (one or both: at least one is required) --}}
+                            <span class="ex-label">Contact Preference <span class="ex-req">*</span> <small>(choose one or both)</small></span>
+                            <div class="ex-contact-options js-ex-contact-options" role="group" aria-label="Contact preference">
+                                <label class="ex-contact-option">
+                                    <input type="checkbox" name="contact[]" value="chat" checked>
+                                    <span>
+                                        <i class="fa-solid fa-comments" aria-hidden="true"></i>
+                                        <span><strong>Platform Enquiry / Chat</strong><small>Messages on SoilnWater</small></span>
+                                    </span>
+                                </label>
+                                <label class="ex-contact-option">
+                                    <input type="checkbox" name="contact[]" value="call">
+                                    <span>
+                                        <i class="fa-solid fa-phone" aria-hidden="true"></i>
+                                        <span><strong>Call / WhatsApp</strong><small>Your phone number is shown</small></span>
+                                    </span>
+                                </label>
                             </div>
+                            <p class="ex-field-error js-ex-contact-error d-none"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>Choose at least one way to be contacted.</p>
                         </div>
                         <div>
-                            <label class="ex-label" for="exAvailability">Availability <span class="ex-req">*</span></label>
-                            <div class="ex-avail">
-                                <select id="exAvailability" class="form-select">
-                                    <option>Available</option>
-                                    <option>Reserved</option>
-                                    <option>Sold / Given Away</option>
-                                </select>
+                            {{-- (always Available when posting; Reserved / Sold / Given Away come later, and hide it) --}}
+                            <span class="ex-label">Availability</span>
+                            <div class="ex-avail-fixed">
+                                <span class="ex-avail-fixed__dot" aria-hidden="true"></span>Available
+                                <input type="hidden" name="availability" value="available">
                             </div>
+                            <p class="ex-hint mt-2 mb-0"><i class="fa-solid fa-circle-info"></i>New listings are always Available. Later you can mark one Reserved or Sold / Given Away: it is then hidden from everyone.</p>
+                        </div>
+                    </div>
+                    {{-- (how long it is shown) --}}
+                    <div class="ex-duration">
+                        <i class="fa-regular fa-calendar-check" aria-hidden="true"></i>
+                        <div>
+                            <strong>Shown for 30 days</strong>
+                            <span>Your listing stays visible for 30 days after it is approved (until about {{ now()->addDays(30)->format('j M Y') }}). After that it is no longer shown; you can renew it from My Listings.</span>
                         </div>
                     </div>
                     <div class="form-check ex-confirm">
