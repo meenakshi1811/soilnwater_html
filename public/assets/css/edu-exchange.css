@@ -2199,3 +2199,16 @@ a.ex-item__media { display: block; }
 /* "Terms & Conditions" link in the confirmation line */
 .ex-terms-link { color: var(--ex-green-dark); font-weight: 700; text-decoration: underline; }
 .ex-terms-link:hover { color: var(--ex-green-deep); }
+
+/* Post a Listing: the Exchange and Wanted fields, and the live preview card */
+.ex-type-fields { margin-top: 0.4rem; padding: 0.9rem 1rem; border-radius: 10px; }
+.ex-type-fields--exchange { border: 1px dashed #c4b5fd; background: #faf7ff; }
+.ex-type-fields--wanted { border: 1px dashed #fcd34d; background: #fffdf3; }
+.ex-check-tag--wrap { align-self: end; white-space: normal; line-height: 1.3; }
+.ex-item__price--wanted { color: var(--ex-amber); font-size: 0.9rem; }
+
+.ex-preview__lead { margin: 0 0 0.7rem; font-size: 0.8rem; color: var(--ex-muted); }
+.ex-preview__card { max-width: 260px; margin: 0 auto; pointer-events: none; }
+.ex-preview__card .ex-item__media { aspect-ratio: 16 / 10; }
+.ex-preview__card .ex-item__title { -webkit-line-clamp: 2; }
+.ex-preview__card .ex-item__price { overflow-wrap: anywhere; }

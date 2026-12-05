@@ -133,6 +133,82 @@
     if (form && form.dataset.mode) apply(form.dataset.mode);
   });
 
+  // Post a Listing: the preview card in the sidebar, kept in step with the form (type, title,
+  // category, condition, price / free / exchange for / budget, city)
+  document.querySelectorAll('.js-ex-preview').forEach(function (preview) {
+    var form = document.querySelector('.js-ex-form');
+    if (!form) return;
+    var $ = function (selector) { return preview.querySelector(selector); };
+    var field = function (selector) { return form.querySelector(selector); };
+    var badges = {
+      sale: ['For Sale', 'ex-badge--sale'],
+      donate: ['Donate', 'ex-badge--donate'],
+      exchange: ['Exchange', 'ex-badge--exchange'],
+      wanted: ['Wanted', 'ex-badge--wanted'],
+    };
+    var icons = [
+      [/book/i, 'fa-book'], [/uniform|dress/i, 'fa-shirt'], [/stationery/i, 'fa-pencil'], [/bag/i, 'fa-bag-shopping'],
+      [/shoe/i, 'fa-shoe-prints'], [/sport/i, 'fa-futbol'], [/equipment|gadget/i, 'fa-calculator'], [/lab|science/i, 'fa-flask'],
+      [/art|craft/i, 'fa-palette'], [/hostel|essential/i, 'fa-bed'],
+    ];
+    var rupees = function (value) {
+      var number = parseFloat(value);
+      return isNaN(number) || number < 0 ? '' : '₹' + number.toLocaleString('en-IN');
+    };
+    var update = function () {
+      var typeInput = form.querySelector('input[name="listing_type"]:checked');
+      var type = typeInput ? typeInput.value : 'sale';
+      var badge = $('.js-ex-preview-badge');
+      badge.textContent = badges[type][0];
+      badge.className = 'ex-badge js-ex-preview-badge ' + badges[type][1];
+
+      var category = field('.js-ex-preview-category') ? field('.js-ex-preview-category').value : '';
+      var icon = (icons.find(function (pair) { return pair[0].test(category); }) || [null, 'fa-box-open'])[1];
+      $('.js-ex-preview-icon').className = 'fa-solid ' + icon + ' js-ex-preview-icon';
+
+      var title = field('.js-ex-preview-title') ? field('.js-ex-preview-title').value.trim() : '';
+      $('.js-ex-preview-title-out').textContent = title || (type === 'wanted' ? 'What you are looking for' : 'Your item title');
+
+      var condition = form.querySelector('input[name="condition"]:checked');
+      var conditionText = condition ? (condition.value === 'Any' ? 'Any condition' : condition.value) : '';
+      $('.js-ex-preview-meta').textContent = (category || 'Category') + '  |  ' + conditionText;
+
+      var priceOut = $('.js-ex-preview-price-out');
+      priceOut.className = 'ex-item__price js-ex-preview-price-out';
+      priceOut.textContent = '';
+      if (type === 'donate') {
+        priceOut.classList.add('ex-item__price--donate');
+        priceOut.textContent = 'Free (Donation)';
+      } else if (type === 'exchange') {
+        var wants = field('.js-ex-preview-exchange') ? field('.js-ex-preview-exchange').value.trim() : '';
+        priceOut.classList.add('ex-item__price--exchange');
+        priceOut.textContent = 'Exchange for: ' + (wants || '…');
+      } else if (type === 'wanted') {
+        var budget = rupees(field('.js-ex-preview-budget') ? field('.js-ex-preview-budget').value : '');
+        priceOut.classList.add('ex-item__price--wanted');
+        priceOut.textContent = budget ? 'Wanted · Budget up to ' + budget : 'Wanted · Any budget';
+      } else {
+        var price = rupees(field('.js-ex-preview-price') ? field('.js-ex-preview-price').value : '');
+        var mrp = rupees(field('.js-ex-preview-mrp') ? field('.js-ex-preview-mrp').value : '');
+        priceOut.textContent = price || '₹ —';
+        if (price && mrp && parseFloat(field('.js-ex-preview-mrp').value) > parseFloat(field('.js-ex-preview-price').value)) {
+          var struck = document.createElement('s');
+          struck.className = 'ex-item__mrp';
+          struck.textContent = mrp;
+          priceOut.appendChild(document.createTextNode(' '));
+          priceOut.appendChild(struck);
+        }
+      }
+
+      var city = field('.js-ex-city') ? field('.js-ex-city').value.trim() : '';
+      $('.js-ex-preview-city').textContent = city || 'Your city';
+    };
+    form.addEventListener('input', update);
+    form.addEventListener('change', update);
+    form.addEventListener('ex:type-changed', update);
+    update();
+  });
+
   // A select with an "Other" option: its text box (data-other-field) shows, required, only when
   // "other" is chosen, and is cleared when another option is
   document.querySelectorAll('.js-ex-other-select').forEach(function (select) {
@@ -156,6 +232,13 @@
     var radios = form.querySelectorAll('input[name="listing_type"]');
     var parts = form.querySelectorAll('[data-ex-show-for], [data-ex-hide-for]');
     if (!radios.length || !parts.length) return;
+    // Texts and placeholders for each type: data-ex-text + data-text-{type}, data-ex-ph + data-ph-{type}
+    // (without one for the type, the original text / placeholder)
+    var texts = form.querySelectorAll('[data-ex-text]');
+    var placeholders = form.querySelectorAll('[data-ex-ph]');
+    texts.forEach(function (el) { el.dataset.textDefault = el.textContent; });
+    placeholders.forEach(function (el) { el.dataset.phDefault = el.getAttribute('placeholder') || ''; });
+
     var apply = function () {
       var checked = form.querySelector('input[name="listing_type"]:checked');
       var type = checked ? checked.value : '';
@@ -166,6 +249,19 @@
         part.classList.toggle('d-none', !show);
         part.querySelectorAll('input, select, textarea').forEach(function (field) { field.disabled = !show; });
       });
+      texts.forEach(function (el) {
+        el.textContent = el.getAttribute('data-text-' + type) || el.dataset.textDefault;
+      });
+      placeholders.forEach(function (el) {
+        el.setAttribute('placeholder', el.getAttribute('data-ph-' + type) || el.dataset.phDefault);
+      });
+      // ("Any" condition is a Wanted request's only: back to Good for the others)
+      var anyCondition = form.querySelector('input[name="condition"][value="Any"]');
+      if (anyCondition && anyCondition.checked && type !== 'wanted') {
+        var good = form.querySelector('input[name="condition"][value="Good"]');
+        if (good) good.checked = true;
+      }
+      form.dispatchEvent(new Event('ex:type-changed'));
     };
     radios.forEach(function (radio) { radio.addEventListener('change', apply); });
     apply();

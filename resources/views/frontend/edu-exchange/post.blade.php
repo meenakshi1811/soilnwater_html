@@ -88,15 +88,19 @@
 
                 {{-- 2. Item details --}}
                 <section class="ex-step">
-                    <h2 class="ex-step__title"><span class="ex-step__num">2</span>Item Details</h2>
+                    {{-- (data-ex-text: the text for each listing type, data-text-{type}; data-ex-ph: the placeholder, data-ph-{type}) --}}
+                    <h2 class="ex-step__title"><span class="ex-step__num">2</span><span data-ex-text data-text-wanted="What You Need">Item Details</span></h2>
                     <div class="ex-row ex-row--2">
                         <div>
-                            <label class="ex-label" for="exTitle">Listing Title <span class="ex-req">*</span></label>
-                            <input type="text" id="exTitle" class="form-control" placeholder="e.g. NCERT Class 10 Books Set, School Uniform (Class 6–10)">
+                            <label class="ex-label" for="exTitle"><span data-ex-text data-text-wanted="What are you looking for?">Listing Title</span> <span class="ex-req">*</span></label>
+                            <input type="text" id="exTitle" name="title" class="form-control js-ex-preview-title" maxlength="120" data-ex-ph
+                                   data-ph-exchange="e.g. Class 10 NCERT Books Set (to exchange)"
+                                   data-ph-wanted="e.g. Class 11 Physics book (HC Verma), School Uniform size 32"
+                                   placeholder="e.g. NCERT Class 10 Books Set, School Uniform (Class 6–10)">
                         </div>
                         <div>
                             <label class="ex-label" for="exCategory">Main Category <span class="ex-req">*</span></label>
-                            <select id="exCategory" class="form-select">
+                            <select id="exCategory" name="category" class="form-select js-ex-preview-category">
                                 <option value="">Select Category</option>
                                 @foreach ($mainCategories as $category)<option>{{ $category }}</option>@endforeach
                             </select>
@@ -118,8 +122,10 @@
                                    placeholder="Specify the type of book, e.g. Dictionary, Atlas, Comics" aria-label="Specify the type of book">
                         </div>
                         <div>
-                            <span class="ex-label">Item Condition <span class="ex-req">*</span> <i class="fa-solid fa-circle-info text-secondary" title="New: unused. Like New: used once or twice. Good: normal signs of use. Fair: visible wear but fully usable."></i></span>
-                            <div class="ex-segs" role="radiogroup" aria-label="Item Condition">
+                            <span class="ex-label"><span data-ex-text data-text-wanted="Acceptable Condition">Item Condition</span> <span class="ex-req">*</span> <i class="fa-solid fa-circle-info text-secondary" title="New: unused. Like New: used once or twice. Good: normal signs of use. Fair: visible wear but fully usable."></i></span>
+                            <div class="ex-segs js-ex-preview-condition" role="radiogroup" aria-label="Item Condition">
+                                {{-- ("Any": only for a Wanted request) --}}
+                                <label class="ex-seg" data-ex-show-for="wanted"><input type="radio" name="condition" value="Any"><span>Any</span></label>
                                 @foreach (['New', 'Like New', 'Good', 'Fair'] as $condition)
                                     <label class="ex-seg"><input type="radio" name="condition" value="{{ $condition }}" @checked($condition === 'Good')><span>{{ $condition }}</span></label>
                                 @endforeach
@@ -147,38 +153,42 @@
                         </div>
                     </div>
                     <label class="ex-label" for="exDescription">Description <span class="ex-req">*</span></label>
-                    @include('frontend.edu-exchange.partials.editor', ['id' => 'exDescription', 'max' => 1000, 'placeholder' => 'Describe the item, its condition, included items, edition, etc.'])
+                    @include('frontend.edu-exchange.partials.editor', ['id' => 'exDescription', 'max' => 1000, 'placeholder' => 'Describe the item, its condition, included items, edition, etc.', 'placeholders' => [
+                        'exchange' => 'Describe your item and its condition, and what you would like in return.',
+                        'wanted' => 'Describe what you need: class, subject, edition, author, size, quantity, etc.',
+                    ]])
                 </section>
 
                 {{-- 3. Price --}}
                 {{-- (for a donation: no prices; who it is for instead. data-ex-show-for / data-ex-hide-for
                      follow the listing type chosen in step 1) --}}
                 <section class="ex-step">
-                    <h2 class="ex-step__title"><span class="ex-step__num">3</span><span data-ex-show-for="sale exchange wanted">Pricing &amp; Quantity</span><span data-ex-show-for="donate">Donation Details</span></h2>
+                    <h2 class="ex-step__title"><span class="ex-step__num">3</span><span data-ex-text data-text-donate="Donation Details" data-text-exchange="Exchange Details" data-text-wanted="Request Details">Pricing &amp; Quantity</span></h2>
                     <div class="ex-row ex-row--qty">
                         <div>
-                            <label class="ex-label" for="exQty">Quantity <span class="ex-req">*</span></label>
+                            <label class="ex-label" for="exQty"><span data-ex-text data-text-wanted="Quantity Needed">Quantity</span> <span class="ex-req">*</span></label>
                             <div class="ex-qty js-ex-qty">
                                 <button type="button" data-step="-1" aria-label="Decrease quantity"><i class="fa-solid fa-minus"></i></button>
-                                <input type="number" id="exQty" value="1" min="1" max="999">
+                                <input type="number" id="exQty" name="quantity" value="1" min="1" max="999">
                                 <button type="button" data-step="1" aria-label="Increase quantity"><i class="fa-solid fa-plus"></i></button>
                             </div>
                         </div>
-                        <div data-ex-hide-for="donate">
+                        {{-- For sale only: the prices --}}
+                        <div data-ex-show-for="sale">
                             <label class="ex-label" for="exOriginal">Original Price <small>(Optional)</small></label>
                             <div class="input-group ex-money">
                                 <span class="input-group-text">₹</span>
-                                <input type="number" id="exOriginal" name="original_price" class="form-control" placeholder="e.g. 1,500" min="0">
+                                <input type="number" id="exOriginal" name="original_price" class="form-control js-ex-preview-mrp" placeholder="e.g. 1,500" min="0">
                             </div>
                         </div>
-                        <div data-ex-hide-for="donate">
+                        <div data-ex-show-for="sale">
                             <label class="ex-label" for="exPrice">Selling Price <span class="ex-req">*</span></label>
                             <div class="input-group ex-money ex-money--accent">
                                 <span class="input-group-text">₹</span>
-                                <input type="number" id="exPrice" name="price" class="form-control" placeholder="e.g. 800" min="0">
+                                <input type="number" id="exPrice" name="price" class="form-control js-ex-preview-price" placeholder="e.g. 800" min="0">
                             </div>
                         </div>
-                        <label class="ex-check-tag" data-ex-hide-for="donate"><input type="checkbox" name="negotiable" checked>Negotiable</label>
+                        <label class="ex-check-tag" data-ex-show-for="sale"><input type="checkbox" name="negotiable" checked>Negotiable</label>
                         <div class="ex-row--qty__wide" data-ex-show-for="donate">
                             <span class="ex-label">Price</span>
                             <div class="ex-free-tag"><i class="fa-solid fa-heart" aria-hidden="true"></i>Free for the receiver</div>
@@ -200,12 +210,58 @@
                         <input type="text" id="exDonRecipient" name="donation_note" class="form-control" maxlength="200" placeholder="e.g. A Class 10 student who cannot afford new books">
                     </div>
 
-                    <p class="ex-hint" data-ex-hide-for="donate"><i class="fa-solid fa-circle-info"></i>Choose "Donate" above to give it away for free (no price needed).</p>
+                    {{-- Exchange only: what they want in return --}}
+                    <div class="ex-type-fields ex-type-fields--exchange" data-ex-show-for="exchange">
+                        <div class="ex-row ex-row--2">
+                            <div>
+                                <label class="ex-label" for="exExchangeFor">What do you want in exchange? <span class="ex-req">*</span></label>
+                                <input type="text" id="exExchangeFor" name="exchange_for" class="form-control js-ex-preview-exchange" maxlength="160" placeholder="e.g. Class 11 Physics & Chemistry books (CBSE)">
+                            </div>
+                            <div>
+                                <label class="ex-label" for="exExchangeCategory">Accept items from</label>
+                                <select id="exExchangeCategory" name="exchange_category" class="form-select">
+                                    <option value="any">Any category</option>
+                                    @foreach ($mainCategories as $category)<option>{{ $category }}</option>@endforeach
+                                </select>
+                            </div>
+                        </div>
+                        <div class="ex-row ex-row--2 mb-0">
+                            <div>
+                                <label class="ex-label" for="exItemValue">Approx. value of your item <small>(Optional)</small></label>
+                                <div class="input-group ex-money">
+                                    <span class="input-group-text">₹</span>
+                                    <input type="number" id="exItemValue" name="item_value" class="form-control" placeholder="e.g. 1,200" min="0">
+                                </div>
+                            </div>
+                            <label class="ex-check-tag ex-check-tag--wrap"><input type="checkbox" name="cash_difference">I'm open to adding or taking a cash difference</label>
+                        </div>
+                    </div>
+
+                    {{-- Wanted only: budget and by when --}}
+                    <div class="ex-type-fields ex-type-fields--wanted" data-ex-show-for="wanted">
+                        <div class="ex-row ex-row--2 mb-0">
+                            <div>
+                                <label class="ex-label" for="exBudget">Your budget (up to) <small>(Optional)</small></label>
+                                <div class="input-group ex-money">
+                                    <span class="input-group-text">₹</span>
+                                    <input type="number" id="exBudget" name="budget" class="form-control js-ex-preview-budget" placeholder="e.g. 500" min="0">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="ex-label" for="exNeededBy">Needed by <small>(Optional)</small></label>
+                                <input type="date" id="exNeededBy" name="needed_by" class="form-control" min="{{ now()->toDateString() }}">
+                            </div>
+                        </div>
+                        <label class="ex-check-tag mt-2"><input type="checkbox" name="accept_donation" checked>Free / donated items are also welcome</label>
+                    </div>
+
+                    <p class="ex-hint" data-ex-show-for="sale"><i class="fa-solid fa-circle-info"></i>Choose "Donate" above to give it away for free (no price needed).</p>
                 </section>
 
                 {{-- 4. Photos --}}
                 <section class="ex-step">
-                    <h2 class="ex-step__title"><span class="ex-step__num">4</span>Photos</h2>
+                    <h2 class="ex-step__title"><span class="ex-step__num">4</span><span data-ex-text data-text-wanted="Reference Photo (optional)">Photos</span></h2>
+                    <p class="ex-hint mb-2" data-ex-show-for="wanted"><i class="fa-solid fa-circle-info"></i>A photo of the book cover or item you need helps people find it for you.</p>
                     @include('frontend.edu-exchange.partials.photos', ['hint' => 'Add clear photos (max 8) • JPG, PNG • Up to 5 MB each'])
                 </section>
 
@@ -238,12 +294,12 @@
                             <input type="text" id="exPin" name="pincode" class="form-control js-ex-pin" placeholder="e.g. 248001" inputmode="numeric" maxlength="6" pattern="[0-9]{6}">
                         </div>
                     </div>
-                    <span class="ex-label">Delivery / Pickup Option <span class="ex-req">*</span></span>
+                    <span class="ex-label"><span data-ex-text data-text-wanted="How will you get it?">Delivery / Pickup Option</span> <span class="ex-req">*</span></span>
                     <div class="ex-radios">
-                        @foreach (['pickup' => 'Pickup Only', 'shipping' => 'Shipping Only', 'both' => 'Both (Pickup & Shipping)'] as $value => $label)
+                        @foreach (['pickup' => ['Pickup Only', 'I will collect it'], 'shipping' => ['Shipping Only', 'Deliver / ship to me'], 'both' => ['Both (Pickup & Shipping)', 'Either way']] as $value => [$label, $wantedLabel])
                             <div class="form-check">
                                 <input class="form-check-input" type="radio" name="delivery" id="exDelivery{{ $value }}" value="{{ $value }}" @checked($value === 'pickup')>
-                                <label class="form-check-label" for="exDelivery{{ $value }}">{{ $label }}</label>
+                                <label class="form-check-label" for="exDelivery{{ $value }}"><span data-ex-text data-text-wanted="{{ $wantedLabel }}">{{ $label }}</span></label>
                             </div>
                         @endforeach
                     </div>
@@ -294,19 +350,35 @@
                     </div>
                     <div class="form-check ex-confirm">
                         <input class="form-check-input js-ex-confirm" type="checkbox" id="exConfirm" name="confirm" value="1" required>
-                        <label class="form-check-label" for="exConfirm">I confirm that I own this item or have the authority to sell, donate or exchange it, and the information provided is true and accurate. I agree to the <a href="{{ route('frontend.terms.show', ['moduleKey' => 'edu_exchange']) }}" target="_blank" rel="noopener" class="ex-terms-link">Terms &amp; Conditions</a>. <span class="ex-req">*</span></label>
+                        <label class="form-check-label" for="exConfirm"><span data-ex-text data-text-wanted="I confirm that this request is genuine, that I need these items for educational use, and that the information provided is true and accurate.">I confirm that I own this item or have the authority to sell, donate or exchange it, and the information provided is true and accurate.</span> I agree to the <a href="{{ route('frontend.terms.show', ['moduleKey' => 'edu_exchange']) }}" target="_blank" rel="noopener" class="ex-terms-link">Terms &amp; Conditions</a>. <span class="ex-req">*</span></label>
                         <p class="ex-field-error js-ex-confirm-error d-none"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>Please tick this box to confirm before submitting.</p>
                     </div>
                 </section>
 
                 <div class="ex-form__actions">
                     <button type="button" class="ex-btn ex-btn--outline-green ex-btn--lg js-ex-draft"><i class="fa-regular fa-floppy-disk"></i>Save as Draft</button>
-                    <button type="submit" class="ex-btn ex-btn--green ex-btn--lg"><i class="fa-solid fa-paper-plane"></i>Submit Listing for Review</button>
+                    <button type="submit" class="ex-btn ex-btn--green ex-btn--lg"><i class="fa-solid fa-paper-plane"></i><span data-ex-text data-text-donate="Submit Donation for Review" data-text-exchange="Submit Exchange for Review" data-text-wanted="Post Wanted Request">Submit Listing for Review</span></button>
                 </div>
             </form>
 
             {{-- Sidebar --}}
             <aside class="ex-aside">
+                {{-- How the listing will look in Edu Exchange: follows the form as it is filled --}}
+                <section class="ex-card ex-box ex-preview js-ex-preview">
+                    <h2 class="ex-box__title"><i class="fa-solid fa-eye"></i>Preview</h2>
+                    <p class="ex-preview__lead">How your listing will look in Edu Exchange</p>
+                    <article class="ex-card ex-item ex-preview__card">
+                        <div class="ex-item__media">
+                            <span class="ex-badge js-ex-preview-badge ex-badge--sale">For Sale</span>
+                            <span class="ex-art ex-tone--green" aria-hidden="true"><i class="fa-solid fa-book js-ex-preview-icon"></i></span>
+                        </div>
+                        <h3 class="ex-item__title js-ex-preview-title-out">Your item title</h3>
+                        <div class="ex-item__meta js-ex-preview-meta">Category &nbsp;|&nbsp; Good</div>
+                        <div class="ex-item__price js-ex-preview-price-out">₹ —</div>
+                        <div class="ex-item__loc"><i class="fa-solid fa-location-dot"></i><span class="js-ex-preview-city">Your city</span></div>
+                    </article>
+                </section>
+
                 <section class="ex-card ex-box">
                     <h2 class="ex-box__title"><i class="fa-solid fa-book-open"></i>Item Listing Guide</h2>
                     <ul class="ex-checklist">
