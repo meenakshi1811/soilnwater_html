@@ -98,6 +98,14 @@ class EduExchangeController extends Controller
         ]);
     }
 
+    /** The donation / request form (still static): its State dropdown from the states table */
+    public function donateForm(): View
+    {
+        return view('frontend.edu-exchange.donate', [
+            'stateGroups' => State::grouped(),
+        ]);
+    }
+
     public function show(InstituteMaterial $material): View
     {
         $material->loadMissing('institute.user');

@@ -332,7 +332,7 @@ Route::get('/edu-exchange/items/{material}', [EduExchangeController::class, 'sho
 Route::post('/edu-exchange/items/{material}/enquiry', [EduExchangeController::class, 'enquiry'])->whereNumber('material')->middleware(['auth', 'throttle:10,1'])->name('edu-exchange.items.enquiry');
 Route::view('/edu-exchange/give-back', 'frontend.edu-exchange.give-back')->name('edu-exchange.give-back');
 Route::get('/edu-exchange/post-listing', [EduExchangeController::class, 'postListing'])->name('edu-exchange.post');
-Route::view('/edu-exchange/donate', 'frontend.edu-exchange.donate')->name('edu-exchange.donate');
+Route::get('/edu-exchange/donate', [EduExchangeController::class, 'donateForm'])->name('edu-exchange.donate');
 
 Route::get('/teachers-tutors', [EducatorListingController::class, 'index'])->name('educator.index');
 Route::get('/teachers-tutors/listings', [EducatorListingController::class, 'listings'])->name('educator.listings');
