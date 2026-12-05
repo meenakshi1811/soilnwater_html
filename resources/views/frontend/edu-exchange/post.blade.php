@@ -105,13 +105,17 @@
                     <div class="ex-row ex-row--2">
                         <div>
                             <label class="ex-label" for="exSubcategory">Subcategory</label>
-                            <select id="exSubcategory" class="form-select">
+                            <select id="exSubcategory" name="subcategory" class="form-select js-ex-other-select" data-other-field="#exSubcategoryOther">
                                 <option value="">Select Subcategory</option>
                                 <option>Textbooks</option>
                                 <option>Reference Books</option>
                                 <option>Story Books</option>
                                 <option>Guides &amp; Workbooks</option>
+                                <option value="other">Other Books</option>
                             </select>
+                            {{-- (shown only when "Other Books" is chosen) --}}
+                            <input type="text" id="exSubcategoryOther" name="subcategory_other" class="form-control mt-2 d-none" maxlength="120"
+                                   placeholder="Specify the type of book, e.g. Dictionary, Atlas, Comics" aria-label="Specify the type of book">
                         </div>
                         <div>
                             <span class="ex-label">Item Condition <span class="ex-req">*</span> <i class="fa-solid fa-circle-info text-secondary" title="New: unused. Like New: used once or twice. Good: normal signs of use. Fair: visible wear but fully usable."></i></span>

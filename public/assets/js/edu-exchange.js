@@ -133,6 +133,22 @@
     if (form && form.dataset.mode) apply(form.dataset.mode);
   });
 
+  // A select with an "Other" option: its text box (data-other-field) shows, required, only when
+  // "other" is chosen, and is cleared when another option is
+  document.querySelectorAll('.js-ex-other-select').forEach(function (select) {
+    var field = document.querySelector(select.dataset.otherField);
+    if (!field) return;
+    var sync = function (focus) {
+      var isOther = select.value === 'other';
+      field.classList.toggle('d-none', !isOther);
+      field.required = isOther;
+      if (isOther && focus) field.focus();
+      if (!isOther) field.value = '';
+    };
+    select.addEventListener('change', function () { sync(true); });
+    sync(false);
+  });
+
   // Static forms: nothing is saved yet
   document.querySelectorAll('.js-ex-form').forEach(function (form) {
     form.addEventListener('submit', function (event) {
