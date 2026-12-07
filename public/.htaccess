@@ -13,6 +13,11 @@
     RewriteCond %{HTTP:x-xsrf-token} .
     RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
 
+    # Aggressive crawlers (heavy crawling, no search traffic for this site; several China-based) get
+    # 403 Forbidden. Google, Bing and other search engines are not affected.
+    RewriteCond %{HTTP_USER_AGENT} (Bytespider|PetalBot|Sogou|YisouSpider|360Spider|MJ12bot|DotBot|BLEXBot|DataForSeoBot|serpstatbot|Barkrowler|SeekportBot|ImagesiftBot) [NC]
+    RewriteRule .* - [F,L]
+
     # Never execute scripts or serve active markup from user upload folders.
     # Uploads are named by the app with safe extensions; anything else here is hostile.
     RewriteRule ^uploads/.*\.(?:php[0-9]?|phtml|phar|pht|phps|cgi|pl|py|asp|aspx|jsp|sh|shtml|s?html?|xhtml|svgz?|js|htaccess)(?:\.|$) - [F,NC]

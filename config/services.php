@@ -60,4 +60,10 @@ return [
         'admin_email' => env('ADMIN_EMAIL'),
     ],
 
+    // Google Analytics and Microsoft Clarity (App\Support\Analytics): left unset, on for the live
+    // site and off on staging.* and localhost; true / false forces them on or off
+    'analytics' => [
+        'enabled' => env('ANALYTICS_ENABLED'),
+    ],
+
 ];
