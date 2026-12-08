@@ -4,6 +4,7 @@
 
 @section('content')
 <div class="admin-panel ems-page">
+    @includeWhen($managedInstitute ?? null, 'backend.institute.partials.admin-manage-bar')
     <div class="ems-hero mb-4">
         <p class="ems-kicker mb-1">{{ $institute->roleLabel() }}</p>
         <h2 class="admin-title mb-1">Enquiries</h2>

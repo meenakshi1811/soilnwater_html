@@ -15,6 +15,7 @@
     $managedPages = [
       'profile.edit' => ['Shop profile', 'fa-store'],
       'materials.index' => ['Books & Uniforms', 'fa-book-open-reader'],
+      'enquiries.index' => ['Enquiries', 'fa-envelope-open-text'],
     ];
   }
 @endphp
@@ -24,7 +25,11 @@
       <a href="{{ route(\App\Support\SchoolInstituteHelper::adminPrefix($managedRole).'.index') }}" class="small text-decoration-none">
         <i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i> All {{ strtolower(\App\Support\SchoolInstituteHelper::plural($managedRole)) }}
       </a>
-      <h2 class="h5 mb-0 mt-1">Editing {{ $managedInstitute->displayName() }}</h2>
+      <h2 class="h5 mb-0 mt-1">Editing {{ $managedInstitute->displayName() }}
+        @if($managedInstitute->is_associate)
+          <span class="badge text-bg-info align-middle ms-1" title="Added and managed by the admin; no login">Associate seller</span>
+        @endif
+      </h2>
     </div>
     @if($managedInstitute->isApproved())
       <a href="{{ $managedInstitute->publicUrl() }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary">

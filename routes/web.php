@@ -1005,6 +1005,8 @@ Route::prefix('admin')->name('admin.')->middleware('admin.or.module')->group(fun
         Route::prefix('book-sellers')->name('book-sellers.')->group(function () {
             Route::get('/', [BookSellerController::class, 'index'])->name('index');
             Route::get('/data', [BookSellerController::class, 'data'])->name('data');
+            // An associate seller: added by the admin, no login (the admin posts their listings)
+            Route::post('/associates', [BookSellerController::class, 'storeAssociate'])->name('associates.store');
             Route::get('/{institute}', [BookSellerController::class, 'show'])->name('show');
             Route::get('/{institute}/edit', [BookSellerController::class, 'edit'])->name('edit');
             Route::put('/{institute}', [BookSellerController::class, 'update'])->name('update');

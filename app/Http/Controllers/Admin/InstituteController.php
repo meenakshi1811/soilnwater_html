@@ -62,6 +62,7 @@ class InstituteController extends Controller
                 'institution_type',
                 'status',
                 'is_verified',
+                'is_associate',
                 'approved_at',
                 'last_viewed_at',
                 'created_at',
@@ -70,7 +71,9 @@ class InstituteController extends Controller
         return DataTables::of($query)
             ->addColumn('name', fn (Institute $institute) => ($institute->logoUrl()
                 ? '<img src="'.e($institute->logoUrl()).'" alt="" class="me-2 rounded border bg-white" width="32" height="32" style="object-fit:contain">'
-                : '').e($institute->institution_name ?: '—'))
+                : '').e($institute->institution_name ?: '—')
+                // (an associate book seller: added by the admin, no login)
+                .($institute->is_associate ? ' <span class="badge text-bg-info ms-1" title="Added and managed by the admin; no login">Associate</span>' : ''))
             ->addColumn('type_label', fn (Institute $institute) => e($institute->institutionTypeLabel()))
             ->addColumn('email_display', fn (Institute $institute) => e($institute->email ?: $institute->user?->email ?: '—'))
             ->addColumn('phone_display', fn (Institute $institute) => e($institute->phone ?: $institute->user?->phone_number ?: '—'))
@@ -385,6 +388,11 @@ class InstituteController extends Controller
     private function instituteNotificationRecipient(Institute $institute): ?string
     {
         $institute->loadMissing('user');
+
+        // (an associate book seller has no account to tell: the admin manages it)
+        if ($institute->is_associate) {
+            return null;
+        }
 
         return $institute->email ?: $institute->user?->email;
     }

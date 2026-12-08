@@ -22,6 +22,15 @@ class EnsureUserIsBookSeller
             abort(403, 'Shop profile not found.');
         }
 
+        // (an associate seller is managed by the admin and has no login)
+        if ($shop->is_associate) {
+            auth()->logout();
+
+            return redirect()->route('login')->withErrors([
+                'email' => 'This book seller account is managed by SoilnWater and cannot sign in.',
+            ]);
+        }
+
         if (! $shop->isApproved()) {
             auth()->logout();
 

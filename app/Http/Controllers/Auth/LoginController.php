@@ -1072,7 +1072,9 @@ class LoginController extends Controller
 
     private function ensureAccountNotBlocked(Request $request, User $user, bool $logout = false): RedirectResponse|JsonResponse|null
     {
-        if (! $user->isBlocked()) {
+        // (an associate book seller is managed by the admin and has no login)
+        $isAssociate = $user->isAssociateBookSeller();
+        if (! $user->isBlocked() && ! $isAssociate) {
             return null;
         }
 
@@ -1080,7 +1082,9 @@ class LoginController extends Controller
             Auth::logout();
         }
 
-        $message = 'Your account has been blocked by the admin. Please contact support for assistance.';
+        $message = $isAssociate
+            ? 'This book seller account is managed by SoilnWater and cannot sign in. Please contact support.'
+            : 'Your account has been blocked by the admin. Please contact support for assistance.';
 
         if ($request->expectsJson()) {
             return response()->json(['message' => $message], 403);

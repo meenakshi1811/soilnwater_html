@@ -40,7 +40,7 @@
         </div>
         @if($institute->isApproved())
             <a href="{{ $institute->sellerListingsUrl() }}" target="_blank" class="btn btn-outline-secondary">
-                <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> View my items in Edu Exchange
+                <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> {{ $managedInstitute ? 'View items in Edu Exchange' : 'View my items in Edu Exchange' }}
             </a>
         @endif
     </div>
@@ -162,6 +162,13 @@
                 <small class="text-muted">JPG, PNG or WebP, up to 2 MB.</small>
                 @error('logo')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
 
+                @if($institute->is_associate)
+                <div class="alert alert-info small mt-4 mb-0">
+                    <i class="fa-solid fa-handshake me-1"></i>
+                    An associate seller: managed by the admin, without a login. Buyers see the phone and WhatsApp
+                    number here, and their enquiries come to the admins.
+                </div>
+                @else
                 <h5 class="mb-3 mt-4">Change password</h5>
                 <div class="mb-2">
                     <label class="form-label" for="password">New password <span class="text-muted small">(optional)</span></label>
@@ -172,6 +179,7 @@
                     <label class="form-label" for="password_confirmation">Confirm new password</label>
                     <input type="password" class="form-control" id="password_confirmation" name="password_confirmation" autocomplete="new-password">
                 </div>
+                @endif
             </div>
         </div>
 

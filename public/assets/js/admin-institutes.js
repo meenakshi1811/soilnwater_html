@@ -6,7 +6,14 @@
   var table = $('#institutesTable').DataTable({
     processing: true,
     serverSide: true,
-    ajax: { url: adminBase + '/data' },
+    ajax: {
+      url: adminBase + '/data',
+      // (Book Sellers: all, self-registered or associate sellers)
+      data: function (d) {
+        var kind = $('#sellerKindFilter').val();
+        if (kind) d.kind = kind;
+      }
+    },
     columns: [
       { data: 'name', name: 'institution_name' },
       { data: 'type_label', name: 'institution_type' },
@@ -21,6 +28,8 @@
     ],
     order: [[7, 'desc']]
   });
+
+  $('#sellerKindFilter').on('change', function () { table.ajax.reload(); });
 
   function toast(type, message) {
     if (window.FormHelper?.showToast) FormHelper.showToast(type === 'success' ? 'success' : 'danger', message);

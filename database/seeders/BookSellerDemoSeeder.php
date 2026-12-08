@@ -57,6 +57,25 @@ class BookSellerDemoSeeder extends Seeder
             'status' => 'pending',
         ]);
 
+        // An associate seller: added by the admin, no login; the admin posts its listings
+        $associate = $this->seedSeller([
+            'email' => 'associate-seller-demo@associate.soilnwater.invalid',
+            'phone' => '9876500904',
+            'name' => 'Mussoorie Stationery Mart (Demo)',
+            'contact' => 'Anil Thapa',
+            'slug' => 'mussoorie-stationery-mart-demo',
+            'type' => 'stationery_store',
+            'tagline' => 'Stationery and school bags, Mussoorie',
+            'about' => 'An associate seller: SoilnWater posts its items.',
+            'address' => 'Mall Road',
+            'city' => 'Mussoorie',
+            'state' => 'Uttarakhand',
+            'pincode' => '248179',
+            'status' => 'approved',
+            'associate' => true,
+        ]);
+        $this->seedAssociateListings($associate);
+
         // (the Edu Exchange numbers strip is cached for 10 minutes)
         Cache::forget('edu_exchange.stats');
 
@@ -66,10 +85,11 @@ class BookSellerDemoSeeder extends Seeder
             ['Seller portal', url('/book-seller/dashboard')],
             ['Seller items in Edu Exchange', url('/edu-exchange?seller=doon-book-depot-demo')],
             ['Pending seller login', 'bookseller.pending@soilnwater.test / '.self::PASSWORD.' (approve in Admin > Book Sellers)'],
+            ['Associate seller (no login)', 'Mussoorie Stationery Mart (Demo): Admin > Book Sellers > Show: Associate sellers'],
         ]);
     }
 
-    /** @param  array<string, string>  $data */
+    /** @param  array<string, string|bool>  $data */
     private function seedSeller(array $data): Institute
     {
         // (the phone number is unique: left out if another account already has it)
@@ -98,6 +118,7 @@ class BookSellerDemoSeeder extends Seeder
         );
 
         $isApproved = $data['status'] === 'approved';
+        $isAssociate = (bool) ($data['associate'] ?? false);
 
         // (another shop may already use the page address)
         $slugTaken = Institute::query()->where('slug', $data['slug'])->where('user_id', '!=', $user->id)->exists();
@@ -115,7 +136,8 @@ class BookSellerDemoSeeder extends Seeder
                 'phone' => $data['phone'],
                 'phone_numbers' => [$data['phone']],
                 'whatsapp' => $data['phone'],
-                'email' => $data['email'],
+                // (an associate seller's made-up account email is not shown to buyers)
+                'email' => $isAssociate ? null : $data['email'],
                 'address' => $data['address'],
                 'city' => $data['city'],
                 'state' => $data['state'],
@@ -123,10 +145,44 @@ class BookSellerDemoSeeder extends Seeder
                 'logo' => 'assets/images/edu-exchange/cat-books.webp',
                 'status' => $data['status'],
                 'is_verified' => $isApproved,
+                'is_associate' => $isAssociate,
                 'approved_at' => $isApproved ? now()->subWeek() : null,
                 'approved_by' => null,
             ]
         );
+    }
+
+    private function seedAssociateListings(Institute $shop): void
+    {
+        $img = fn (string $name): string => 'assets/images/edu-exchange/'.$name.'.webp';
+
+        foreach ([
+            [
+                'title' => 'Geometry Box and Stationery Kit (Demo)',
+                'category' => 'stationery', 'listing_type' => 'sell', 'item_condition' => 'new',
+                'class_label' => 'Class 6-10', 'mrp' => 350, 'price' => 299, 'quantity' => 30,
+                'photos' => [$img('listing-stationery-combo')],
+                'description' => 'Posted by SoilnWater for an associate seller.',
+            ],
+            [
+                'title' => 'Waterproof School Bag (Demo)',
+                'category' => 'bag_shoes', 'listing_type' => 'sell', 'item_condition' => 'new',
+                'brand' => 'Wildcraft', 'mrp' => 1499, 'price' => 1199, 'quantity' => 8,
+                'photos' => [$img('listing-school-bag')],
+                'description' => 'Posted by SoilnWater for an associate seller.',
+            ],
+        ] as $listing) {
+            InstituteMaterial::query()->updateOrCreate(
+                ['institute_id' => $shop->id, 'title' => $listing['title']],
+                $listing + [
+                    'status' => 'available',
+                    // (the admin's own listings need no approval)
+                    'approval_status' => InstituteMaterial::APPROVAL_APPROVED,
+                    'reviewed_at' => now()->subDay(),
+                    'reviewed_by' => null,
+                ]
+            );
+        }
     }
 
     private function seedListings(Institute $shop): void

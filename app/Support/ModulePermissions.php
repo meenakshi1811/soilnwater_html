@@ -142,6 +142,8 @@ final class ModulePermissions
 
         $overrides = [
             'admin.users.index' => 'read',
+            // Adding an associate book seller (no login; the admin manages it)
+            'admin.book-sellers.associates.store' => 'add',
             'admin.users.data' => 'read',
             'admin.users.show' => 'read',
             'admin.users.store' => 'add',

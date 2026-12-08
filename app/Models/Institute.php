@@ -56,6 +56,7 @@ class Institute extends Model
         'instagram_url',
         'youtube_url',
         'is_verified',
+        'is_associate',
         'status',
         'converted_from_user',
         'approved_at',
@@ -74,6 +75,7 @@ class Institute extends Model
             'profile_meta' => 'array',
             'last_viewed_at' => 'datetime',
             'is_verified' => 'boolean',
+            'is_associate' => 'boolean',
             'converted_from_user' => 'boolean',
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
@@ -366,6 +368,12 @@ class Institute extends Model
         $this->loadMissing('user');
 
         return $this->user?->role === 'book_seller';
+    }
+
+    /** An associate book seller: added and managed by the admin, without a login of its own */
+    public function isAssociateSeller(): bool
+    {
+        return (bool) $this->is_associate && $this->isBookSellerProfile();
     }
 
     /** Schools, colleges and institutes only (not book sellers' shops) */

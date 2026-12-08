@@ -178,26 +178,36 @@ class EduExchangeController extends Controller
             'status' => 'new',
         ]);
 
-        $owner = $institute->user;
-        $enquiriesUrl = $owner?->portalRoute('enquiries.index');
+        if ($institute->is_associate) {
+            // An associate book seller has no login: the admins, who sell for them, get it
+            PortalNotificationService::notifyAdmins(
+                'New enquiry about '.$material->title,
+                $enquiry->name.' is interested in '.$material->title.' ('.$institute->displayName().', associate seller).',
+                \App\Support\ManagedInstitute::adminRoute($institute, 'enquiries.index'),
+                'engagement'
+            );
+        } else {
+            $owner = $institute->user;
+            $enquiriesUrl = $owner?->portalRoute('enquiries.index');
 
-        PortalNotificationService::notifyUser(
-            $owner,
-            'New enquiry about '.$material->title,
-            $enquiry->name.' is interested in '.$material->title.'.',
-            $enquiriesUrl,
-            'engagement'
-        );
+            PortalNotificationService::notifyUser(
+                $owner,
+                'New enquiry about '.$material->title,
+                $enquiry->name.' is interested in '.$material->title.'.',
+                $enquiriesUrl,
+                'engagement'
+            );
 
-        $recipient = $institute->email ?: $owner?->email;
-        if ($recipient && $enquiriesUrl) {
-            try {
-                Mail::to($recipient)->send(InstituteEnquiryReceivedMail::forEnquiry($enquiry, $enquiriesUrl));
-            } catch (\Throwable $e) {
-                Log::error('Failed to send material enquiry mail', [
-                    'enquiry_id' => $enquiry->id,
-                    'error' => $e->getMessage(),
-                ]);
+            $recipient = $institute->email ?: $owner?->email;
+            if ($recipient && $enquiriesUrl) {
+                try {
+                    Mail::to($recipient)->send(InstituteEnquiryReceivedMail::forEnquiry($enquiry, $enquiriesUrl));
+                } catch (\Throwable $e) {
+                    Log::error('Failed to send material enquiry mail', [
+                        'enquiry_id' => $enquiry->id,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
             }
         }
 

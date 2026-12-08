@@ -109,7 +109,9 @@ class BookSellerProfileController extends Controller
         ]);
 
         if ($user) {
-            $phoneChanged = ProfilePhoneNumbers::applyToUser($user, $phones);
+            // (an associate seller's account never signs in: its phone stays on the shop only, as
+            // the number may be another account's)
+            $phoneChanged = $institute->is_associate ? false : ProfilePhoneNumbers::applyToUser($user, $phones);
             $userUpdate = [
                 'name' => $validated['institution_name'],
                 'full_name' => $validated['institution_name'],
@@ -121,7 +123,7 @@ class BookSellerProfileController extends Controller
             if ($phoneChanged && ! $byAdmin) {
                 $userUpdate['phone_verified_at'] = null;
             }
-            if (filled($validated['password'] ?? null)) {
+            if (filled($validated['password'] ?? null) && ! $institute->is_associate) {
                 $userUpdate['password'] = Hash::make($validated['password']);
             }
             if ($request->hasFile('logo')) {

@@ -273,6 +273,12 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->isEducationalInstitution() || $this->isBookSeller();
     }
 
+    /** An associate book seller: the admin manages it, and it cannot sign in */
+    public function isAssociateBookSeller(): bool
+    {
+        return $this->isBookSeller() && (bool) $this->institute?->is_associate;
+    }
+
     /** A school, college or institute (not a book seller) */
     public function isEducationalInstitution(): bool
     {

@@ -14,14 +14,32 @@
             <h2 class="admin-title mb-1">{{ $pageTitle ?? 'Institutes' }}</h2>
             <p class="mb-0 text-secondary">Review registrations, approve accounts, and manage public profiles.</p>
         </div>
-        @include('backend.partials.create-account-button', [
-            'role' => $createAccountRole ?? 'institute',
-            'label' => $createAccountLabel ?? 'Add Institute',
-            'modalTitle' => $createAccountLabel ?? 'Add Institute',
-        ])
+        <div class="d-flex flex-wrap gap-2 align-items-start">
+            {{-- Book Sellers: an associate seller, managed by the admin without a login --}}
+            @if(($ownerRole ?? '') === 'book_seller' && \App\Support\AccountCreation::canCreateRole(\App\Support\AuthActor::user(), \App\Support\AccountCreation::portalActorIsAdmin(\App\Support\AuthActor::user()), 'book_seller'))
+                <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#associateSellerModal">
+                    <i class="fa-solid fa-handshake me-1"></i> Add Associate Seller
+                </button>
+            @endif
+            @include('backend.partials.create-account-button', [
+                'role' => $createAccountRole ?? 'institute',
+                'label' => $createAccountLabel ?? 'Add Institute',
+                'modalTitle' => $createAccountLabel ?? 'Add Institute',
+            ])
+        </div>
     </div>
 
     <div class="chart-card">
+        @if(($ownerRole ?? '') === 'book_seller')
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                <label class="form-label mb-0 small text-secondary" for="sellerKindFilter">Show</label>
+                <select id="sellerKindFilter" class="form-select form-select-sm w-auto">
+                    <option value="">All book sellers</option>
+                    <option value="registered">Self-registered (with login)</option>
+                    <option value="associate">Associate sellers (managed by admin)</option>
+                </select>
+            </div>
+        @endif
         <div class="table-responsive">
             <table id="institutesTable" class="table table-bordered align-middle w-100" data-admin-base="{{ rtrim(route(($adminRoutePrefix ?? 'admin.institutes').'.index'), '/') }}">
                 <thead>
@@ -171,6 +189,9 @@
 </div>
 
 @include('backend.partials.create-account-modal')
+@if(($ownerRole ?? '') === 'book_seller')
+    @include('backend.institutes.partials.associate-seller-modal')
+@endif
 @endsection
 
 @push('styles')
