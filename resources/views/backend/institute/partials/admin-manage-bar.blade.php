@@ -10,6 +10,13 @@
     'scholarships.index' => ['Scholarships', 'fa-award'],
     'materials.index' => ['Books & Uniforms', 'fa-book-open-reader'],
   ];
+  // A book seller has only a shop profile and listings
+  if ($managedRole === 'book_seller') {
+    $managedPages = [
+      'profile.edit' => ['Shop profile', 'fa-store'],
+      'materials.index' => ['Books & Uniforms', 'fa-book-open-reader'],
+    ];
+  }
 @endphp
 <div class="chart-card mb-4">
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -21,7 +28,7 @@
     </div>
     @if($managedInstitute->isApproved())
       <a href="{{ $managedInstitute->publicUrl() }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary">
-        <i class="fa-solid fa-arrow-up-right-from-square me-1" aria-hidden="true"></i> View public page
+        <i class="fa-solid fa-arrow-up-right-from-square me-1" aria-hidden="true"></i> {{ $managedRole === 'book_seller' ? 'View in Edu Exchange' : 'View public page' }}
       </a>
     @endif
   </div>

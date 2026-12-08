@@ -28,6 +28,7 @@ final class ModulePermissions
             'schools' => 'Schools',
             'colleges' => 'Colleges',
             'institutes' => 'Institutes',
+            'book_sellers' => 'Book Sellers',
             'enquiry' => 'Enquiry',
             'products' => 'Products',
             'offers' => 'Offers',
@@ -80,6 +81,7 @@ final class ModulePermissions
             'schools' => 'admin.schools.index',
             'colleges' => 'admin.colleges.index',
             'institutes' => 'admin.institutes.index',
+            'book_sellers' => 'admin.book-sellers.index',
             'offers' => 'offers.index',
             'ads' => 'ads.index',
             'community' => 'admin.community-posts.index',
@@ -109,6 +111,7 @@ final class ModulePermissions
             'admin.schools.' => 'schools',
             'admin.colleges.' => 'colleges',
             'admin.institutes.' => 'institutes',
+            'admin.book-sellers.' => 'book_sellers',
             'admin.offers.' => 'offers',
             'admin.offer-prices.' => 'offers',
             'offers.' => 'offers',
@@ -193,7 +196,7 @@ final class ModulePermissions
         }
 
         // Editing a school's, college's or institute's profile, public page, diary or jobs
-        if (preg_match('/^admin\.(schools|colleges|institutes)\.manage\./', $routeName)) {
+        if (preg_match('/^admin\.(schools|colleges|institutes|book-sellers)\.manage\./', $routeName)) {
             return 'write';
         }
 

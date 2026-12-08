@@ -482,7 +482,7 @@ class LoginController extends Controller
     public function googleRegister(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'role' => ['required', 'in:user,vendor,builder,developer,consultant,service_provider,teacher,school,college,institute'],
+            'role' => ['required', 'in:user,vendor,builder,developer,consultant,service_provider,teacher,school,college,institute,book_seller'],
             'phone_number' => ['required', 'string', 'regex:/^[0-9]{10,15}$/', 'unique:users,phone_number'],
             'whatsapp_number' => ['required', 'string', 'regex:/^[0-9]{10,15}$/'],
             'whatsapp_same_as_phone' => ['nullable', 'boolean'],
@@ -710,12 +710,12 @@ class LoginController extends Controller
             'address' => ['required', 'string', 'max:500'],
             'city' => ['required', 'string', 'max:120'],
             'pincode' => ['required', 'string', 'regex:/^[0-9]{4,10}$/'],
-            'role' => ['required', 'in:user,vendor,builder,developer,consultant,service_provider,teacher,school,college,institute'],
-            'pan_number' => ['nullable', 'required_if:role,vendor,consultant,service_provider,school,college,institute', 'string', 'max:20'],
-            'has_gst' => ['nullable', 'required_if:role,vendor,consultant,service_provider,school,college,institute', 'in:0,1'],
+            'role' => ['required', 'in:user,vendor,builder,developer,consultant,service_provider,teacher,school,college,institute,book_seller'],
+            'pan_number' => ['nullable', 'required_if:role,vendor,consultant,service_provider,school,college,institute,book_seller', 'string', 'max:20'],
+            'has_gst' => ['nullable', 'required_if:role,vendor,consultant,service_provider,school,college,institute,book_seller', 'in:0,1'],
             'gst_number' => ['nullable', 'required_if:has_gst,1', 'string', 'max:20'],
             'government_certificate_number' => ['nullable', 'string', 'max:100'],
-            'profile_image' => ['nullable', 'required_if:role,user,vendor,consultant,service_provider,teacher,school,college,institute', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'profile_image' => ['nullable', 'required_if:role,user,vendor,consultant,service_provider,teacher,school,college,institute,book_seller', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'date_of_birth' => ['required', 'date', 'before_or_equal:'.now()->subYears(18)->toDateString()],
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],

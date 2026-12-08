@@ -4,7 +4,11 @@
     <h1 style="margin: 0 0 10px; color: #111827; font-size: 24px; line-height: 1.3;">New enquiry for {{ $institutionName }}</h1>
 
     <p style="margin: 0 0 16px; color: #374151; font-size: 15px; line-height: 1.7;">
-        You have received a new enquiry on your public school / institute profile.
+        @if($enquiry->institute_material_id ?? null)
+            You have received a new enquiry about one of your Edu Exchange listings.
+        @else
+            You have received a new enquiry on your public school / institute profile.
+        @endif
     </p>
 
     <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin: 0 0 16px;">

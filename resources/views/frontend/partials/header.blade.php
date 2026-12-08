@@ -16,6 +16,13 @@
     ['label' => 'Give Back to Education', 'route' => 'edu-exchange.give-back', 'icon' => 'fa-hand-holding-heart'],
     ['label' => 'Donate an Item', 'route' => 'edu-exchange.donate', 'icon' => 'fa-heart'],
   ];
+  // Shops and sellers of books, uniforms and stationery: sign up, or (a book seller) their portal
+  $bookSellerLink = null;
+  if (! $isSignedIn) {
+    $bookSellerLink = ['label' => 'Sell as a Book Seller', 'url' => route('register', ['role' => 'book_seller']), 'icon' => 'fa-store'];
+  } elseif ($user instanceof \App\Models\User && $user->isBookSeller()) {
+    $bookSellerLink = ['label' => 'My Book Seller Portal', 'url' => $dashboardUrl, 'icon' => 'fa-store'];
+  }
 @endphp
 
 <header class="header{{ $isHomepage ? ' header--homepage' : '' }}" id="frontendHeader">
@@ -34,6 +41,10 @@
           @if ($loop->index === 2)<li><hr class="dropdown-divider"></li>@endif
           <li><a class="dropdown-item{{ request()->routeIs($link['route']) ? ' active' : '' }}" href="{{ route($link['route']) }}"><i class="fa-solid {{ $link['icon'] }} fa-fw me-2" aria-hidden="true"></i>{{ $link['label'] }}</a></li>
         @endforeach
+        @if ($bookSellerLink)
+          <li><hr class="dropdown-divider"></li>
+          <li><a class="dropdown-item" href="{{ $bookSellerLink['url'] }}"><i class="fa-solid {{ $bookSellerLink['icon'] }} fa-fw me-2" aria-hidden="true"></i>{{ $bookSellerLink['label'] }}</a></li>
+        @endif
       </ul>
     </div>
   </nav>
@@ -99,6 +110,9 @@
       @foreach ($eduExchangeLinks as $link)
         <a class="header-mobile-group__link{{ request()->routeIs($link['route']) ? ' is-active' : '' }}" href="{{ route($link['route']) }}"><i class="fa-solid {{ $link['icon'] }} fa-fw" aria-hidden="true"></i>{{ $link['label'] }}</a>
       @endforeach
+      @if ($bookSellerLink)
+        <a class="header-mobile-group__link" href="{{ $bookSellerLink['url'] }}"><i class="fa-solid {{ $bookSellerLink['icon'] }} fa-fw" aria-hidden="true"></i>{{ $bookSellerLink['label'] }}</a>
+      @endif
     </div>
     @if($isSignedIn)
       <a class="btn-login" href="{{ $dashboardUrl }}">My Account</a>

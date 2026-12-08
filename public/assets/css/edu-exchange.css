@@ -2212,3 +2212,54 @@ a.ex-item__media { display: block; }
 .ex-preview__card .ex-item__media { aspect-ratio: 16 / 10; }
 .ex-preview__card .ex-item__title { -webkit-line-clamp: 2; }
 .ex-preview__card .ex-item__price { overflow-wrap: anywhere; }
+
+/* One seller's items (?seller=slug): who is listing them */
+.ex-seller-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.ex-seller-head__logo {
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  border: 1px solid var(--ex-line);
+  object-fit: contain;
+  background: #fff;
+  flex-shrink: 0;
+}
+.ex-seller-head__logo--icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ex-green-pale);
+  color: var(--ex-green);
+  font-size: 22px;
+}
+.ex-seller-head__text {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.ex-seller-head__kicker {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ex-green-dark);
+}
+.ex-seller-head__text h2 {
+  font-size: 18px;
+  margin: 2px 0;
+  color: var(--ex-navy);
+}
+.ex-seller-head__text p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ex-muted);
+}
+.ex-seller-head__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}

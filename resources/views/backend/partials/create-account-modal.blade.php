@@ -15,6 +15,7 @@
         'school' => 'School',
         'college' => 'College',
         'institute' => 'Institute',
+        'book_seller' => 'Book Seller',
     ] as $roleKey => $roleLabel) {
         if (AccountCreation::canCreateRole($portalActor, $portalIsAdmin, $roleKey)) {
             $allowedCreateRoles[$roleKey] = $roleLabel;

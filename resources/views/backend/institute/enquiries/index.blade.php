@@ -7,7 +7,7 @@
     <div class="ems-hero mb-4">
         <p class="ems-kicker mb-1">{{ $institute->roleLabel() }}</p>
         <h2 class="admin-title mb-1">Enquiries</h2>
-        <p class="mb-0 text-secondary">Messages received from your public profile.</p>
+        <p class="mb-0 text-secondary">{{ $institute->isBookSellerProfile() ? 'Messages from students and parents about your Edu Exchange listings.' : 'Messages received from your public profile.' }}</p>
     </div>
 
     <div class="chart-card">

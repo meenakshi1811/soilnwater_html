@@ -257,8 +257,24 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->role === 'college';
     }
 
-    /** A school, college or institute account (they share the institute profile and pages) */
+    /** A shop selling or donating books, uniforms and other school items (Edu Exchange) */
+    public function isBookSeller(): bool
+    {
+        return $this->role === 'book_seller';
+    }
+
+    /**
+     * A school, college, institute or book seller account: they share the institute profile (an
+     * institutes row), the admin's approval and the portal. A book seller's portal has only its
+     * shop profile, Books & Uniforms and enquiries (isEducationalInstitution() for the others).
+     */
     public function isSchoolOrInstitute(): bool
+    {
+        return $this->isEducationalInstitution() || $this->isBookSeller();
+    }
+
+    /** A school, college or institute (not a book seller) */
+    public function isEducationalInstitution(): bool
     {
         return $this->isSchool() || $this->isCollege() || $this->isInstitute();
     }
@@ -385,6 +401,10 @@ class User extends Authenticatable implements MustVerifyEmail
             return 'Institute Dashboard';
         }
 
+        if ($this->isBookSeller()) {
+            return 'Book Seller Dashboard';
+        }
+
         if ($this->isParent()) {
             return 'Parent Dashboard';
         }
@@ -428,6 +448,10 @@ class User extends Authenticatable implements MustVerifyEmail
 
         if ($this->isInstitute()) {
             return request()->routeIs('institute.dashboard');
+        }
+
+        if ($this->isBookSeller()) {
+            return request()->routeIs('book-seller.dashboard');
         }
 
         if ($this->isParent() || $this->hasParentProfileEnabled()) {

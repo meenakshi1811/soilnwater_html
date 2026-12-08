@@ -279,7 +279,7 @@ class Institute extends Model
         $this->loadMissing('user');
 
         return match ($this->user?->role) {
-            'school', 'college', 'institute' => \App\Support\SchoolInstituteHelper::label($this->user->role),
+            'school', 'college', 'institute', 'book_seller' => \App\Support\SchoolInstituteHelper::label($this->user->role),
             default => 'School / Institute',
         };
     }
@@ -314,9 +314,13 @@ class Institute extends Model
         return filled($this->logo) ? asset($this->logo) : null;
     }
 
+    /** (a book seller has no profile page: Edu Exchange with only its listings stands in for it) */
     public function publicUrl(): string
     {
         $this->loadMissing('user');
+        if ($this->isBookSellerProfile()) {
+            return $this->sellerListingsUrl();
+        }
 
         return route($this->listingContext().'.show', $this->slug);
     }
@@ -324,6 +328,9 @@ class Institute extends Model
     public function publicDiaryUrl(): string
     {
         $this->loadMissing('user');
+        if ($this->isBookSellerProfile()) {
+            return $this->sellerListingsUrl();
+        }
 
         return route($this->listingContext().'.diary', $this->slug);
     }
@@ -331,12 +338,40 @@ class Institute extends Model
     /** The fee structure page (schools/{slug}/fee-structure) */
     public function publicFeeStructureUrl(): string
     {
+        if ($this->isBookSellerProfile()) {
+            return $this->sellerListingsUrl();
+        }
+
         return route($this->listingContext().'.fee-structure', $this->slug);
     }
 
     public function publicSectionUrl(string $section): string
     {
+        if ($this->isBookSellerProfile()) {
+            return $this->sellerListingsUrl();
+        }
+
         return route($this->listingContext().'.section', ['slug' => $this->slug, 'section' => $section]);
+    }
+
+    /** Edu Exchange showing only this account's books, uniforms and other items */
+    public function sellerListingsUrl(): string
+    {
+        return route('edu-exchange.index', ['seller' => $this->slug]).'#ex-listings';
+    }
+
+    /** A book seller's shop (role book_seller), not a school, college or institute */
+    public function isBookSellerProfile(): bool
+    {
+        $this->loadMissing('user');
+
+        return $this->user?->role === 'book_seller';
+    }
+
+    /** Schools, colleges and institutes only (not book sellers' shops) */
+    public function scopeEducational(Builder $query): Builder
+    {
+        return $query->whereHas('user', fn (Builder $userQuery) => $userQuery->whereIn('role', \App\Support\SchoolInstituteHelper::EDUCATIONAL_ROLES));
     }
 
     public function scopeForOwnerRole(Builder $query, string $role): Builder

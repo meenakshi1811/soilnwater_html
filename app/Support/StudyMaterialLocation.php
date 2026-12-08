@@ -136,6 +136,7 @@ final class StudyMaterialLocation
 
         self::$institutes ??= Institute::query()
             ->approved()
+            ->educational()
             ->get(['id', 'institution_name', 'display_name', 'city', 'state', 'latitude', 'longitude']);
 
         return self::$institutes->first(function (Institute $institute) use ($key) {

@@ -110,6 +110,7 @@ final class ModuleSidebar
                     'admin.schools.*',
                     'admin.colleges.*',
                     'admin.institutes.*',
+                    'admin.book-sellers.*',
                     'admin.parent-profiles.*',
                     'admin.child-profiles.*',
                 ],
@@ -164,6 +165,15 @@ final class ModuleSidebar
                         'active_routes' => ['admin.institutes.*'],
                         'items' => [
                             ['label' => 'All Institutes', 'route' => 'admin.institutes.index', 'icon' => 'fa-solid fa-list', 'module' => 'institutes', 'action' => 'read', 'active' => 'admin.institutes.*'],
+                        ],
+                    ],
+                    // Shops and sellers of books, uniforms and stationery (their listings are in Edu Exchange)
+                    'book_sellers' => [
+                        'label' => 'Book Sellers',
+                        'icon' => 'fa-solid fa-store',
+                        'active_routes' => ['admin.book-sellers.*'],
+                        'items' => [
+                            ['label' => 'All Book Sellers', 'route' => 'admin.book-sellers.index', 'icon' => 'fa-solid fa-list', 'module' => 'book_sellers', 'action' => 'read', 'active' => 'admin.book-sellers.*'],
                         ],
                     ],
                 ],

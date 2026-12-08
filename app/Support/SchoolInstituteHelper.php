@@ -18,7 +18,13 @@ final class SchoolInstituteHelper
         'school' => ['label' => 'School', 'plural' => 'Schools', 'listing' => 'schools', 'portal' => 'school', 'admin' => 'admin.schools', 'icon' => 'fa-school'],
         'college' => ['label' => 'College', 'plural' => 'Colleges', 'listing' => 'colleges', 'portal' => 'college', 'admin' => 'admin.colleges', 'icon' => 'fa-graduation-cap'],
         'institute' => ['label' => 'Institute', 'plural' => 'Institutes', 'listing' => 'institutes', 'portal' => 'institute', 'admin' => 'admin.institutes', 'icon' => 'fa-building-columns'],
+        // A shop selling or donating books, uniforms and other school items (Edu Exchange). It has no
+        // public profile page: its "page" is Edu Exchange showing its listings (Institute::publicUrl()).
+        'book_seller' => ['label' => 'Book Seller', 'plural' => 'Book Sellers', 'listing' => 'book-sellers', 'portal' => 'book-seller', 'admin' => 'admin.book-sellers', 'icon' => 'fa-store'],
     ];
+
+    /** The educational kinds (schools, colleges, institutes): not book sellers */
+    public const EDUCATIONAL_ROLES = ['school', 'college', 'institute'];
 
     /** The kind's names for a role (school, college or institute; anything else: institute) */
     public static function kind(?string $role): array
@@ -136,6 +142,7 @@ final class SchoolInstituteHelper
         return match ($role) {
             'school' => ['school' => 'School', 'college' => 'College', 'university' => 'University'],
             'college' => ['college' => 'College', 'university' => 'University'],
+            'book_seller' => ['book_seller' => 'Book seller', 'book_store' => 'Book store', 'uniform_store' => 'Uniform store', 'stationery_store' => 'Stationery store', 'other' => 'Other'],
             default => ['coaching' => 'Coaching Institute', 'other' => 'Other'],
         };
     }
@@ -145,6 +152,7 @@ final class SchoolInstituteHelper
         return match ($role) {
             'school' => 'school',
             'college' => 'college',
+            'book_seller' => 'book_seller',
             default => 'coaching',
         };
     }

@@ -7,12 +7,13 @@
 
 @section('content')
 @php
-    $registerRoles = ['user', 'vendor', 'consultant', 'service_provider', 'teacher', 'school', 'college', 'institute', 'student'];
+    $registerRoles = ['user', 'vendor', 'consultant', 'service_provider', 'teacher', 'school', 'college', 'institute', 'book_seller', 'student'];
     $selectedRole = (string) old('role', in_array(request('role'), $registerRoles, true) ? request('role') : '');
     $introGroups = [
         'vendor' => 'business', 'consultant' => 'business', 'service_provider' => 'business',
         'teacher' => 'teacher',
         'school' => 'institution', 'college' => 'institution', 'institute' => 'institution',
+        'book_seller' => 'book_seller',
         'student' => 'student',
     ];
     $activeIntro = $introGroups[$selectedRole] ?? 'general';
@@ -40,6 +41,12 @@
             'title' => 'Create your school, college or institute account.',
             'text' => 'Give your institution a public profile that students and parents can find.',
             'points' => ['Profile, photos and facilities', 'Courses, admissions, scholarships and jobs', 'Notices and enquiries in one place'],
+        ],
+        'book_seller' => [
+            'pill' => 'SOILNWATER EDU EXCHANGE',
+            'title' => 'Create your Book Seller account.',
+            'text' => 'Sell or donate books, uniforms and stationery to students and parents through Edu Exchange.',
+            'points' => ['List new and used books, book sets and uniforms', 'Sell at your price or donate for free', 'Get enquiries, calls and WhatsApp messages from buyers'],
         ],
         'student' => [
             'pill' => 'SOILNWATER EDUCATION',
@@ -159,6 +166,7 @@
                                 <option value="school" {{ $selectedRole === 'school' ? 'selected' : '' }}>School</option>
                             <option value="college" {{ $selectedRole === 'college' ? 'selected' : '' }}>College / University</option>
                                 <option value="institute" {{ $selectedRole === 'institute' ? 'selected' : '' }}>Institute (Coaching / Training)</option>
+                                <option value="book_seller" {{ $selectedRole === 'book_seller' ? 'selected' : '' }}>Book Seller (Books / Uniforms / Stationery)</option>
                                 <option value="student" {{ $selectedRole === 'student' ? 'selected' : '' }}>Student</option>
                             </select>
                             @error('role')
@@ -166,7 +174,7 @@
                             @enderror
                         </div>
 
-                        <div id="profileImageWrap" class="mb-3 {{ in_array($selectedRole, ['user', 'vendor', 'consultant', 'service_provider', 'teacher', 'student', 'school', 'college', 'institute'], true) ? '' : 'd-none' }}">
+                        <div id="profileImageWrap" class="mb-3 {{ in_array($selectedRole, ['user', 'vendor', 'consultant', 'service_provider', 'teacher', 'student', 'school', 'college', 'institute', 'book_seller'], true) ? '' : 'd-none' }}">
                             <label for="profile_image" class="form-label">Profile Image</label>
                             <input id="profile_image" type="file" class="form-control @error('profile_image') is-invalid @enderror" name="profile_image" accept="image/jpeg,image/png,image/webp">
                             <small class="text-muted">Upload a JPG, PNG, or WebP image up to 2 MB. For vendors, consultants, services, and teachers / tutors, this image will also appear on the public profile.</small>
@@ -307,6 +315,7 @@
                             <option value="school" {{ $selectedRole === 'school' ? 'selected' : '' }}>School</option>
                             <option value="college" {{ $selectedRole === 'college' ? 'selected' : '' }}>College / University</option>
                             <option value="institute" {{ $selectedRole === 'institute' ? 'selected' : '' }}>Institute (Coaching / Training)</option>
+                            <option value="book_seller" {{ $selectedRole === 'book_seller' ? 'selected' : '' }}>Book Seller (Books / Uniforms / Stationery)</option>
                         </select>
                         @error('role')
                             <span class="invalid-feedback d-block" role="alert"><strong>{{ $message }}</strong></span>
@@ -399,7 +408,7 @@
     var select = document.getElementById('role');
     if (!select) return;
     var groups = {vendor: 'business', consultant: 'business', service_provider: 'business', teacher: 'teacher',
-        school: 'institution', college: 'institution', institute: 'institution', student: 'student'};
+        school: 'institution', college: 'institution', institute: 'institution', book_seller: 'book_seller', student: 'student'};
     select.addEventListener('change', function () {
         var key = groups[select.value] || 'general';
         document.querySelectorAll('.register-intro__variant').forEach(function (el) {

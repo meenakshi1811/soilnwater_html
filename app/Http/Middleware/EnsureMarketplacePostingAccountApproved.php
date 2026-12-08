@@ -68,19 +68,19 @@ class EnsureMarketplacePostingAccountApproved
             return redirect()->route('educator.pending')->with('status', $message);
         }
 
-        // Schools, colleges and institutes
+        // Schools, colleges, institutes and book sellers
         if ($user?->isSchoolOrInstitute()) {
             if ($user->institute?->isApproved()) {
                 return $next($request);
             }
 
-            $message = 'Your '.$user->role.' profile must be approved by admin before you can post ads or offers.';
+            $message = 'Your '.strtolower(\App\Support\SchoolInstituteHelper::label($user->role)).' profile must be approved by admin before you can post ads or offers.';
 
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json(['message' => $message], 403);
             }
 
-            return redirect()->route($user->role.'.pending')->with('status', $message);
+            return redirect()->to($user->portalRoute('pending'))->with('status', $message);
         }
 
         if ($user?->isParent() && ! $user->hasParentProfileEnabled()) {

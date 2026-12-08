@@ -324,6 +324,7 @@ final class HomepageEducationKnowledgeCards
     {
         $query = Institute::query()
             ->approved()
+            ->educational()
             ->with(['user:id,name,profile_image,role'])
             ->withCount('enquiries');
 

@@ -137,7 +137,7 @@
                         @if($institute->logoUrl())
                             <img src="{{ $institute->logoUrl() }}" alt="">
                         @else
-                            <i class="fa-solid fa-school" aria-hidden="true"></i>
+                            <i class="fa-solid {{ $institute->isBookSellerProfile() ? 'fa-store' : 'fa-school' }}" aria-hidden="true"></i>
                         @endif
                     </span>
                     <span class="ex-pdp__seller-text">
@@ -145,7 +145,7 @@
                         <strong>{{ $institute->displayName() }}</strong>
                         @if($sellerCity !== '')<span><i class="fa-solid fa-location-dot" aria-hidden="true"></i>{{ $sellerCity }}</span>@endif
                     </span>
-                    <span class="ex-pdp__seller-go">View profile <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+                    <span class="ex-pdp__seller-go">{{ $institute->isBookSellerProfile() ? 'All items' : 'View profile' }} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
                 </a>
             </div>
         </div>
@@ -250,7 +250,7 @@
         @if($more->isNotEmpty())
             <section class="ex-section ex-pdp__more">
                 <div class="ex-panel__head">
-                    <h2 class="ex-pdp__heading mb-0"><i class="fa-solid fa-school" aria-hidden="true"></i>More from {{ $institute->displayName() }}</h2>
+                    <h2 class="ex-pdp__heading mb-0"><i class="fa-solid {{ $institute->isBookSellerProfile() ? 'fa-store' : 'fa-school' }}" aria-hidden="true"></i>More from {{ $institute->displayName() }}</h2>
                     <a href="{{ $institute->publicSectionUrl('books-uniforms') }}" class="ex-panel__more">View all <i class="fa-solid fa-arrow-right"></i></a>
                 </div>
                 <div class="ex-listings ex-listings--four">

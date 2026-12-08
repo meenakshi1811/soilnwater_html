@@ -20,8 +20,8 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
 
 /**
- * Edu Exchange (/edu-exchange): the books, uniforms and other items schools, colleges and
- * institutes sell or donate (approved by an admin), each item's page, and a parent's
+ * Edu Exchange (/edu-exchange): the books, uniforms and other items schools, colleges,
+ * institutes and book sellers sell or donate (approved by an admin), each item's page, and a parent's
  * "I'm interested" enquiry to the school about one.
  */
 class EduExchangeController extends Controller
@@ -34,9 +34,21 @@ class EduExchangeController extends Controller
             'type' => $request->string('type')->toString(),
             'city' => $request->string('city')->toString(),
             'q' => trim($request->string('q')->toString()),
+            'seller' => trim($request->string('seller')->toString()),
         ];
 
         $query = $this->visibleListings();
+
+        // One seller's items (a book seller's "page", or a school's from its profile): ?seller=slug
+        $seller = null;
+        if ($filters['seller'] !== '') {
+            $seller = Institute::query()->with('user')->where('status', 'approved')->where('slug', $filters['seller'])->first();
+            if ($seller) {
+                $query->where('institute_id', $seller->id);
+            } else {
+                $filters['seller'] = '';
+            }
+        }
 
         if (array_key_exists($filters['category'], InstituteMaterial::CATEGORIES)) {
             // (Books takes book sets too)
@@ -85,6 +97,7 @@ class EduExchangeController extends Controller
             'counts' => $this->stats(),
             'cities' => $cities,
             'filters' => $filters,
+            'seller' => $seller,
             'categoryOptions' => InstituteMaterial::CATEGORIES,
             'conditionOptions' => InstituteMaterial::CONDITIONS,
         ]);

@@ -27,6 +27,9 @@ class InstituteStatusMail extends Mailable
         $institute->loadMissing('user');
 
         $institutionName = $institute->institution_name ?: $institute->user?->name ?: 'Institute';
+        // "Book Seller" for a book seller's shop; the schools' wording for the rest
+        $isSeller = $institute->isBookSellerProfile();
+        $label = $isSeller ? 'Book Seller' : 'School / Institute';
         $status = match ($action) {
             'pending' => 'Under observation',
             'approved' => 'Approved',
@@ -43,14 +46,18 @@ class InstituteStatusMail extends Mailable
                 'status' => $status,
                 'profile_url' => $action === 'approved' ? $institute->publicUrl() : null,
                 'reason' => filled($reason) ? trim($reason) : null,
+                'account_label' => strtolower($label),
+                'portal_label' => $isSeller ? 'Book Seller Portal' : 'Institute Portal',
+                'name_label' => $isSeller ? 'Shop / seller' : 'Institution',
+                'is_seller' => $isSeller,
             ],
             action: $action,
             subjectLine: match ($action) {
-                'pending' => 'Welcome to SoilNWater - Your School / Institute Profile Is Under Observation',
-                'approved' => 'Your School / Institute Account Has Been Approved',
-                'rejected' => 'School / Institute Application Update',
-                'deleted' => 'School / Institute Account Removed',
-                default => 'School / Institute Account Update',
+                'pending' => 'Welcome to SoilNWater - Your '.$label.' Profile Is Under Observation',
+                'approved' => 'Your '.$label.' Account Has Been Approved',
+                'rejected' => $label.' Application Update',
+                'deleted' => $label.' Account Removed',
+                default => $label.' Account Update',
             },
         );
     }

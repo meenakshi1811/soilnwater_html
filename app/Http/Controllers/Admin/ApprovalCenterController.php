@@ -189,7 +189,7 @@ class ApprovalCenterController extends Controller
             ->map(fn (InstituteMaterial $material): array => $this->makeItem(
                 'institute_material',
                 'school-materials',
-                'School books & uniforms',
+                'Books & uniforms (Edu Exchange)',
                 'fa-book-open-reader',
                 $material->id,
                 $material->title,
@@ -434,7 +434,7 @@ class ApprovalCenterController extends Controller
             'premium-payments' => 'Premium payments',
             'educators' => 'Teachers / Tutors',
             'study-materials' => 'Study materials',
-            'school-materials' => 'School books & uniforms',
+            'school-materials' => 'Books & uniforms (Edu Exchange)',
             'child-profiles' => 'Child profiles',
         ];
     }

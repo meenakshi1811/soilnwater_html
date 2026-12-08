@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\EducatorController;
 use App\Http\Controllers\Admin\InstituteController;
 use App\Http\Controllers\Admin\SchoolController;
 use App\Http\Controllers\Admin\CollegeController;
+use App\Http\Controllers\Admin\BookSellerController;
 use App\Http\Controllers\Admin\ParentProfileController as AdminParentProfileController;
 use App\Http\Controllers\Admin\StudyMaterialApprovalController;
 use App\Http\Controllers\Admin\ContactSupportController;
@@ -525,8 +526,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/school/pending', [InstitutePendingController::class, 'show'])->name('school.pending');
     Route::get('/college/pending', [InstitutePendingController::class, 'show'])->name('college.pending');
     Route::get('/institute/pending', [InstitutePendingController::class, 'show'])->name('institute.pending');
+    Route::get('/book-seller/pending', [InstitutePendingController::class, 'show'])->name('book-seller.pending');
 
     require __DIR__.'/includes/school_institute_portal.php';
+    require __DIR__.'/includes/book_seller_portal.php';
 
     Route::prefix('educator')->name('educator.')->middleware(['educator.account'])->group(function () {
         Route::get('/dashboard', [EducatorDashboardController::class, 'dashboard'])->middleware('educator')->name('dashboard');
@@ -997,6 +1000,21 @@ Route::prefix('admin')->name('admin.')->middleware('admin.or.module')->group(fun
             Route::prefix('/{managedInstitute}/manage')->name('manage.')
                 ->middleware(ResolveManagedInstitute::class.':institute')
                 ->group(base_path('routes/includes/institute_manage.php'));
+        });
+
+        Route::prefix('book-sellers')->name('book-sellers.')->group(function () {
+            Route::get('/', [BookSellerController::class, 'index'])->name('index');
+            Route::get('/data', [BookSellerController::class, 'data'])->name('data');
+            Route::get('/{institute}', [BookSellerController::class, 'show'])->name('show');
+            Route::get('/{institute}/edit', [BookSellerController::class, 'edit'])->name('edit');
+            Route::put('/{institute}', [BookSellerController::class, 'update'])->name('update');
+            Route::post('/{institute}/approve', [BookSellerController::class, 'approve'])->name('approve');
+            Route::post('/{institute}/reject', [BookSellerController::class, 'reject'])->name('reject');
+            Route::delete('/{institute}', [BookSellerController::class, 'destroy'])->name('destroy');
+            // The shop's profile and Books & Uniforms
+            Route::prefix('/{managedInstitute}/manage')->name('manage.')
+                ->middleware(ResolveManagedInstitute::class.':book_seller')
+                ->group(base_path('routes/includes/book_seller_manage.php'));
         });
 
         Route::prefix('colleges')->name('colleges.')->group(function () {

@@ -22,8 +22,13 @@
             <p class="ems-kicker mb-1">{{ $institute->roleLabel() }}</p>
             <h2 class="admin-title mb-1">Books &amp; Uniforms</h2>
             <p class="mb-0 text-secondary">
-                Sell or donate the books, book sets, uniforms and other items your students need. Parents see each listing
-                on your profile and in Edu Exchange{{ $byAdmin ? '' : ' once an admin approves it' }}, and contact you directly.
+                @if($institute->isBookSellerProfile())
+                    Sell or donate books, book sets, uniforms, stationery and other education items. Students and parents see each
+                    listing in Edu Exchange{{ $byAdmin ? '' : ' once an admin approves it' }}, and contact you directly.
+                @else
+                    Sell or donate the books, book sets, uniforms and other items your students need. Parents see each listing
+                    on your profile and in Edu Exchange{{ $byAdmin ? '' : ' once an admin approves it' }}, and contact you directly.
+                @endif
             </p>
         </div>
         @if($institute->isApproved())
@@ -275,7 +280,7 @@
                                 <p>Anything parents should know, e.g. where and when to collect it.</p>
                             </div>
                         </div>
-                        <textarea class="form-control" id="mat_description" name="description" rows="4" maxlength="5000" placeholder="e.g. Collect from the school office, Monday to Saturday, 9 am to 1 pm."></textarea>
+                        <textarea class="form-control" id="mat_description" name="description" rows="4" maxlength="5000" placeholder="{{ $institute->isBookSellerProfile() ? 'e.g. Collect from our shop, Monday to Saturday, 10 am to 7 pm. Home delivery in the city on request.' : 'e.g. Collect from the school office, Monday to Saturday, 9 am to 1 pm.' }}"></textarea>
                     </section>
 
                     <div class="inst-mat-submit">

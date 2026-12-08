@@ -23,7 +23,7 @@
             @endif
         </p>
         @if($institute)
-            <p class="small text-muted">Institution: <strong>{{ $institute->displayName() }}</strong></p>
+            <p class="small text-muted">{{ $institute->isBookSellerProfile() ? 'Shop / seller' : 'Institution' }}: <strong>{{ $institute->displayName() }}</strong></p>
         @endif
         <form method="POST" action="{{ route('logout') }}" class="mt-4">
             @csrf

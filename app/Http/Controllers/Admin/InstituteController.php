@@ -86,7 +86,7 @@ class InstituteController extends Controller
             })
             ->addColumn('public_page_link', function (Institute $institute): string {
                 if ($institute->isApproved()) {
-                    return '<a class="service-page-link" href="'.route($this->publicRouteName, $institute->slug).'" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i><span>View page</span></a>';
+                    return '<a class="service-page-link" href="'.e($institute->publicUrl()).'" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i><span>View page</span></a>';
                 }
 
                 return '<span class="text-muted">—</span>';
@@ -175,7 +175,9 @@ class InstituteController extends Controller
             'display_name' => ['nullable', 'string', 'max:255'],
             'contact_person' => ['nullable', 'string', 'max:255'],
             'slug' => ['required', 'string', 'max:120', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique('institutes', 'slug')->ignore($institute->id)],
-            'institution_type' => ['required', 'string', 'in:school,college,university,coaching,other'],
+            'institution_type' => ['required', 'string', Rule::in($this->ownerRole === 'book_seller'
+                ? array_keys(\App\Support\SchoolInstituteHelper::institutionTypeOptions('book_seller'))
+                : ['school', 'college', 'university', 'coaching', 'other'])],
             // (the form has one of the two: board for schools, university for colleges and institutes)
             'board_affiliation' => ['nullable', 'string', 'max:255'],
             'university_affiliation' => ['nullable', 'string', 'max:255'],

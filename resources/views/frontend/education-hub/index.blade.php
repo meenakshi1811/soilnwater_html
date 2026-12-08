@@ -51,6 +51,12 @@
         ]],
     ];
 
+    // A shop or seller of books, uniforms and stationery signs up (a book seller goes to their portal)
+    $hubViewer = auth()->user();
+    [$bookSellerUrl, $bookSellerLabel] = $hubViewer?->isBookSeller()
+        ? [\App\Support\UserDashboard::url($hubViewer), 'My Book Seller Portal']
+        : [route('register', ['role' => 'book_seller']), 'Sell as a Book Seller'];
+
     $heroChips = [
         ['label' => 'Study Materials', 'icon' => 'fa-book-open', 'tone' => 'blue', 'url' => route('study-materials.notes')],
         ['label' => 'Find Teachers', 'icon' => 'fa-users', 'tone' => 'purple', 'url' => route('educator.index')],
@@ -62,8 +68,8 @@
     $features = [
         ['title' => 'Courses & Online Learning', 'text' => 'Academic, skill and professional courses.', 'art' => 'courses', 'tone' => 'blue', 'button' => 'Explore Courses', 'url' => route('education.courses')],
         ['title' => 'Jobs & Careers', 'text' => 'Jobs, internships, apprenticeships and teaching opportunities.', 'art' => 'jobs', 'tone' => 'purple', 'button' => 'Explore Jobs', 'url' => route('education.jobs')],
-        // (hidden for now; bring it back by removing the // below)
-        // ['title' => 'Projects & Innovation', 'text' => 'Showcase science, engineering and creative projects.', 'art' => 'projects', 'tone' => 'orange', 'button' => 'Explore Projects', 'url' => route('community.index', ['type' => 'science-technology'])],
+        // (in the place of the hidden "Projects & Innovation" card: Edu Exchange, the books & uniforms marketplace)
+        ['title' => 'Edu Exchange', 'text' => 'Buy, sell, donate or exchange books, uniforms and stationery.', 'art' => 'exchange', 'tone' => 'orange', 'button' => 'Explore Edu Exchange', 'url' => route('edu-exchange.index')],
         ['title' => 'Scholarships', 'text' => 'Find scholarships, fellowships and financial support.', 'art' => 'scholarships', 'tone' => 'green', 'button' => 'View Scholarships', 'url' => route('education.scholarships')],
     ];
 
@@ -95,6 +101,9 @@
                             @foreach($categories as $category)
                                 <li><a href="{{ $category['url'] }}"><i class="fa-solid {{ $category['icon'] }}" aria-hidden="true"></i> {{ $category['label'] }}</a></li>
                             @endforeach
+                            {{-- Edu Exchange: books, uniforms and stationery, and the sellers' sign-up --}}
+                            <li><a href="{{ route('edu-exchange.index') }}"><i class="fa-solid fa-arrow-right-arrow-left" aria-hidden="true"></i> Edu Exchange (Books &amp; Uniforms)</a></li>
+                            <li><a href="{{ $bookSellerUrl }}"><i class="fa-solid fa-store" aria-hidden="true"></i> {{ $bookSellerLabel }}</a></li>
                         </ul>
                     </details>
                 </li>
@@ -325,7 +334,7 @@
             </section>
         </div>
 
-        {{-- Courses, jobs, projects, scholarships --}}
+        {{-- Courses, jobs, Edu Exchange, scholarships --}}
         <div class="eh-features">
             @foreach($features as $feature)
                 <a href="{{ $feature['url'] }}" class="eh-feature eh-feature--{{ $feature['tone'] }}">

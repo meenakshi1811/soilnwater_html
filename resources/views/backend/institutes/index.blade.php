@@ -26,13 +26,13 @@
             <table id="institutesTable" class="table table-bordered align-middle w-100" data-admin-base="{{ rtrim(route(($adminRoutePrefix ?? 'admin.institutes').'.index'), '/') }}">
                 <thead>
                 <tr>
-                    <th>Institution</th>
+                    <th>{{ ($ownerRole ?? '') === 'book_seller' ? 'Seller' : 'Institution' }}</th>
                     <th>Type</th>
                     <th>Email</th>
                     <th>Phone</th>
                     <th>City</th>
                     <th>Status</th>
-                    <th>Public page</th>
+                    <th>{{ ($ownerRole ?? '') === 'book_seller' ? 'Listings' : 'Public page' }}</th>
                     <th>Registered</th>
                     <th>Last Viewed</th>
                     <th class="text-end">Actions</th>
@@ -45,6 +45,11 @@
 
 @php
     $entityName = $entityLabel ?? 'Institute';
+    // Book sellers have no board, university or public profile page
+    $isSellerAdmin = ($ownerRole ?? '') === 'book_seller';
+    $typeOptions = $isSellerAdmin
+        ? \App\Support\SchoolInstituteHelper::institutionTypeOptions('book_seller')
+        : (\App\Support\SchoolInstituteHelper::institutionTypeOptions($ownerRole ?? 'institute') + ['school' => 'School', 'college' => 'College', 'university' => 'University', 'coaching' => 'Coaching Institute', 'other' => 'Other']);
 @endphp
 <div class="modal fade" id="instituteEditModal" tabindex="-1" aria-labelledby="instituteEditModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
@@ -72,17 +77,22 @@
                         <div class="col-md-6">
                             <label class="form-label" for="instituteSlug">Page address</label>
                             <input type="text" name="slug" id="instituteSlug" class="form-control" required>
-                            <small class="text-muted">/{{ \App\Support\SchoolInstituteHelper::listingContext($ownerRole ?? 'institute') }}/<span id="instituteSlugPreview">slug</span></small>
+                            @if($isSellerAdmin)
+                                <small class="text-muted">/edu-exchange?seller=<span id="instituteSlugPreview">slug</span></small>
+                            @else
+                                <small class="text-muted">/{{ \App\Support\SchoolInstituteHelper::listingContext($ownerRole ?? 'institute') }}/<span id="instituteSlugPreview">slug</span></small>
+                            @endif
                         </div>
                         <div class="col-md-6">
                             <label class="form-label" for="instituteType">Type</label>
                             <select name="institution_type" id="instituteType" class="form-select" required>
-                                @foreach((\App\Support\SchoolInstituteHelper::institutionTypeOptions($ownerRole ?? 'institute') + ['school' => 'School', 'college' => 'College', 'university' => 'University', 'coaching' => 'Coaching Institute', 'other' => 'Other']) as $typeValue => $typeLabel)
+                                @foreach($typeOptions as $typeValue => $typeLabel)
                                     <option value="{{ $typeValue }}">{{ $typeLabel }}</option>
                                 @endforeach
                             </select>
                         </div>
-                        @if(\App\Models\Institute::roleUsesUniversity($ownerRole ?? 'institute'))
+                        @if($isSellerAdmin)
+                        @elseif(\App\Models\Institute::roleUsesUniversity($ownerRole ?? 'institute'))
                             <div class="col-md-6">
                                 <label class="form-label" for="instituteUniversity">Affiliated university</label>
                                 <input type="text" name="university_affiliation" id="instituteUniversity" class="form-control" placeholder="e.g. HNB Garhwal University" maxlength="255">

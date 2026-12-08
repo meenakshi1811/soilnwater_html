@@ -308,7 +308,7 @@ class InstituteMaterialController extends Controller
 
         $material->loadMissing('institute');
         PortalNotificationService::notifyAdminsOfApprovalRequest(
-            $what.' school listing',
+            $what.' '.strtolower($material->institute?->roleLabel() ?? 'school').' listing',
             $material->title.' ('.($material->institute?->displayName() ?? 'school').')',
             route('admin.approvals.index', ['module' => 'school-materials'])
         );

@@ -755,6 +755,45 @@
                 </details>
             </li>
 
+        @elseif($educationProviderApproved && $user->isBookSeller())
+            {{-- A book seller: their shop profile, listings and enquiries (no school pages) --}}
+            <li>
+                <a class="{{ request()->routeIs('book-seller.materials.*') ? 'active' : '' }}" href="{{ route('book-seller.materials.index') }}">
+                    <i class="fa-solid fa-book-open-reader"></i>
+                    <span>Books &amp; Uniforms</span>
+                </a>
+            </li>
+            <li>
+                <a class="{{ request()->routeIs('book-seller.enquiries.*') ? 'active' : '' }}" href="{{ route('book-seller.enquiries.index') }}">
+                    <i class="fa-solid fa-envelope-open-text"></i>
+                    <span>Enquiries</span>
+                </a>
+            </li>
+            <li>
+                <a class="{{ request()->routeIs('book-seller.profile.*') ? 'active' : '' }}" href="{{ route('book-seller.profile.edit') }}">
+                    <i class="fa-solid fa-store"></i>
+                    <span>Shop Profile</span>
+                </a>
+            </li>
+            <li>
+                <a href="{{ route('edu-exchange.index') }}" target="_blank" rel="noopener">
+                    <i class="fa-solid fa-arrow-right-arrow-left"></i>
+                    <span>Edu Exchange</span>
+                </a>
+            </li>
+            <li>
+                <a class="{{ request()->routeIs('offers.*') || request()->routeIs('post-offer') ? 'active' : '' }}" href="{{ route('offers.index') }}">
+                    <i class="fa-solid fa-tags"></i>
+                    <span>My Offers</span>
+                </a>
+            </li>
+            <li>
+                <a class="{{ request()->routeIs('ads.*') ? 'active' : '' }}" href="{{ route('ads.index') }}">
+                    <i class="fa-solid fa-rectangle-ad"></i>
+                    <span>My Ads</span>
+                </a>
+            </li>
+
         @elseif($educationProviderApproved)
             <li class="admin-sidebar-group">
                 <details {{ $providerPagesMenuActive ? 'open' : '' }}>

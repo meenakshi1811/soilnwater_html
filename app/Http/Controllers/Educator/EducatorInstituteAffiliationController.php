@@ -16,6 +16,7 @@ class EducatorInstituteAffiliationController extends Controller
 
         $institutes = Institute::query()
             ->approved()
+            ->educational()
             ->when($query !== '', function ($builder) use ($query): void {
                 $builder->where(function ($inner) use ($query): void {
                     $inner->where('institution_name', 'like', '%'.$query.'%')
@@ -55,7 +56,7 @@ class EducatorInstituteAffiliationController extends Controller
             'subject' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $institute = Institute::query()->approved()->findOrFail($validated['institute_id']);
+        $institute = Institute::query()->approved()->educational()->findOrFail($validated['institute_id']);
 
         if (EducatorInstituteAffiliation::query()
             ->where('educator_id', $educator->id)

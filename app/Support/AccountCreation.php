@@ -20,6 +20,7 @@ final class AccountCreation
             'school' => 'schools',
             'college' => 'colleges',
             'institute' => 'institutes',
+            'book_seller' => 'book_sellers',
         ];
     }
 

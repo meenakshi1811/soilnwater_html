@@ -9,7 +9,7 @@
 @section('content')
 @php
     // The listings come from EduExchangeController: books, uniforms and other items schools,
-    // colleges and institutes sell or donate (approved by an admin). Each chip filters by a category.
+    // colleges, institutes and book sellers sell or donate (approved by an admin). Each chip filters by a category.
     $categories = [
         ['label' => 'Books', 'img' => 'cat-books', 'filter' => 'book'],
         ['label' => 'School Uniforms & Dresses', 'img' => 'cat-uniforms', 'filter' => 'uniform'],
@@ -47,7 +47,7 @@
     $stats = [
         ['value' => number_format($counts['listings']), 'label' => 'Listings', 'icon' => 'fa-tags', 'tone' => 'green'],
         ['value' => number_format($counts['donations']), 'label' => 'Free Donations', 'icon' => 'fa-heart', 'tone' => 'red'],
-        ['value' => number_format($counts['sellers']), 'label' => 'Schools & Institutes', 'icon' => 'fa-school', 'tone' => 'green'],
+        ['value' => number_format($counts['sellers']), 'label' => 'Schools & Sellers', 'icon' => 'fa-school', 'tone' => 'green'],
         ['value' => number_format($counts['members']), 'label' => 'Community Members', 'icon' => 'fa-user-group', 'tone' => 'blue'],
     ];
 @endphp
@@ -108,6 +108,9 @@
                     <option value="{{ $city }}" @selected($filters['city'] === $city)>{{ $city }}</option>
                 @endforeach
             </select>
+            @if ($filters['seller'] !== '')
+                <input type="hidden" name="seller" value="{{ $filters['seller'] }}">
+            @endif
             <div class="ex-filters__search">
                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                 <input type="search" name="q" value="{{ $filters['q'] }}" maxlength="100" placeholder="Search for books, uniforms, stationery, bags..." aria-label="Search">
@@ -117,6 +120,30 @@
 
         <div class="ex-market" id="ex-listings">
             <div>
+                {{-- One seller's items (?seller=slug): who they are, and back to everyone's --}}
+                @if ($seller)
+                    <div class="ex-card ex-seller-head">
+                        @if ($seller->logoUrl())
+                            <img src="{{ $seller->logoUrl() }}" alt="" class="ex-seller-head__logo" width="56" height="56">
+                        @else
+                            <span class="ex-seller-head__logo ex-seller-head__logo--icon"><i class="fa-solid {{ $seller->isBookSellerProfile() ? 'fa-store' : 'fa-school' }}" aria-hidden="true"></i></span>
+                        @endif
+                        <div class="ex-seller-head__text">
+                            <span class="ex-seller-head__kicker"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Verified {{ strtolower($seller->roleLabel()) }}</span>
+                            <h2>Items from {{ $seller->displayName() }}</h2>
+                            @if ($seller->locationLabel())
+                                <p><i class="fa-solid fa-location-dot" aria-hidden="true"></i> {{ $seller->locationLabel() }}</p>
+                            @endif
+                        </div>
+                        <div class="ex-seller-head__actions">
+                            @unless ($seller->isBookSellerProfile())
+                                <a href="{{ $seller->publicUrl() }}" class="ex-btn ex-btn--outline-gray">View profile</a>
+                            @endunless
+                            <a href="{{ route('edu-exchange.index') }}#ex-listings" class="ex-btn ex-btn--outline-green">All sellers</a>
+                        </div>
+                    </div>
+                @endif
+
                 {{-- Tabs --}}
                 <nav class="ex-tabs" aria-label="Quick filters">
                     @foreach ($tabs as $tab)
@@ -134,7 +161,7 @@
                     <div class="ex-card ex-empty">
                         <i class="fa-solid fa-box-open" aria-hidden="true"></i>
                         <h3>{{ $hasFilters ? 'No items match these filters' : 'No items listed yet' }}</h3>
-                        <p>{{ $hasFilters ? 'Try another category or location, or clear the filters.' : 'Schools, colleges and institutes will list their books, uniforms and other items here soon.' }}</p>
+                        <p>{{ $hasFilters ? 'Try another category or location, or clear the filters.' : 'Schools, colleges, institutes and book sellers will list their books, uniforms and other items here soon.' }}</p>
                         @if ($hasFilters)
                             <a href="{{ route('edu-exchange.index') }}#ex-listings" class="ex-btn ex-btn--outline-green">Clear filters</a>
                         @endif
@@ -161,7 +188,7 @@
                                 @else
                                     <div class="ex-item__price">{{ $item->priceLabel() ?? 'Ask for price' }} @if ($item->mrpLabel())<s class="ex-item__mrp">{{ $item->mrpLabel() }}</s>@endif</div>
                                 @endif
-                                <div class="ex-item__loc" title="{{ $item->institute?->displayName() }}"><i class="fa-solid fa-school"></i>{{ $item->institute?->displayName() }}{{ $item->institute?->city ? ', '.$item->institute->city : '' }}</div>
+                                <div class="ex-item__loc" title="{{ $item->institute?->displayName() }}"><i class="fa-solid {{ $item->institute?->user?->role === 'book_seller' ? 'fa-store' : 'fa-school' }}"></i>{{ $item->institute?->displayName() }}{{ $item->institute?->city ? ', '.$item->institute->city : '' }}</div>
                                 <div class="ex-item__actions">
                                     <a href="{{ $item->publicUrl() }}" class="ex-btn ex-btn--green ex-btn--sm">View Details</a>
                                     <a href="{{ $item->publicUrl() }}#enquire" class="ex-btn ex-btn--outline-gray ex-btn--sm"><i class="fa-solid fa-envelope"></i>Enquire</a>

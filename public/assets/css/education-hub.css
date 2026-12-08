@@ -805,8 +805,8 @@
 /* ---------- Courses, jobs, projects, scholarships: four tinted cards with an illustration ---------- */
 .eh-features {
   display: grid;
-  /* one column per card (three now: Courses, Jobs, Scholarships) */
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* one column per card (four: Courses, Jobs, Edu Exchange, Scholarships) */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1.75rem;
   margin-top: 1.75rem;
 }
@@ -2346,10 +2346,10 @@
   }
 }
 
-/* Tablets: the three feature cards side by side (the picture on top), no sliding */
+/* Tablets: the four feature cards two by two (the picture on top), no sliding */
 @media (min-width: 768px) and (max-width: 1199px) {
   .eh-features {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-flow: row;
     grid-auto-columns: auto;
     gap: 1.1rem;

@@ -88,6 +88,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'college' => \App\Http\Middleware\EnsureUserIsCollege::class,
             'institute.account' => EnsureInstituteAccount::class,
             'institute' => EnsureUserIsInstitute::class,
+            'book_seller.account' => \App\Http\Middleware\EnsureBookSellerAccount::class,
+            'book_seller' => \App\Http\Middleware\EnsureUserIsBookSeller::class,
             'student.account' => EnsureStudentAccount::class,
             'child.portal' => \App\Http\Middleware\EnsureChildPortalAccess::class,
             'marketplace.approved' => EnsureMarketplacePostingAccountApproved::class,

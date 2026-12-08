@@ -8,7 +8,7 @@
         lockedRole: null,
 
         isBusinessRole: function (role) {
-            return role === 'vendor' || role === 'consultant' || role === 'service_provider' || role === 'school' || role === 'college' || role === 'institute';
+            return role === 'vendor' || role === 'consultant' || role === 'service_provider' || role === 'school' || role === 'college' || role === 'institute' || role === 'book_seller';
         },
 
         // Business and education accounts: email and date of birth / incorporation are optional
@@ -51,7 +51,7 @@
             $('#createDateOfBirthWrap').toggleClass('d-none', showBusiness);
             $('#createProfileImageWrap').toggleClass('d-none', !showProfileImage);
             // (a school's or institute's picture is its logo)
-            $('#createProfileImageLabel').text(role === 'school' || role === 'college' || role === 'institute' ? 'Logo' : 'Profile Image');
+            $('#createProfileImageLabel').text(role === 'school' || role === 'college' || role === 'institute' || role === 'book_seller' ? 'Logo' : 'Profile Image');
             $('#createGstNumberWrap').toggleClass('d-none', !showGst);
             // (email and date of birth: required only for a general user)
             $('#createUserForm .js-create-optional').toggleClass('d-none', !this.isOptionalContactRole(role));
