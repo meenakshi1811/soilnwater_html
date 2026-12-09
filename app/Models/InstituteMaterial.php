@@ -34,7 +34,24 @@ class InstituteMaterial extends Model
     public const CONDITIONS = [
         'new' => 'New',
         'like_new' => 'Like new',
+        'good' => 'Good',
         'used' => 'Used',
+        'needs_repair' => 'Needs minor repair',
+    ];
+
+    /** Who a free item is for (the same choices as the Edu Exchange donation form) */
+    public const DONATION_FOR = [
+        'individual' => 'Individual student / family',
+        'school' => 'School / college',
+        'ngo' => 'NGO / organisation',
+        'open' => 'Open donation (any verified need)',
+    ];
+
+    /** How a free item is handed over (the same choices as the Edu Exchange donation form) */
+    public const HANDOVER = [
+        'pickup' => ['Pickup from us', 'Recipient can collect', 'fa-person-walking'],
+        'deliver' => ['We can deliver', 'Within our city', 'fa-box-open'],
+        'courier' => ['Courier / shipping', 'By arrangement', 'fa-truck-fast'],
     ];
 
     public const GENDERS = [
@@ -68,6 +85,8 @@ class InstituteMaterial extends Model
         'institute_id',
         'category',
         'listing_type',
+        'donation_for',
+        'handover',
         'title',
         'class_label',
         'subject',
@@ -281,6 +300,9 @@ class InstituteMaterial extends Model
             'Brand' => $this->brand,
             'Condition' => $this->conditionLabel(),
             'In stock' => $this->quantity !== null ? number_format($this->quantity) : null,
+            // (a free item: who it is for and how it is handed over)
+            'Donation for' => $this->isDonation() ? (self::DONATION_FOR[$this->donation_for] ?? null) : null,
+            'Handover' => $this->isDonation() ? (self::HANDOVER[$this->handover][0] ?? null) : null,
         ];
 
         return array_filter($rows, fn ($value) => filled($value));
@@ -317,6 +339,8 @@ class InstituteMaterial extends Model
         return [
             'category' => $this->category,
             'listing_type' => $this->listing_type,
+            'donation_for' => $this->donation_for,
+            'handover' => $this->handover,
             'title' => $this->title,
             'class_label' => $this->class_label,
             'subject' => $this->subject,
@@ -345,5 +369,26 @@ class InstituteMaterial extends Model
     public function publicUrl(): string
     {
         return route('edu-exchange.items.show', $this);
+    }
+
+    /* The Edu Exchange grid shows these next to members' donations (EduDonation has the same) */
+
+    /** Who lists it, e.g. "Doon Book Depot, Dehradun" */
+    public function listerLine(): string
+    {
+        $institute = $this->institute;
+
+        return trim(($institute?->displayName() ?? '').($institute?->city ? ', '.$institute->city : ''), ', ');
+    }
+
+    public function listerIcon(): string
+    {
+        return $this->institute?->user?->role === 'book_seller' ? 'fa-store' : 'fa-school';
+    }
+
+    /** "Class 5" and the like, after the category and condition on a card */
+    public function cardExtra(): ?string
+    {
+        return $this->class_label;
     }
 }

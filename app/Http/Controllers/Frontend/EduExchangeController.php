@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
 use App\Mail\InstituteEnquiryReceivedMail;
+use App\Models\EduDonation;
 use App\Models\Institute;
 use App\Models\InstituteEnquiry;
 use App\Models\InstituteMaterial;
@@ -11,6 +12,7 @@ use App\Models\State;
 use App\Models\User;
 use App\Services\PortalNotificationService;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -80,17 +82,26 @@ class EduExchangeController extends Controller
             });
         }
 
-        $listings = $query->forDisplay()->paginate(18)->withQueryString();
+        // Members' donations (approved), in the same grid: not for one seller's items or "For sale"
+        $donations = $seller === null ? $this->filteredDonations($filters) : null;
 
-        // The cities that have listings, for the Location filter
+        $listings = $donations
+            ? $this->mixedListings($query, $donations)
+            : $query->forDisplay()->paginate(18)->withQueryString();
+
+        // The cities that have listings (schools' and sellers', and members' donations), for the Location filter
         $cities = Institute::query()
             ->where('status', 'approved')
             ->whereHas('materials', fn (Builder $materials) => $materials->publiclyVisible())
             ->whereNotNull('city')
             ->where('city', '!=', '')
             ->distinct()
-            ->orderBy('city')
-            ->pluck('city');
+            ->pluck('city')
+            ->merge(EduDonation::query()->donations()->publiclyVisible()->distinct()->pluck('city'))
+            ->filter()
+            ->unique()
+            ->sort()
+            ->values();
 
         return view('frontend.edu-exchange.index', [
             'listings' => $listings,
@@ -103,6 +114,92 @@ class EduExchangeController extends Controller
         ]);
     }
 
+    /**
+     * Members' approved donations matching the filters, or null when none can match (e.g. the
+     * Book sets category, or For sale). Their types map onto the listings' categories.
+     *
+     * @param  array<string, string>  $filters
+     */
+    private function filteredDonations(array $filters): ?Builder
+    {
+        if ($filters['type'] === 'sell') {
+            return null;
+        }
+
+        $query = EduDonation::query()->donations()->publiclyVisible();
+
+        if (array_key_exists($filters['category'], InstituteMaterial::CATEGORIES)) {
+            $types = match ($filters['category']) {
+                'book' => ['book'],
+                'uniform' => ['uniform'],
+                'stationery' => ['stationery'],
+                'other' => ['equipment', 'other'],
+                default => [],
+            };
+            if ($types === []) {
+                return null;
+            }
+            $query->whereIn('item_type', $types);
+        }
+        if (array_key_exists($filters['condition'], InstituteMaterial::CONDITIONS)) {
+            $query->where('item_condition', $filters['condition']);
+        }
+        if ($filters['city'] !== '') {
+            $query->where('city', $filters['city']);
+        }
+        if ($filters['q'] !== '') {
+            $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $filters['q']).'%';
+            $query->where(fn (Builder $search) => $search
+                ->where('title', 'like', $like)
+                ->orWhere('description', 'like', $like)
+                ->orWhere('city', 'like', $like));
+        }
+
+        return $query;
+    }
+
+    /**
+     * The schools' and sellers' listings and the members' donations, one page of both: available
+     * listings and donations first, then the newest. (One query of ids over both tables, then each
+     * page's records.)
+     */
+    private function mixedListings(Builder $materials, Builder $donations): \Illuminate\Pagination\LengthAwarePaginator
+    {
+        $materialRows = (clone $materials)->toBase()->select([
+            DB::raw("'material' as kind"),
+            'institute_materials.id',
+            DB::raw("case when institute_materials.status = 'available' then 0 else 1 end as rank_order"),
+            'institute_materials.updated_at as sort_at',
+        ]);
+        $donationRows = (clone $donations)->toBase()->select([
+            DB::raw("'donation' as kind"),
+            'edu_donations.id',
+            DB::raw('0 as rank_order'),
+            'edu_donations.updated_at as sort_at',
+        ]);
+
+        $page = DB::query()
+            ->fromSub($materialRows->unionAll($donationRows), 'listing_rows')
+            ->orderBy('rank_order')
+            ->orderByDesc('sort_at')
+            ->orderByDesc('id')
+            ->paginate(18)
+            ->withQueryString();
+
+        $rows = collect($page->items());
+        $materialModels = InstituteMaterial::query()->with('institute.user')
+            ->whereIn('id', $rows->where('kind', 'material')->pluck('id'))->get()->keyBy('id');
+        $donationModels = EduDonation::query()->with('user')
+            ->whereIn('id', $rows->where('kind', 'donation')->pluck('id'))->get()->keyBy('id');
+
+        $page->setCollection($rows
+            ->map(fn ($row) => $row->kind === 'material' ? $materialModels->get($row->id) : $donationModels->get($row->id))
+            ->filter()
+            ->values());
+
+        return $page;
+    }
+
     /** The Post a Listing form (still static): its State dropdown from the states table */
     public function postListing(): View
     {
@@ -111,7 +208,7 @@ class EduExchangeController extends Controller
         ]);
     }
 
-    /** The donation / request form (still static): its State dropdown from the states table */
+    /** The donation / request form (EduDonationController::store): its State dropdown from the states table */
     public function donateForm(): View
     {
         return view('frontend.edu-exchange.donate', [
@@ -230,8 +327,9 @@ class EduExchangeController extends Controller
     {
         return Cache::remember('edu_exchange.stats', now()->addMinutes(10), function (): array {
             return [
-                'listings' => $this->visibleListings()->count(),
-                'donations' => $this->visibleListings()->where('listing_type', 'donate')->count(),
+                // (members' approved donations count as listings and donations too)
+                'listings' => $this->visibleListings()->count() + EduDonation::query()->donations()->publiclyVisible()->count(),
+                'donations' => $this->visibleListings()->where('listing_type', 'donate')->count() + EduDonation::query()->donations()->publiclyVisible()->count(),
                 'sellers' => Institute::query()
                     ->where('status', 'approved')
                     ->whereHas('materials', fn (Builder $materials) => $materials->publiclyVisible())

@@ -65,7 +65,7 @@
                     <a href="#ex-listings" class="ex-btn ex-btn--green"><i class="fa-solid fa-store"></i>Browse Listings</a>
                     <a href="{{ route('edu-exchange.post') }}" class="ex-btn ex-btn--outline-green"><i class="fa-solid fa-plus"></i>Post a Listing</a>
                     <a href="{{ route('edu-exchange.give-back') }}" class="ex-btn ex-btn--outline-red"><i class="fa-solid fa-heart"></i>Donate Items</a>
-                    <a href="#ex-listings" class="ex-btn ex-btn--outline-gray"><i class="fa-solid fa-magnifying-glass"></i>Wanted Items</a>
+                    <a href="{{ route('edu-exchange.wanted') }}" class="ex-btn ex-btn--outline-gray"><i class="fa-solid fa-magnifying-glass"></i>Wanted Items</a>
                 </div>
             </div>
             @include('frontend.edu-exchange.partials.hero-art', ['key' => 'hero-marketplace'])
@@ -182,13 +182,14 @@
                                     @endunless
                                 </a>
                                 <h3 class="ex-item__title" title="{{ $item->title }}"><a href="{{ $item->publicUrl() }}">{{ $item->title }}</a></h3>
-                                <div class="ex-item__meta">{{ $item->categoryLabel() }} &nbsp;|&nbsp; {{ $item->conditionLabel() }}{{ $item->class_label ? ' · '.$item->class_label : '' }}</div>
+                                <div class="ex-item__meta">{{ $item->categoryLabel() }} &nbsp;|&nbsp; {{ $item->conditionLabel() }}{{ $item->cardExtra() ? ' · '.$item->cardExtra() : '' }}</div>
                                 @if ($item->isDonation())
                                     <div class="ex-item__price ex-item__price--donate">Free (Donation)</div>
                                 @else
                                     <div class="ex-item__price">{{ $item->priceLabel() ?? 'Ask for price' }} @if ($item->mrpLabel())<s class="ex-item__mrp">{{ $item->mrpLabel() }}</s>@endif</div>
                                 @endif
-                                <div class="ex-item__loc" title="{{ $item->institute?->displayName() }}"><i class="fa-solid {{ $item->institute?->user?->role === 'book_seller' ? 'fa-store' : 'fa-school' }}"></i>{{ $item->institute?->displayName() }}{{ $item->institute?->city ? ', '.$item->institute->city : '' }}</div>
+                                {{-- (a school's or seller's listing, or a member's donation) --}}
+                                <div class="ex-item__loc" title="{{ $item->listerLine() }}"><i class="fa-solid {{ $item->listerIcon() }}"></i>{{ $item->listerLine() }}</div>
                                 <div class="ex-item__actions">
                                     <a href="{{ $item->publicUrl() }}" class="ex-btn ex-btn--green ex-btn--sm">View Details</a>
                                     <a href="{{ $item->publicUrl() }}#enquire" class="ex-btn ex-btn--outline-gray ex-btn--sm"><i class="fa-solid fa-envelope"></i>Enquire</a>

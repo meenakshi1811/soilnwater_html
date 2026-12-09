@@ -241,6 +241,23 @@
                                 <label class="form-label" for="mat_quantity">Quantity in stock</label>
                                 <input type="number" class="form-control" id="mat_quantity" name="quantity" min="0" max="1000000" placeholder="e.g. 25">
                             </div>
+                            {{-- A donation: who it is for and how it is handed over (as on the Edu Exchange donate form) --}}
+                            <div class="col-md-4 d-none js-mat-donate-field">
+                                <label class="form-label" for="mat_donation_for">Donation for <span class="text-danger">*</span></label>
+                                <select class="form-select" id="mat_donation_for" name="donation_for">
+                                    @foreach(\App\Models\InstituteMaterial::DONATION_FOR as $key => $label)
+                                        <option value="{{ $key }}" @selected($key === 'open')>{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-4 d-none js-mat-donate-field">
+                                <label class="form-label" for="mat_handover">Delivery / handover <span class="text-danger">*</span></label>
+                                <select class="form-select" id="mat_handover" name="handover">
+                                    @foreach(\App\Models\InstituteMaterial::HANDOVER as $key => [$label, $hint])
+                                        <option value="{{ $key }}">{{ $label }} ({{ strtolower($hint) }})</option>
+                                    @endforeach
+                                </select>
+                            </div>
                             <div class="col-md-4 d-none js-mat-status-wrap">
                                 <label class="form-label" for="mat_status">Status</label>
                                 <select class="form-select" id="mat_status" name="status">

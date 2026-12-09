@@ -111,6 +111,7 @@ final class ModuleSidebar
                     'admin.colleges.*',
                     'admin.institutes.*',
                     'admin.book-sellers.*',
+                    'admin.edu-donations.*',
                     'admin.parent-profiles.*',
                     'admin.child-profiles.*',
                 ],
@@ -174,6 +175,15 @@ final class ModuleSidebar
                         'active_routes' => ['admin.book-sellers.*'],
                         'items' => [
                             ['label' => 'All Book Sellers', 'route' => 'admin.book-sellers.index', 'icon' => 'fa-solid fa-list', 'module' => 'book_sellers', 'action' => 'read', 'active' => 'admin.book-sellers.*'],
+                        ],
+                    ],
+                    // Members' donations and requests from /edu-exchange/donate (Edu Exchange)
+                    'edu_donations' => [
+                        'label' => 'Donations & Requests',
+                        'icon' => 'fa-solid fa-hand-holding-heart',
+                        'active_routes' => ['admin.edu-donations.*'],
+                        'items' => [
+                            ['label' => 'All Donations & Requests', 'route' => 'admin.edu-donations.index', 'icon' => 'fa-solid fa-list', 'module' => 'edu_donations', 'action' => 'read', 'active' => 'admin.edu-donations.*'],
                         ],
                     ],
                 ],

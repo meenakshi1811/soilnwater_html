@@ -17,6 +17,7 @@ use App\Http\Controllers\Admin\InstituteController;
 use App\Http\Controllers\Admin\SchoolController;
 use App\Http\Controllers\Admin\CollegeController;
 use App\Http\Controllers\Admin\BookSellerController;
+use App\Http\Controllers\Admin\EduDonationController as AdminEduDonationController;
 use App\Http\Controllers\Admin\ParentProfileController as AdminParentProfileController;
 use App\Http\Controllers\Admin\StudyMaterialApprovalController;
 use App\Http\Controllers\Admin\ContactSupportController;
@@ -97,6 +98,7 @@ use App\Http\Controllers\Frontend\AdsMarketController;
 use App\Http\Controllers\Frontend\ConsultantStoreController;
 use App\Http\Controllers\Frontend\EducatorProfileController as FrontendEducatorProfileController;
 use App\Http\Controllers\Frontend\EducationHubController;
+use App\Http\Controllers\Frontend\EduDonationController;
 use App\Http\Controllers\Frontend\EduExchangeController;
 use App\Http\Controllers\Frontend\EducatorListingController;
 use App\Http\Controllers\Frontend\EducatorInlineEditController;
@@ -125,6 +127,7 @@ use App\Http\Controllers\ServiceProvider\ServiceProviderPendingController;
 use App\Http\Controllers\ServiceProvider\ServiceProviderProfileController;
 use App\Http\Controllers\ServiceProvider\ServiceProviderPublicPageController;
 use App\Http\Controllers\ServiceProvider\ServiceProviderServiceController;
+use App\Http\Controllers\User\EduDonationController as UserEduDonationController;
 use App\Http\Controllers\User\UserAdController;
 use App\Http\Controllers\UserDashboardController;
 use App\Http\Controllers\Vendor\VendorBranchController;
@@ -334,6 +337,16 @@ Route::post('/edu-exchange/items/{material}/enquiry', [EduExchangeController::cl
 Route::view('/edu-exchange/give-back', 'frontend.edu-exchange.give-back')->name('edu-exchange.give-back');
 Route::get('/edu-exchange/post-listing', [EduExchangeController::class, 'postListing'])->name('edu-exchange.post');
 Route::get('/edu-exchange/donate', [EduExchangeController::class, 'donateForm'])->name('edu-exchange.donate');
+// Members' donations and requests: sent signed in (a visitor gets a "Sign in first" popup), shown once approved
+Route::post('/edu-exchange/donate', [EduDonationController::class, 'store'])->middleware(['auth', 'throttle:10,1'])->name('edu-exchange.donate.store');
+Route::get('/edu-exchange/wanted', [EduDonationController::class, 'wanted'])->name('edu-exchange.wanted');
+Route::get('/edu-exchange/donations/{donation}', [EduDonationController::class, 'show'])->whereNumber('donation')->name('edu-exchange.donations.show');
+Route::post('/edu-exchange/donations/{donation}/enquiry', [EduDonationController::class, 'enquiry'])->whereNumber('donation')->middleware(['auth', 'throttle:10,1'])->name('edu-exchange.donations.enquiry');
+Route::middleware('auth')->prefix('dashboard/edu-donations')->name('user.edu-donations.')->group(function () {
+    Route::get('/', [UserEduDonationController::class, 'index'])->name('index');
+    Route::post('/{donation}/toggle', [UserEduDonationController::class, 'toggle'])->whereNumber('donation')->name('toggle');
+    Route::delete('/{donation}', [UserEduDonationController::class, 'destroy'])->whereNumber('donation')->name('destroy');
+});
 
 Route::get('/teachers-tutors', [EducatorListingController::class, 'index'])->name('educator.index');
 Route::get('/teachers-tutors/listings', [EducatorListingController::class, 'listings'])->name('educator.listings');
@@ -1017,6 +1030,15 @@ Route::prefix('admin')->name('admin.')->middleware('admin.or.module')->group(fun
             Route::prefix('/{managedInstitute}/manage')->name('manage.')
                 ->middleware(ResolveManagedInstitute::class.':book_seller')
                 ->group(base_path('routes/includes/book_seller_manage.php'));
+        });
+
+        // Members' donations and requests from /edu-exchange/donate
+        Route::prefix('edu-donations')->name('edu-donations.')->group(function () {
+            Route::get('/', [AdminEduDonationController::class, 'index'])->name('index');
+            Route::get('/{donation}', [AdminEduDonationController::class, 'show'])->whereNumber('donation')->name('show');
+            Route::post('/{donation}/approve', [AdminEduDonationController::class, 'approve'])->whereNumber('donation')->name('approve');
+            Route::post('/{donation}/decline', [AdminEduDonationController::class, 'decline'])->whereNumber('donation')->name('decline');
+            Route::delete('/{donation}', [AdminEduDonationController::class, 'destroy'])->whereNumber('donation')->name('destroy');
         });
 
         Route::prefix('colleges')->name('colleges.')->group(function () {

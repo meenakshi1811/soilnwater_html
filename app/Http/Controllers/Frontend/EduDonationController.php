@@ -1,0 +1,250 @@
+<?php
+
+namespace App\Http\Controllers\Frontend;
+
+use App\Http\Controllers\Controller;
+use App\Models\EduDonation;
+use App\Models\EduDonationEnquiry;
+use App\Rules\SafeUploadedImage;
+use App\Services\PortalNotificationService;
+use App\Support\InstituteFileUploader;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+/**
+ * Members' donations and requests in Edu Exchange: the /edu-exchange/donate form (signed in), each
+ * one's public page once an admin approves it, its "I'm interested" / "I can help" message, and
+ * the Wanted Items page (the requests).
+ */
+class EduDonationController extends Controller
+{
+    public function store(Request $request): JsonResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'mode' => ['required', Rule::in(array_keys(EduDonation::MODES))],
+            'item_type' => ['required', Rule::in(array_keys(EduDonation::TYPES))],
+            'title' => ['required', 'string', 'min:3', 'max:255'],
+            'description' => ['required', 'string', 'min:10', 'max:800'],
+            'item_condition' => ['required', Rule::in(array_keys(EduDonation::CONDITIONS))],
+            'quantity' => ['required', 'integer', 'min:1', 'max:999'],
+            'donation_for' => ['required', Rule::in(array_keys(EduDonation::DONATION_FOR))],
+            'handover' => ['required', Rule::in(array_keys(EduDonation::HANDOVER))],
+            'state' => ['required', 'string', 'max:120'],
+            'city' => ['required', 'string', 'max:120'],
+            'pincode' => ['nullable', 'string', 'regex:/^[0-9]{6}$/'],
+            'contact_preference' => ['required', Rule::in(array_keys(EduDonation::CONTACT))],
+            'confirm' => ['accepted'],
+            'photos' => ['nullable', 'array', 'max:'.EduDonation::MAX_PHOTOS],
+            'photos.*' => ['nullable', 'image', new SafeUploadedImage(5120, ['jpg', 'jpeg', 'png', 'webp'])],
+        ], [
+            'item_type.required' => 'Please choose what you would like to donate or need.',
+            'title.required' => 'Please enter an item title.',
+            'description.required' => 'Please add a description.',
+            'description.min' => 'Please add a few more details in the description (at least 10 characters).',
+            'item_condition.required' => 'Please choose the item condition.',
+            'state.required' => 'Please select your state.',
+            'city.required' => 'Please enter your city.',
+            'pincode.regex' => 'PIN code must be 6 digits.',
+            'confirm.accepted' => 'Please tick the confirmation box before submitting.',
+            'photos.max' => 'You can add up to '.EduDonation::MAX_PHOTOS.' photos.',
+            'photos.*.image' => 'Each photo must be an image (JPG, PNG or WebP).',
+        ]);
+
+        $user = $request->user();
+        $phone = $user->phone_number ?: $user->whatsapp_number;
+        if ($validated['contact_preference'] === 'phone' && blank($phone)) {
+            return $this->fail($request, ['contact_preference' => ['Your account has no phone number. Add one to your profile, or choose Platform Enquiry / Chat.']]);
+        }
+
+        $photos = [];
+        foreach (array_slice(array_values(array_filter((array) $request->file('photos', []))), 0, EduDonation::MAX_PHOTOS) as $file) {
+            $photos[] = InstituteFileUploader::storeImage($file, 'edu-donations');
+        }
+
+        $isRequest = $validated['mode'] === 'request';
+        $donation = EduDonation::query()->create([
+            'user_id' => $user->id,
+            'mode' => $validated['mode'],
+            'item_type' => $validated['item_type'],
+            'title' => trim($validated['title']),
+            'description' => trim($validated['description']),
+            'item_condition' => $validated['item_condition'], // (a request: the condition that will do)
+            'quantity' => $validated['quantity'],
+            'photos' => $photos ?: null,
+            'donation_for' => $validated['donation_for'],
+            'handover' => $validated['handover'],
+            'state' => $validated['state'],
+            'city' => trim($validated['city']),
+            'pincode' => $validated['pincode'] ?? null,
+            'contact_preference' => $validated['contact_preference'],
+            'phone' => $phone,
+            'approval_status' => EduDonation::APPROVAL_PENDING,
+            'status' => 'open',
+        ]);
+
+        PortalNotificationService::notifyAdminsOfApprovalRequest(
+            'Edu Exchange '.strtolower($donation->modeLabel()),
+            $donation->title.' ('.($user->full_name ?: $user->name).')',
+            route('admin.edu-donations.show', $donation)
+        );
+
+        $message = $isRequest
+            ? 'Thank you! Your request has been sent for review. It will show under Wanted Items once approved.'
+            : 'Thank you! Your donation has been sent for review. It will show in Edu Exchange once approved.';
+
+        if ($request->expectsJson()) {
+            return response()->json(['message' => $message, 'redirect' => route('user.edu-donations.index')]);
+        }
+
+        return redirect()->route('user.edu-donations.index')->with('status', $message);
+    }
+
+    /** A donation's or request's page (approved ones; the member and admins see it before too) */
+    public function show(Request $request, EduDonation $donation): View
+    {
+        $donation->loadMissing('user');
+        $viewer = $request->user();
+        $isOwner = $viewer && $viewer->id === $donation->user_id;
+        abort_unless($donation->isPubliclyVisible() || $isOwner || $viewer?->isAdmin(), 404);
+
+        $more = EduDonation::query()
+            ->publiclyVisible()
+            ->where('mode', $donation->mode)
+            ->whereKeyNot($donation->id)
+            ->with('user')
+            ->latest()
+            ->limit(4)
+            ->get();
+
+        return view('frontend.edu-exchange.donation', [
+            'donation' => $donation,
+            'isOwner' => $isOwner,
+            'more' => $more,
+            'phone' => $this->digits($donation->publicPhone()),
+        ]);
+    }
+
+    /** "I'm interested" (a donation) or "I can help" (a request): to the member, signed in */
+    public function enquiry(Request $request, EduDonation $donation): JsonResponse|RedirectResponse
+    {
+        abort_unless($donation->isPubliclyVisible(), 404);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'phone' => ['required', 'string', 'regex:/^[0-9+\s-]{10,15}$/'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'message' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'phone.regex' => 'Please enter a valid phone number.',
+        ]);
+
+        $user = $request->user();
+        if ($user && $user->id === $donation->user_id) {
+            return $this->fail($request, ['message' => ['This is your own listing.']]);
+        }
+
+        $enquiry = EduDonationEnquiry::query()->create([
+            'edu_donation_id' => $donation->id,
+            'user_id' => $user?->id,
+            'name' => $validated['name'],
+            'email' => $validated['email'] ?? $user?->email,
+            'phone' => $validated['phone'],
+            'message' => trim((string) ($validated['message'] ?? '')) ?: null,
+            'status' => 'new',
+        ]);
+
+        $donation->loadMissing('user');
+        $what = $donation->isRequest() ? 'can help with your request' : 'is interested in your donation';
+        PortalNotificationService::notifyUser(
+            $donation->user,
+            ($donation->isRequest() ? 'Someone can help: ' : 'New interest: ').$donation->title,
+            $enquiry->name.' '.$what.' "'.$donation->title.'". Phone: '.$enquiry->phone,
+            route('user.edu-donations.index'),
+            'engagement'
+        );
+
+        $recipient = $donation->user?->email;
+        if ($recipient && ! str_ends_with($recipient, '.invalid')) {
+            try {
+                Mail::raw(
+                    "Hello,\n\n".$enquiry->name.' '.$what.' "'.$donation->title."\" on SoilnWater Edu Exchange.\n\n"
+                    .'Phone: '.$enquiry->phone."\n"
+                    .($enquiry->email ? 'Email: '.$enquiry->email."\n" : '')
+                    .($enquiry->message ? "Message: ".$enquiry->message."\n" : '')
+                    ."\nSee all messages: ".route('user.edu-donations.index')."\n",
+                    fn ($mail) => $mail->to($recipient)->subject('Edu Exchange: '.$enquiry->name.' '.$what)
+                );
+            } catch (\Throwable $e) {
+                Log::error('Failed to send donation enquiry mail', ['enquiry_id' => $enquiry->id, 'error' => $e->getMessage()]);
+            }
+        }
+
+        $reply = 'Your message has been sent. The member will contact you soon.';
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true, 'message' => $reply]);
+        }
+
+        return redirect()->to($donation->publicUrl().'#enquire')->with('status', $reply);
+    }
+
+    /** Wanted Items: the approved requests */
+    public function wanted(Request $request): View
+    {
+        $filters = [
+            'type' => $request->string('type')->toString(),
+            'city' => $request->string('city')->toString(),
+            'q' => trim($request->string('q')->toString()),
+        ];
+
+        $query = EduDonation::query()->requests()->publiclyVisible()->with('user');
+        if (array_key_exists($filters['type'], EduDonation::TYPES)) {
+            $query->where('item_type', $filters['type']);
+        }
+        if ($filters['city'] !== '') {
+            $query->where('city', $filters['city']);
+        }
+        if ($filters['q'] !== '') {
+            $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $filters['q']).'%';
+            $query->where(fn (Builder $search) => $search->where('title', 'like', $like)->orWhere('description', 'like', $like)->orWhere('city', 'like', $like));
+        }
+
+        return view('frontend.edu-exchange.wanted', [
+            'requests' => $query->latest()->paginate(18)->withQueryString(),
+            'filters' => $filters,
+            'cities' => EduDonation::query()->requests()->publiclyVisible()->distinct()->orderBy('city')->pluck('city'),
+        ]);
+    }
+
+    /** Clears the Edu Exchange numbers strip (it counts donations too) */
+    public static function forgetStats(): void
+    {
+        Cache::forget('edu_exchange.stats');
+    }
+
+    /** @param  array<string, list<string>>  $errors */
+    private function fail(Request $request, array $errors): JsonResponse|RedirectResponse
+    {
+        if ($request->expectsJson()) {
+            return response()->json(['message' => collect($errors)->flatten()->first(), 'errors' => $errors], 422);
+        }
+
+        return back()->withErrors($errors)->withInput();
+    }
+
+    private function digits(?string $phone): ?string
+    {
+        $digits = preg_replace('/\D+/', '', (string) $phone);
+        if ($digits === null || strlen($digits) < 10) {
+            return null;
+        }
+
+        return strlen($digits) === 10 ? '91'.$digits : $digits;
+    }
+}

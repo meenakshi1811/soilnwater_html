@@ -97,6 +97,7 @@
         var donate = isDonation();
         $('.js-mat-price-wrap').toggleClass('d-none', donate);
         $('.js-mat-free-note').toggleClass('d-none', !donate);
+        $('.js-mat-donate-field').toggleClass('d-none', !donate);
         if (donate) {
             $('#mat_price').val('');
         }
@@ -298,6 +299,10 @@
         $form.find('[name="listing_type"][value="' + values.listing_type + '"]').prop('checked', true);
         Object.keys(values).forEach(function (name) {
             if (['category', 'listing_type', 'set_items', 'photos'].indexOf(name) !== -1) {
+                return;
+            }
+            // (an older donation without these keeps the form's defaults)
+            if (values[name] === null && (name === 'donation_for' || name === 'handover')) {
                 return;
             }
             $form.find('[name="' + name + '"]').val(values[name] === null ? '' : values[name]);

@@ -2263,3 +2263,42 @@ a.ex-item__media { display: block; }
   gap: 8px;
   flex-wrap: wrap;
 }
+
+/* Donate / Request: "Please sign in first" popup for visitors who are not signed in */
+.ex-signin {
+  position: relative;
+  padding: 2rem 1.75rem 1.75rem;
+  border: 0;
+  border-radius: 16px;
+  text-align: center;
+  color: var(--ex-text);
+}
+.ex-signin__close { position: absolute; top: 0.9rem; right: 0.9rem; }
+.ex-signin__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 0.9rem;
+  border-radius: 50%;
+  background: var(--ex-green-soft);
+  color: var(--ex-green-dark);
+  font-size: 1.6rem;
+}
+.ex-signin__title { margin-bottom: 0.5rem; color: var(--ex-navy); font-family: 'Manrope', sans-serif; font-size: 1.35rem; font-weight: 800; }
+.ex-signin__text { margin-bottom: 1.4rem; color: var(--ex-muted); font-size: 0.95rem; }
+.ex-signin__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
+.ex-signin__actions .ex-btn { flex: 1 1 170px; justify-content: center; text-decoration: none; }
+.ex-btn.is-busy { opacity: 0.7; cursor: progress; }
+.ex-pdp-alert--warn { border-color: #fcd9a8; background: #fff8eb; color: #92400e; }
+.ex-pdp-alert--warn i { color: var(--ex-amber); }
+
+/* Wanted Items (/edu-exchange/wanted): members' approved requests */
+.ex-wanted-filters { display: grid; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) auto; gap: 0.75rem; align-items: end; padding: 1rem; margin-top: 1.25rem; }
+.ex-wanted-filters .ex-label { margin-bottom: 0.3rem; }
+@media (max-width: 767.98px) { .ex-wanted-filters { grid-template-columns: 1fr; } }
+.ex-wanted-empty { padding: 2.5rem 1.25rem; margin-top: 1.25rem; text-align: center; }
+.ex-wanted-empty i { font-size: 2rem; color: var(--ex-muted); margin-bottom: 0.75rem; }
+.ex-wanted-empty h2 { font-family: 'Manrope', sans-serif; font-size: 1.2rem; font-weight: 800; color: var(--ex-navy); }
+.ex-wanted-empty p { color: var(--ex-muted); }

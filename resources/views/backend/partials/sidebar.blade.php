@@ -890,6 +890,15 @@
                 </a>
             </li>
         @endif
+        {{-- Every member account: what they donated or requested in Edu Exchange --}}
+        @if(! $isAdmin && ! $isEmployee)
+            <li>
+                <a class="{{ request()->routeIs('user.edu-donations.*') ? 'active' : '' }}" href="{{ route('user.edu-donations.index') }}">
+                    <i class="fa-solid fa-hand-holding-heart"></i>
+                    <span>My Donations</span>
+                </a>
+            </li>
+        @endif
         @if($isAdmin)
             <li>
                 <a class="{{ request()->routeIs('admin.terms-and-conditions.*') ? 'active' : '' }}" href="{{ route('admin.terms-and-conditions.index') }}">

@@ -29,6 +29,7 @@ final class ModulePermissions
             'colleges' => 'Colleges',
             'institutes' => 'Institutes',
             'book_sellers' => 'Book Sellers',
+            'edu_donations' => 'Donations & Requests',
             'enquiry' => 'Enquiry',
             'products' => 'Products',
             'offers' => 'Offers',
@@ -82,6 +83,7 @@ final class ModulePermissions
             'colleges' => 'admin.colleges.index',
             'institutes' => 'admin.institutes.index',
             'book_sellers' => 'admin.book-sellers.index',
+            'edu_donations' => 'admin.edu-donations.index',
             'offers' => 'offers.index',
             'ads' => 'ads.index',
             'community' => 'admin.community-posts.index',
@@ -112,6 +114,7 @@ final class ModulePermissions
             'admin.colleges.' => 'colleges',
             'admin.institutes.' => 'institutes',
             'admin.book-sellers.' => 'book_sellers',
+            'admin.edu-donations.' => 'edu_donations',
             'admin.offers.' => 'offers',
             'admin.offer-prices.' => 'offers',
             'offers.' => 'offers',
@@ -176,6 +179,11 @@ final class ModulePermissions
             'admin.study-materials.approve' => 'approve',
             'admin.study-materials.reject' => 'approve',
             'admin.study-materials.destroy' => 'delete',
+
+            // Members' donations and requests: approving or declining needs "approve"
+            'admin.edu-donations.approve' => 'approve',
+            'admin.edu-donations.decline' => 'approve',
+            'admin.edu-donations.destroy' => 'delete',
 
             // Uploading study material from the employee portal: uploading and seeing your own
             // uploads needs "add", editing them "write", deleting them "delete"

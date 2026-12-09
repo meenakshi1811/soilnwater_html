@@ -9,7 +9,7 @@
         <button type="button" aria-label="Numbered list"><i class="fa-solid fa-list-ol"></i></button>
         <button type="button" aria-label="Link"><i class="fa-solid fa-link"></i></button>
     </div>
-    <textarea id="{{ $id }}" class="js-ex-count" maxlength="{{ $max }}" placeholder="{{ $placeholder }}"
+    <textarea id="{{ $id }}" @if (! empty($name)) name="{{ $name }}" @endif class="js-ex-count" maxlength="{{ $max }}" placeholder="{{ $placeholder }}"
         @if (! empty($placeholders)) data-ex-ph @foreach ($placeholders as $type => $text) data-ph-{{ $type }}="{{ $text }}" @endforeach @endif></textarea>
     <div class="ex-editor__count"><span class="js-ex-count-value">0</span> / {{ $max }}</div>
 </div>

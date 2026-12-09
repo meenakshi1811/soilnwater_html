@@ -8,16 +8,16 @@
 
 @section('content')
 @php
-    // Static content for now (no database yet)
+    // The form saves to EduDonationController::store (signed in); the choices are EduDonation's
     $donateTypes = [
-        ['value' => 'books', 'img' => 'give-books', 'title' => 'Books', 'icon' => 'fa-book', 'tone' => 'orange'],
-        ['value' => 'uniforms', 'img' => 'give-uniforms', 'title' => 'Uniforms & Dresses', 'icon' => 'fa-shirt', 'tone' => 'blue'],
+        ['value' => 'book', 'img' => 'give-books', 'title' => 'Books', 'icon' => 'fa-book', 'tone' => 'orange'],
+        ['value' => 'uniform', 'img' => 'give-uniforms', 'title' => 'Uniforms & Dresses', 'icon' => 'fa-shirt', 'tone' => 'blue'],
         ['value' => 'stationery', 'img' => 'give-stationery', 'title' => 'Stationery', 'icon' => 'fa-pencil', 'tone' => 'amber'],
         ['value' => 'equipment', 'img' => 'give-equipment', 'title' => 'Equipment & Gadgets', 'icon' => 'fa-laptop', 'tone' => 'slate'],
         ['value' => 'other', 'img' => 'give-others', 'title' => 'Other Items', 'icon' => 'fa-ellipsis', 'tone' => 'sky'],
     ];
 
-    $conditions = ['New', 'Like New', 'Good', 'Usable', 'Needs Minor Repair'];
+    $conditions = \App\Models\EduDonation::CONDITIONS;
 
     $donationFor = [
         ['value' => 'individual', 'label' => 'Individual Student / Family', 'note' => null],
@@ -99,7 +99,11 @@
                 </div>
 
                 <form class="ex-card ex-form js-ex-form mt-3" novalidate data-mode="{{ $startOnRequest ? 'request' : 'donate' }}"
-                      data-ex-message="Thanks! Your listing will be sent for review once donations go live.">
+                      method="POST" action="{{ route('edu-exchange.donate.store') }}" enctype="multipart/form-data"
+                      data-ex-submit data-ex-signed-in="{{ auth()->check() ? '1' : '0' }}">
+                    @csrf
+                    {{-- (the Donate / Request switch above sets it) --}}
+                    <input type="hidden" name="mode" value="{{ $startOnRequest ? 'request' : 'donate' }}" class="js-ex-mode">
                     {{-- 1. Details --}}
                     <section class="ex-step">
                         <h2 class="ex-step__title"><span class="ex-step__num">1</span><span data-donate="Donation Details" data-request="Request Details">Donation Details</span></h2>
@@ -107,7 +111,7 @@
                         <div class="ex-choices ex-choices--5 mb-3">
                             @foreach ($donateTypes as $type)
                                 <label class="ex-choice ex-choice--stack">
-                                    <input type="radio" name="donate_type" value="{{ $type['value'] }}" @checked($loop->first)>
+                                    <input type="radio" name="item_type" value="{{ $type['value'] }}" @checked($loop->first)>
                                     <span class="ex-choice__box">
                                         <img src="{{ asset('assets/images/edu-exchange/'.$type['img'].'.webp') }}" alt="" class="ex-choice__icon ex-pic">
                                         <strong>{{ $type['title'] }}</strong>
@@ -117,18 +121,18 @@
                         </div>
                         <div class="mb-3">
                             <label class="ex-label" for="exDonTitle">Item Title <span class="ex-req">*</span></label>
-                            <input type="text" id="exDonTitle" class="form-control" placeholder="e.g. Class 10 NCERT Books Set, School Uniform (Class 6–8)">
+                            <input type="text" id="exDonTitle" name="title" class="form-control" maxlength="255" required placeholder="e.g. Class 10 NCERT Books Set, School Uniform (Class 6–8)">
                         </div>
                         <div class="mb-3">
                             <label class="ex-label" for="exDonDescription">Description <span class="ex-req">*</span></label>
-                            @include('frontend.edu-exchange.partials.editor', ['id' => 'exDonDescription', 'max' => 800, 'placeholder' => 'Mention details such as class, subject, edition, quantity, condition, etc.'])
+                            @include('frontend.edu-exchange.partials.editor', ['id' => 'exDonDescription', 'name' => 'description', 'max' => 800, 'placeholder' => 'Mention details such as class, subject, edition, quantity, condition, etc.'])
                         </div>
                         <div class="ex-row mb-0" style="grid-template-columns: minmax(0, 1fr) auto; align-items: end;">
                             <div>
                                 <span class="ex-label">Item Condition <span class="ex-req">*</span></span>
                                 <div class="ex-radios" style="gap: 0.5rem;">
-                                    @foreach ($conditions as $condition)
-                                        <label class="ex-radio-box"><input type="radio" name="don_condition" value="{{ $condition }}" @checked($condition === 'Good')>{{ $condition }}</label>
+                                    @foreach ($conditions as $conditionKey => $condition)
+                                        <label class="ex-radio-box"><input type="radio" name="item_condition" value="{{ $conditionKey }}" @checked($conditionKey === 'good')>{{ $condition }}</label>
                                     @endforeach
                                 </div>
                             </div>
@@ -136,7 +140,7 @@
                                 <label class="ex-label" for="exDonQty">Quantity <span class="ex-req">*</span></label>
                                 <div class="ex-qty js-ex-qty">
                                     <button type="button" data-step="-1" aria-label="Decrease quantity"><i class="fa-solid fa-minus"></i></button>
-                                    <input type="number" id="exDonQty" value="1" min="1" max="999">
+                                    <input type="number" id="exDonQty" name="quantity" value="1" min="1" max="999">
                                     <button type="button" data-step="1" aria-label="Increase quantity"><i class="fa-solid fa-plus"></i></button>
                                 </div>
                             </div>
@@ -146,7 +150,7 @@
                     {{-- 2. Photos --}}
                     <section class="ex-step">
                         <h2 class="ex-step__title"><span class="ex-step__num">2</span>Photos</h2>
-                        @include('frontend.edu-exchange.partials.photos', ['hint' => '(Up to 5 photos, JPG/PNG, Max 5 MB each)'])
+                        @include('frontend.edu-exchange.partials.photos', ['hint' => '(Up to 5 photos, JPG/PNG, Max 5 MB each)', 'samples' => false, 'max' => \App\Models\EduDonation::MAX_PHOTOS])
                     </section>
 
                     {{-- 3. Preferences --}}
@@ -208,8 +212,8 @@
                             <div>
                                 <span class="ex-label">Contact Preference <span class="ex-req">*</span></span>
                                 <div class="ex-radios" style="gap: 0.5rem;">
-                                    <label class="ex-radio-box"><input type="radio" name="don_contact" value="chat" checked>Platform Enquiry / Chat</label>
-                                    <label class="ex-radio-box"><input type="radio" name="don_contact" value="phone"><i class="fa-solid fa-phone text-secondary" aria-hidden="true"></i>Show Phone Number</label>
+                                    <label class="ex-radio-box"><input type="radio" name="contact_preference" value="chat" checked>Platform Enquiry / Chat</label>
+                                    <label class="ex-radio-box"><input type="radio" name="contact_preference" value="phone"><i class="fa-solid fa-phone text-secondary" aria-hidden="true"></i>Show Phone Number</label>
                                 </div>
                             </div>
                         </div>
@@ -221,10 +225,27 @@
                     </section>
 
                     <div class="ex-form__actions">
-                        <button type="button" class="ex-btn ex-btn--outline-green ex-btn--lg js-ex-draft"><i class="fa-regular fa-floppy-disk"></i>Save as Draft</button>
-                        <button type="submit" class="ex-btn ex-btn--green ex-btn--lg"><i class="fa-solid fa-paper-plane"></i><span data-donate="Submit Donation Listing" data-request="Submit Request">Submit Donation Listing</span></button>
+                        <button type="submit" class="ex-btn ex-btn--green ex-btn--lg js-ex-submit"><i class="fa-solid fa-paper-plane"></i><span data-donate="Submit Donation Listing" data-request="Submit Request">Submit Donation Listing</span></button>
                     </div>
                 </form>
+
+                {{-- A visitor who is not signed in: submitting asks them to sign in first --}}
+                @guest
+                    <div class="modal fade" id="exSignInModal" tabindex="-1" aria-labelledby="exSignInTitle" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content ex-signin">
+                                <button type="button" class="btn-close ex-signin__close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                <span class="ex-signin__icon"><i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i></span>
+                                <h2 class="ex-signin__title" id="exSignInTitle">Please sign in first</h2>
+                                <p class="ex-signin__text">Sign in to your SoilnWater account to submit your donation or request. You will come back to this page after signing in.</p>
+                                <div class="ex-signin__actions">
+                                    <a href="{{ route('login') }}" class="ex-btn ex-btn--green ex-btn--lg"><i class="fa-solid fa-right-to-bracket"></i>Sign In</a>
+                                    <a href="{{ route('register') }}" class="ex-btn ex-btn--outline-green ex-btn--lg"><i class="fa-solid fa-user-plus"></i>Create Account</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                @endguest
             </div>
 
             {{-- Sidebar --}}

@@ -169,6 +169,8 @@ class InstituteMaterialController extends Controller
             'item_condition' => ['required', Rule::in(array_keys(InstituteMaterial::CONDITIONS))],
             'mrp' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
             'price' => [$isDonation ? 'nullable' : 'required', 'numeric', 'min:0', 'max:9999999'],
+            'donation_for' => [$isDonation ? 'required' : 'nullable', Rule::in(array_keys(InstituteMaterial::DONATION_FOR))],
+            'handover' => [$isDonation ? 'required' : 'nullable', Rule::in(array_keys(InstituteMaterial::HANDOVER))],
             'quantity' => ['nullable', 'integer', 'min:0', 'max:1000000'],
             'description' => ['nullable', 'string', 'max:5000'],
             'status' => ['nullable', Rule::in(array_keys(InstituteMaterial::STATUSES))],
@@ -189,6 +191,8 @@ class InstituteMaterialController extends Controller
             'class_label.required' => 'Write which class the book or set is for.',
             'set_items.required' => 'Add the books in the set.',
             'price.required' => 'Write the selling price, or choose "Free (donation)".',
+            'donation_for.required' => 'Choose who the donation is for.',
+            'handover.required' => 'Choose how the item is handed over.',
             'price.numeric' => 'The selling price must be a number.',
             'mrp.numeric' => 'The original price (MRP) must be a number.',
             'isbn.regex' => 'The ISBN can only have numbers, X and dashes.',
@@ -223,6 +227,9 @@ class InstituteMaterialController extends Controller
             'item_condition' => $validated['item_condition'],
             'mrp' => $validated['mrp'] ?? null,
             'price' => $validated['listing_type'] === 'donate' ? null : ($validated['price'] ?? null),
+            // (a donation only)
+            'donation_for' => $validated['listing_type'] === 'donate' ? ($validated['donation_for'] ?? null) : null,
+            'handover' => $validated['listing_type'] === 'donate' ? ($validated['handover'] ?? null) : null,
             'quantity' => $validated['quantity'] ?? null,
             'description' => $this->clean($validated['description'] ?? null),
         ];

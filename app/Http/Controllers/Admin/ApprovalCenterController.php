@@ -7,6 +7,7 @@ use App\Models\ChildProfile;
 use App\Models\CommunityPost;
 use App\Models\Consultant;
 use App\Models\ConsultantService;
+use App\Models\EduDonation;
 use App\Models\Educator;
 use App\Models\InstituteMaterial;
 use App\Models\Offer;
@@ -115,6 +116,7 @@ class ApprovalCenterController extends Controller
             ->merge($this->pendingEducatorAccounts())
             ->merge($this->pendingStudyMaterials())
             ->merge($this->pendingInstituteMaterials())
+            ->merge($this->pendingEduDonations())
             ->merge($this->pendingChildProfiles());
     }
 
@@ -197,6 +199,28 @@ class ApprovalCenterController extends Controller
                 $material->categoryLabel().' · '.($material->isDonation() ? 'Free (donation)' : ($material->priceLabel() ?? 'No price')).($material->class_label ? ' · '.$material->class_label : ''),
                 $material->updated_at,
                 ManagedInstitute::adminRoute($material->institute, 'materials.index')
+            ))
+            ->values();
+    }
+
+    /** Members' donations and requests from /edu-exchange/donate */
+    private function pendingEduDonations(): Collection
+    {
+        return EduDonation::query()
+            ->with('user')
+            ->where('approval_status', EduDonation::APPROVAL_PENDING)
+            ->get()
+            ->map(fn (EduDonation $donation): array => $this->makeItem(
+                'edu_donation',
+                'edu-donations',
+                'Donations & requests (Edu Exchange)',
+                'fa-hand-holding-heart',
+                $donation->id,
+                $donation->title,
+                $donation->user?->full_name ?: $donation->user?->name ?: 'Member',
+                $donation->modeLabel().' · '.$donation->categoryLabel().' · Qty '.$donation->quantity.' · '.$donation->city,
+                $donation->created_at,
+                route('admin.edu-donations.show', $donation)
             ))
             ->values();
     }
@@ -435,6 +459,7 @@ class ApprovalCenterController extends Controller
             'educators' => 'Teachers / Tutors',
             'study-materials' => 'Study materials',
             'school-materials' => 'Books & uniforms (Edu Exchange)',
+            'edu-donations' => 'Donations & requests (Edu Exchange)',
             'child-profiles' => 'Child profiles',
         ];
     }
@@ -479,6 +504,7 @@ class ApprovalCenterController extends Controller
                 ? app(StudyMaterialApprovalController::class)->approve(StudyMaterial::findOrFail($id))
                 : app(StudyMaterialApprovalController::class)->reject(StudyMaterial::findOrFail($id)),
             'institute_material' => $this->reviewInstituteMaterial($request, InstituteMaterial::findOrFail($id), $approved),
+            'edu_donation' => app(EduDonationController::class)->review($request, EduDonation::findOrFail($id), $approved),
             'child_profile' => $approved
                 ? app(ChildProfileController::class)->approve(ChildProfile::findOrFail($id))
                 : app(ChildProfileController::class)->reject($this->withDefaultReviewNote($request), ChildProfile::findOrFail($id)),
@@ -569,6 +595,7 @@ class ApprovalCenterController extends Controller
             'educator',
             'study_material',
             'institute_material',
+            'edu_donation',
             'child_profile',
         ], true);
     }

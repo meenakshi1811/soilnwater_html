@@ -1,4 +1,5 @@
-/* Edu Exchange pages: static behaviour only (no saving yet). */
+/* Edu Exchange pages. Most forms are static; a form marked data-ex-submit (Donate / Request) is
+   sent to the server, and a visitor who is not signed in is asked to sign in first. */
 (function () {
   'use strict';
 
@@ -66,11 +67,20 @@
     var fileInput = grid.querySelector('.js-ex-file');
     var addMore = grid.querySelector('.js-ex-add');
 
+    var max = parseInt(grid.dataset.max || '0', 10);
+
     function addFiles(files) {
+      var skipped = false;
       Array.prototype.forEach.call(files, function (file) {
         if (!/^image\/(jpeg|png)$/.test(file.type)) return;
+        if (max && grid.querySelectorAll('.js-ex-thumb').length >= max) { skipped = true; return; }
+        if (file.size > 5 * 1024 * 1024) {
+          showToast(file.name + ' is larger than 5 MB.');
+          return;
+        }
         var thumb = document.createElement('div');
         thumb.className = 'ex-thumb js-ex-thumb';
+        thumb.exFile = file; // sent as photos[] by a data-ex-submit form
         var img = document.createElement('img');
         img.alt = file.name;
         img.src = URL.createObjectURL(file);
@@ -83,6 +93,7 @@
         thumb.appendChild(remove);
         grid.insertBefore(thumb, addMore);
       });
+      if (skipped) showToast('You can add up to ' + max + ' photos.');
     }
 
     fileInput.addEventListener('change', function () {
@@ -122,6 +133,8 @@
       });
       if (!form) return;
       form.dataset.mode = mode;
+      var modeInput = form.querySelector('.js-ex-mode');
+      if (modeInput) modeInput.value = mode;
       form.querySelectorAll('[data-donate][data-request]').forEach(function (el) {
         el.textContent = el.dataset[mode];
       });
@@ -399,10 +412,102 @@
           : 'Choose at least one way to be contacted.');
         return;
       }
+      if (form.hasAttribute('data-ex-submit')) {
+        sendForm(form);
+        return;
+      }
       showToast(form.dataset.exMessage || 'Thanks! This form will be live soon.');
     });
     form.querySelectorAll('.js-ex-draft').forEach(function (button) {
       button.addEventListener('click', function () { showToast('Draft saving will be available soon.'); });
     });
   });
+
+  // A visitor who is not signed in: the "Please sign in first" popup (Bootstrap modal)
+  function askToSignIn() {
+    var modal = document.getElementById('exSignInModal');
+    if (modal && window.bootstrap && bootstrap.Modal) {
+      bootstrap.Modal.getOrCreateInstance(modal).show();
+      return;
+    }
+    if (window.confirm('Please sign in first to submit this form. Go to the sign-in page?')) {
+      window.location.href = '/login';
+    }
+  }
+
+  // Server errors: mark the fields and say what is wrong
+  function clearErrors(form) {
+    form.querySelectorAll('.is-invalid').forEach(function (el) { el.classList.remove('is-invalid'); });
+    form.querySelectorAll('.js-ex-server-error').forEach(function (el) { el.remove(); });
+  }
+  function showErrors(form, errors) {
+    var first = null;
+    Object.keys(errors).forEach(function (key) {
+      var name = key.replace(/\.\d+$/, '');
+      var field = form.querySelector('[name="' + name + '"]') || form.querySelector('[name="' + name + '[]"]');
+      var anchor = field ? (field.closest('.ex-radio-grid, .ex-type-grid, .ex-qty, .ex-editor, .js-ex-photos') || field) : null;
+      if (key.indexOf('photos') === 0) anchor = form.querySelector('.js-ex-photos');
+      if (!anchor) return;
+      if (field && field.matches('input[type="text"], input[type="number"], select, textarea')) field.classList.add('is-invalid');
+      if (!anchor.parentElement.querySelector('.js-ex-server-error')) {
+        var note = document.createElement('div');
+        note.className = 'text-danger small mt-1 js-ex-server-error';
+        note.textContent = errors[key][0];
+        anchor.insertAdjacentElement('afterend', note);
+      }
+      first = first || anchor;
+    });
+    if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function sendForm(form) {
+    if (form.dataset.exSignedIn !== '1') {
+      askToSignIn();
+      return;
+    }
+    var button = form.querySelector('.js-ex-submit');
+    if (button && button.disabled) return;
+
+    var data = new FormData(form);
+    data.delete('photos[]');
+    form.querySelectorAll('.js-ex-thumb').forEach(function (thumb) {
+      if (thumb.exFile) data.append('photos[]', thumb.exFile, thumb.exFile.name);
+    });
+    clearErrors(form);
+    var sent = false;
+    if (button) { button.disabled = true; button.classList.add('is-busy'); }
+
+    fetch(form.action, {
+      method: 'POST',
+      body: data,
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+    })
+      .then(function (response) {
+        return response.json().catch(function () { return {}; }).then(function (payload) {
+          return { status: response.status, payload: payload };
+        });
+      })
+      .then(function (result) {
+        var payload = result.payload || {};
+        if (result.status === 401) { askToSignIn(); return; }
+        if (result.status === 419) { showToast('This page has expired. Please refresh it and try again.'); return; }
+        if (result.status === 422) {
+          showErrors(form, payload.errors || {});
+          showToast(payload.message || 'Please check the highlighted fields.');
+          return;
+        }
+        if (result.status >= 200 && result.status < 300) {
+          showToast(payload.message || 'Thanks! Your listing was sent for review.');
+          if (payload.redirect) {
+            sent = true; // keep the button off while the page moves on
+            setTimeout(function () { window.location.href = payload.redirect; }, 1200);
+          }
+          return;
+        }
+        showToast(payload.message || 'Something went wrong. Please try again.');
+      })
+      .catch(function () { showToast('Could not reach the server. Please check your connection and try again.'); })
+      .then(function () { if (button && !sent) { button.disabled = false; button.classList.remove('is-busy'); } });
+  }
 })();
