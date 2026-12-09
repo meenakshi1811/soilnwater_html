@@ -217,6 +217,19 @@
                                 </div>
                             </div>
                         </div>
+                        {{-- "Show Phone Number": the number (required), also the one used for pickup / delivery --}}
+                        @php
+                            $accountPhone = substr(preg_replace('/\D+/', '', (string) (auth()->user()->phone_number ?? auth()->user()->whatsapp_number ?? '')), -10);
+                        @endphp
+                        <div class="ex-don-phone js-ex-don-phone d-none">
+                            <label class="ex-label" for="exDonPhone">Phone Number <span class="ex-req">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text">+91</span>
+                                <input type="tel" id="exDonPhone" name="phone" class="form-control" value="{{ $accountPhone }}" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" autocomplete="tel-national" placeholder="10-digit mobile number" disabled>
+                            </div>
+                            <p class="ex-hint mt-1"><i class="fa-solid fa-circle-info" aria-hidden="true"></i>Shown on your listing, and used to arrange pickup or delivery.</p>
+                            <p class="ex-field-error js-ex-phone-error d-none"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>Please enter a valid 10-digit mobile number.</p>
+                        </div>
                         <div class="form-check ex-confirm">
                             <input class="form-check-input js-ex-confirm" type="checkbox" id="exDonConfirm" name="confirm" value="1" required>
                             <label class="form-check-label" for="exDonConfirm"><span data-donate="I confirm that the items listed are genuine and I am willing to donate them for educational use only." data-request="I confirm that this request is genuine and the items will be used for educational purposes only.">I confirm that the items listed are genuine and I am willing to donate them for educational use only.</span> I agree to the <a href="{{ route('frontend.terms.show', ['moduleKey' => 'edu_exchange']) }}" target="_blank" rel="noopener" class="ex-terms-link">Terms &amp; Conditions</a>. <span class="ex-req">*</span></label>

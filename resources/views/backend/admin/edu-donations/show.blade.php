@@ -29,7 +29,7 @@
     'City' => $donation->city ?: '—',
     'PIN code' => $donation->pincode ?: '—',
     'Contact preference' => \App\Models\EduDonation::CONTACT[$donation->contact_preference] ?? '—',
-    'Phone (account)' => $donation->phone ?: '—',
+    ($donation->contact_preference === 'phone' ? 'Phone (shown, for pickup / delivery)' : 'Phone (account, not shown)') => $donation->phone ?: '—',
     'Confirmed genuine' => 'Yes (ticked on the form)',
   ];
 @endphp

@@ -394,9 +394,47 @@
       });
     }
 
+    // "Show Phone Number": the phone field, shown and required only then
+    var phoneBox = form.querySelector('.js-ex-don-phone');
+    var phoneInput = phoneBox ? phoneBox.querySelector('input') : null;
+    var phoneError = form.querySelector('.js-ex-phone-error');
+    var wantsPhone = function () {
+      var chosen = form.querySelector('input[name="contact_preference"]:checked');
+      return !!chosen && chosen.value === 'phone';
+    };
+    var phoneValid = function () {
+      return /^[6-9][0-9]{9}$/.test(phoneInput.value.replace(/\D/g, ''));
+    };
+    if (phoneBox && phoneInput) {
+      var syncPhone = function () {
+        var show = wantsPhone();
+        phoneBox.classList.toggle('d-none', !show);
+        phoneInput.disabled = !show;
+        phoneInput.required = show;
+        if (!show && phoneError) phoneError.classList.add('d-none');
+      };
+      form.querySelectorAll('input[name="contact_preference"]').forEach(function (radio) {
+        radio.addEventListener('change', function () {
+          syncPhone();
+          if (wantsPhone() && !phoneInput.value) phoneInput.focus();
+        });
+      });
+      phoneInput.addEventListener('input', function () {
+        phoneInput.value = phoneInput.value.replace(/[^0-9]/g, '').slice(0, 10);
+        if (phoneError && phoneValid()) phoneError.classList.add('d-none');
+        phoneInput.classList.remove('is-invalid');
+      });
+      syncPhone();
+    }
+
     form.addEventListener('submit', function (event) {
       event.preventDefault();
       var firstProblem = null;
+      if (phoneInput && wantsPhone() && !phoneValid()) {
+        if (phoneError) phoneError.classList.remove('d-none');
+        phoneInput.classList.add('is-invalid');
+        firstProblem = phoneInput;
+      }
       if (!contactChosen()) {
         if (contactError) contactError.classList.remove('d-none');
         firstProblem = firstProblem || contactGroup;
@@ -409,7 +447,7 @@
         firstProblem.scrollIntoView({ behavior: 'smooth', block: 'center' });
         showToast(firstProblem === confirmBox
           ? 'Please tick the confirmation box before submitting.'
-          : 'Choose at least one way to be contacted.');
+          : (firstProblem === phoneInput ? 'Please enter a valid 10-digit mobile number.' : 'Choose at least one way to be contacted.'));
         return;
       }
       if (form.hasAttribute('data-ex-submit')) {

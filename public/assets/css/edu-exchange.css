@@ -2302,3 +2302,5 @@ a.ex-item__media { display: block; }
 .ex-wanted-empty i { font-size: 2rem; color: var(--ex-muted); margin-bottom: 0.75rem; }
 .ex-wanted-empty h2 { font-family: 'Manrope', sans-serif; font-size: 1.2rem; font-weight: 800; color: var(--ex-navy); }
 .ex-wanted-empty p { color: var(--ex-muted); }
+/* Donate form: the phone number, under "Show Phone Number" */
+.ex-don-phone { max-width: 420px; margin-top: 0.85rem; }

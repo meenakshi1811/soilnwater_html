@@ -27,6 +27,17 @@ class EduDonationController extends Controller
 {
     public function store(Request $request): JsonResponse|RedirectResponse
     {
+        // The phone as 10 digits (without +91, spaces or dashes)
+        if ($request->filled('phone')) {
+            $digits = preg_replace('/\D+/', '', (string) $request->input('phone'));
+            if (strlen($digits) === 12 && str_starts_with($digits, '91')) {
+                $digits = substr($digits, 2);
+            } elseif (strlen($digits) === 11 && str_starts_with($digits, '0')) {
+                $digits = substr($digits, 1);
+            }
+            $request->merge(['phone' => $digits]);
+        }
+
         $validated = $request->validate([
             'mode' => ['required', Rule::in(array_keys(EduDonation::MODES))],
             'item_type' => ['required', Rule::in(array_keys(EduDonation::TYPES))],
@@ -40,6 +51,8 @@ class EduDonationController extends Controller
             'city' => ['required', 'string', 'max:120'],
             'pincode' => ['nullable', 'string', 'regex:/^[0-9]{6}$/'],
             'contact_preference' => ['required', Rule::in(array_keys(EduDonation::CONTACT))],
+            // "Show Phone Number": the number to show and to arrange pickup / delivery on
+            'phone' => [Rule::requiredIf($request->input('contact_preference') === 'phone'), 'nullable', 'regex:/^[6-9][0-9]{9}$/'],
             'confirm' => ['accepted'],
             'photos' => ['nullable', 'array', 'max:'.EduDonation::MAX_PHOTOS],
             'photos.*' => ['nullable', 'image', new SafeUploadedImage(5120, ['jpg', 'jpeg', 'png', 'webp'])],
@@ -52,16 +65,18 @@ class EduDonationController extends Controller
             'state.required' => 'Please select your state.',
             'city.required' => 'Please enter your city.',
             'pincode.regex' => 'PIN code must be 6 digits.',
+            'phone.required' => 'Please enter your phone number, or choose Platform Enquiry / Chat.',
+            'phone.regex' => 'Please enter a valid 10-digit mobile number.',
             'confirm.accepted' => 'Please tick the confirmation box before submitting.',
             'photos.max' => 'You can add up to '.EduDonation::MAX_PHOTOS.' photos.',
             'photos.*.image' => 'Each photo must be an image (JPG, PNG or WebP).',
         ]);
 
         $user = $request->user();
-        $phone = $user->phone_number ?: $user->whatsapp_number;
-        if ($validated['contact_preference'] === 'phone' && blank($phone)) {
-            return $this->fail($request, ['contact_preference' => ['Your account has no phone number. Add one to your profile, or choose Platform Enquiry / Chat.']]);
-        }
+        // The number they gave ("Show Phone Number"), else their account's (only admins see that one)
+        $phone = $validated['contact_preference'] === 'phone'
+            ? $validated['phone']
+            : ($user->phone_number ?: $user->whatsapp_number);
 
         $photos = [];
         foreach (array_slice(array_values(array_filter((array) $request->file('photos', []))), 0, EduDonation::MAX_PHOTOS) as $file) {
