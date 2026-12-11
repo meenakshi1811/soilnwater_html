@@ -175,7 +175,8 @@
       badge.textContent = badges[type][0];
       badge.className = 'ex-badge js-ex-preview-badge ' + badges[type][1];
 
-      var category = field('.js-ex-preview-category') ? field('.js-ex-preview-category').value : '';
+      var categorySelect = field('.js-ex-preview-category');
+      var category = categorySelect && categorySelect.value ? categorySelect.options[categorySelect.selectedIndex].text : '';
       var icon = (icons.find(function (pair) { return pair[0].test(category); }) || [null, 'fa-box-open'])[1];
       $('.js-ex-preview-icon').className = 'fa-solid ' + icon + ' js-ex-preview-icon';
 
@@ -183,7 +184,8 @@
       $('.js-ex-preview-title-out').textContent = title || (type === 'wanted' ? 'What you are looking for' : 'Your item title');
 
       var condition = form.querySelector('input[name="condition"]:checked');
-      var conditionText = condition ? (condition.value === 'Any' ? 'Any condition' : condition.value) : '';
+      var conditionLabel = condition ? condition.parentElement.querySelector('span') : null;
+      var conditionText = condition ? (condition.value === 'any' ? 'Any condition' : (conditionLabel ? conditionLabel.textContent : condition.value)) : '';
       $('.js-ex-preview-meta').textContent = (category || 'Category') + '  |  ' + conditionText;
 
       var priceOut = $('.js-ex-preview-price-out');
@@ -238,6 +240,40 @@
     sync(false);
   });
 
+  // Post a Listing: the Subcategory options follow the Main Category (data-ex-subcategories),
+  // with "Other" for one that is not listed
+  document.querySelectorAll('.js-ex-subcategory').forEach(function (select) {
+    var category = document.querySelector(select.dataset.exCategory);
+    var lists = {};
+    try { lists = JSON.parse(select.dataset.exSubcategories || '{}'); } catch (e) { lists = {}; }
+    if (!category) return;
+    var fill = function () {
+      var current = select.value;
+      var names = lists[category.value] || [];
+      select.innerHTML = '';
+      var blank = document.createElement('option');
+      blank.value = '';
+      blank.textContent = category.value ? 'Select Subcategory' : 'Choose the main category first';
+      select.appendChild(blank);
+      names.forEach(function (name) {
+        var option = document.createElement('option');
+        option.value = name;
+        option.textContent = name;
+        select.appendChild(option);
+      });
+      if (category.value) {
+        var other = document.createElement('option');
+        other.value = 'other';
+        other.textContent = 'Other (please specify)';
+        select.appendChild(other);
+      }
+      select.value = names.indexOf(current) !== -1 || current === 'other' ? current : '';
+      select.dispatchEvent(new Event('change'));
+    };
+    category.addEventListener('change', fill);
+    fill();
+  });
+
   // Post a Listing: parts that depend on the listing type (sale, donate, exchange, wanted).
   // data-ex-show-for="donate" shows only for those types, data-ex-hide-for="donate" hides for them;
   // the fields of a hidden part are disabled (a donation sends no price).
@@ -269,9 +305,9 @@
         el.setAttribute('placeholder', el.getAttribute('data-ph-' + type) || el.dataset.phDefault);
       });
       // ("Any" condition is a Wanted request's only: back to Good for the others)
-      var anyCondition = form.querySelector('input[name="condition"][value="Any"]');
+      var anyCondition = form.querySelector('input[name="condition"][value="any"]');
       if (anyCondition && anyCondition.checked && type !== 'wanted') {
-        var good = form.querySelector('input[name="condition"][value="Good"]');
+        var good = form.querySelector('input[name="condition"][value="good"]');
         if (good) good.checked = true;
       }
       form.dispatchEvent(new Event('ex:type-changed'));
@@ -400,7 +436,8 @@
     var phoneError = form.querySelector('.js-ex-phone-error');
     var wantsPhone = function () {
       var chosen = form.querySelector('input[name="contact_preference"]:checked');
-      return !!chosen && chosen.value === 'phone';
+      var call = form.querySelector('input[name="contact[]"][value="call"]');
+      return (!!chosen && chosen.value === 'phone') || (!!call && call.checked);
     };
     var phoneValid = function () {
       return /^[6-9][0-9]{9}$/.test(phoneInput.value.replace(/\D/g, ''));
@@ -413,7 +450,7 @@
         phoneInput.required = show;
         if (!show && phoneError) phoneError.classList.add('d-none');
       };
-      form.querySelectorAll('input[name="contact_preference"]').forEach(function (radio) {
+      form.querySelectorAll('input[name="contact_preference"], input[name="contact[]"]').forEach(function (radio) {
         radio.addEventListener('change', function () {
           syncPhone();
           if (wantsPhone() && !phoneInput.value) phoneInput.focus();
@@ -456,10 +493,153 @@
       }
       showToast(form.dataset.exMessage || 'Thanks! This form will be live soon.');
     });
+    // Save as Draft: the filled-in fields are kept in this browser (not the photos) and filled back
+    // in on the next visit; cleared once the listing is submitted
+    var draftKey = form.dataset.exDraft ? 'ex-draft:' + form.dataset.exDraft : null;
     form.querySelectorAll('.js-ex-draft').forEach(function (button) {
-      button.addEventListener('click', function () { showToast('Draft saving will be available soon.'); });
+      button.addEventListener('click', function () {
+        if (!draftKey || !window.localStorage) { showToast('Your browser cannot keep a draft.'); return; }
+        var values = {};
+        form.querySelectorAll('input, select, textarea').forEach(function (el) {
+          if (!el.name || el.type === 'file' || el.type === 'hidden' || el.name === '_token') return;
+          if (el.type === 'radio') { if (el.checked) values[el.name] = el.value; return; }
+          if (el.type === 'checkbox') {
+            values[el.name] = values[el.name] || [];
+            if (el.checked) values[el.name].push(el.value);
+            return;
+          }
+          values[el.name] = el.value;
+        });
+        try {
+          localStorage.setItem(draftKey, JSON.stringify(values));
+          showToast('Draft saved on this device (photos are not kept). It will be filled in next time you open this page.');
+        } catch (e) {
+          showToast('Could not save the draft.');
+        }
+      });
+    });
+    if (draftKey && window.localStorage && localStorage.getItem(draftKey)) {
+      try {
+        var draft = JSON.parse(localStorage.getItem(draftKey)) || {};
+        var setField = function (name) {
+          var value = draft[name];
+          form.querySelectorAll('[name="' + name + '"]').forEach(function (el) {
+            if (el.type === 'radio') el.checked = el.value === value;
+            else if (el.type === 'checkbox') el.checked = Array.isArray(value) && value.indexOf(el.value) !== -1;
+            else el.value = value;
+          });
+        };
+        // (the type and category first: they decide the other fields and the subcategories)
+        ['listing_type', 'category'].forEach(function (name) {
+          if (name in draft) { setField(name); var first = form.querySelector('[name="' + name + '"]'); if (first) first.dispatchEvent(new Event('change', { bubbles: true })); }
+        });
+        Object.keys(draft).forEach(function (name) {
+          if (name === 'listing_type' || name === 'category') return;
+          setField(name);
+          var el = form.querySelector('[name="' + name + '"]');
+          if (el) el.dispatchEvent(new Event(el.tagName === 'SELECT' || el.type === 'radio' || el.type === 'checkbox' ? 'change' : 'input', { bubbles: true }));
+        });
+        form.querySelectorAll('input[name="listing_type"]:checked').forEach(function (el) { el.dispatchEvent(new Event('change', { bubbles: true })); });
+        showToast('Your saved draft has been filled in. Please add the photos again.');
+      } catch (e) { /* (an unreadable draft is ignored) */ }
+    }
+  });
+
+  // Save (favourite) buttons: data-ex-save="kind:id"; a visitor is asked to sign in first
+  document.addEventListener('click', function (event) {
+    var button = event.target.closest('[data-ex-save]');
+    if (!button) return;
+    event.preventDefault();
+    if (document.body.dataset.exSignedIn !== '1' && !button.closest('[data-ex-signed-in="1"]') && button.dataset.exSignedIn !== '1') {
+      askToSignIn();
+      return;
+    }
+    var parts = button.dataset.exSave.split(':');
+    var data = new FormData();
+    data.append('kind', parts[0]);
+    data.append('id', parts[1]);
+    button.disabled = true;
+    postJson(button.dataset.exUrl, data)
+      .then(function (result) {
+        if (result.status === 401) { askToSignIn(); return; }
+        var saved = !!(result.payload && result.payload.saved);
+        document.querySelectorAll('[data-ex-save="' + button.dataset.exSave + '"]').forEach(function (other) {
+          other.classList.toggle('is-on', saved);
+          other.setAttribute('aria-pressed', saved ? 'true' : 'false');
+          var icon = other.querySelector('i');
+          if (icon) icon.className = (saved ? 'fa-solid' : 'fa-regular') + ' fa-bookmark';
+          var label = other.querySelector('.js-ex-save-label');
+          if (label) label.textContent = saved ? 'Saved' : 'Save';
+        });
+        showToast((result.payload && result.payload.message) || (saved ? 'Saved.' : 'Removed.'));
+      })
+      .catch(function () { showToast('Could not reach the server. Please try again.'); })
+      .then(function () { button.disabled = false; });
+  });
+
+  // Share: the phone's share sheet, else the link is copied
+  document.addEventListener('click', function (event) {
+    var button = event.target.closest('[data-ex-share]');
+    if (!button) return;
+    event.preventDefault();
+    var url = button.dataset.exShare;
+    var title = button.dataset.exShareTitle || document.title;
+    if (navigator.share) {
+      navigator.share({ title: title, url: url }).catch(function () {});
+      return;
+    }
+    var copied = function () { showToast('Link copied. Share it on WhatsApp, email or anywhere.'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(copied, function () { window.prompt('Copy this link:', url); });
+    } else {
+      window.prompt('Copy this link:', url);
+    }
+  });
+
+  // Report listing: the popup's form (a visitor is asked to sign in first)
+  document.addEventListener('click', function (event) {
+    var button = event.target.closest('[data-ex-report-open]');
+    if (!button) return;
+    event.preventDefault();
+    if (button.dataset.exSignedIn !== '1') { askToSignIn(); return; }
+    var modal = document.getElementById('exReportModal');
+    if (modal && window.bootstrap && bootstrap.Modal) bootstrap.Modal.getOrCreateInstance(modal).show();
+  });
+  document.querySelectorAll('.js-ex-report-form').forEach(function (form) {
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var button = form.querySelector('[type="submit"]');
+      if (!form.querySelector('[name="reason"]:checked')) { showToast('Please choose why you are reporting it.'); return; }
+      if (button) button.disabled = true;
+      postJson(form.action, new FormData(form))
+        .then(function (result) {
+          var payload = result.payload || {};
+          if (result.status === 401) { askToSignIn(); return; }
+          if (result.status === 422) { showToast(payload.message || 'Please check the form.'); return; }
+          showToast(payload.message || 'Thank you. Our team will check this listing.');
+          var modal = document.getElementById('exReportModal');
+          if (modal && window.bootstrap && bootstrap.Modal) bootstrap.Modal.getOrCreateInstance(modal).hide();
+          form.reset();
+        })
+        .catch(function () { showToast('Could not reach the server. Please try again.'); })
+        .then(function () { if (button) button.disabled = false; });
     });
   });
+
+  function postJson(url, data) {
+    var token = document.querySelector('meta[name="csrf-token"]');
+    if (token && !data.has('_token')) data.append('_token', token.content);
+    return fetch(url, {
+      method: 'POST',
+      body: data,
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+    }).then(function (response) {
+      return response.json().catch(function () { return {}; }).then(function (payload) {
+        return { status: response.status, payload: payload };
+      });
+    });
+  }
 
   // A visitor who is not signed in: the "Please sign in first" popup (Bootstrap modal)
   function askToSignIn() {
@@ -506,6 +686,13 @@
     var button = form.querySelector('.js-ex-submit');
     if (button && button.disabled) return;
 
+    // For Sale needs the selling fee (paid and verified by an admin): the payment popup instead
+    var chosenType = form.querySelector('input[name="listing_type"]:checked');
+    if (chosenType && chosenType.value === 'sale' && form.dataset.exSellAccess && form.dataset.exSellAccess !== 'paid') {
+      askForSellingFee(form);
+      return;
+    }
+
     var data = new FormData(form);
     data.delete('photos[]');
     form.querySelectorAll('.js-ex-thumb').forEach(function (thumb) {
@@ -530,6 +717,11 @@
         var payload = result.payload || {};
         if (result.status === 401) { askToSignIn(); return; }
         if (result.status === 419) { showToast('This page has expired. Please refresh it and try again.'); return; }
+        if (result.status === 402 && payload.fee_required) {
+          form.dataset.exSellAccess = payload.fee_state || 'can_submit';
+          askForSellingFee(form);
+          return;
+        }
         if (result.status === 422) {
           showErrors(form, payload.errors || {});
           showToast(payload.message || 'Please check the highlighted fields.');
@@ -537,6 +729,7 @@
         }
         if (result.status >= 200 && result.status < 300) {
           showToast(payload.message || 'Thanks! Your listing was sent for review.');
+          if (form.dataset.exDraft && window.localStorage) localStorage.removeItem('ex-draft:' + form.dataset.exDraft);
           if (payload.redirect) {
             sent = true; // keep the button off while the page moves on
             setTimeout(function () { window.location.href = payload.redirect; }, 1200);
@@ -548,4 +741,80 @@
       .catch(function () { showToast('Could not reach the server. Please check your connection and try again.'); })
       .then(function () { if (button && !sent) { button.disabled = false; button.classList.remove('is-busy'); } });
   }
+
+  // The selling fee popup (partials/selling-fee-modal): the listing is kept as a draft meanwhile
+  function askForSellingFee(form) {
+    var draftButton = form.querySelector('.js-ex-draft');
+    if (draftButton) draftButton.click();
+    var modal = document.getElementById('exSellingFeeModal');
+    if (modal && window.bootstrap && bootstrap.Modal) {
+      bootstrap.Modal.getOrCreateInstance(modal).show();
+    } else {
+      showToast('Please pay the one-time selling fee to post items For Sale. Please refresh the page and try again.');
+    }
+  }
+
+  // The payment proof (screenshot): to an admin, like a premium payment
+  (function () {
+    var feeForm = document.getElementById('exSellingFeeForm');
+    if (!feeForm) return;
+    var input = document.getElementById('exSellingFeeScreenshot');
+    var previewWrap = document.getElementById('exSellingFeePreview');
+    var previewImage = document.getElementById('exSellingFeePreviewImage');
+    var fileName = document.getElementById('exSellingFeeFileName');
+    var alertBox = document.getElementById('exSellingFeeAlert');
+    var submit = document.getElementById('exSellingFeeSubmitBtn');
+    var submitHtml = submit ? submit.innerHTML : '';
+
+    var showAlert = function (message, type) {
+      if (!alertBox) return;
+      alertBox.textContent = message;
+      alertBox.className = 'alert alert-' + type;
+    };
+
+    if (input) {
+      input.addEventListener('change', function () {
+        var file = input.files && input.files[0];
+        if (!file) {
+          if (previewWrap) previewWrap.classList.add('d-none');
+          if (fileName) fileName.classList.add('d-none');
+          return;
+        }
+        if (previewImage) previewImage.src = URL.createObjectURL(file);
+        if (previewWrap) previewWrap.classList.remove('d-none');
+        if (fileName) { fileName.textContent = file.name; fileName.classList.remove('d-none'); }
+      });
+    }
+
+    feeForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+      if (!input || !input.files || !input.files.length) {
+        showAlert('Please upload a payment screenshot.', 'danger');
+        return;
+      }
+      if (submit) {
+        submit.disabled = true;
+        submit.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Submitting...';
+      }
+      postJson(feeForm.action, new FormData(feeForm))
+        .then(function (result) {
+          var payload = result.payload || {};
+          if (result.status === 401) { askToSignIn(); throw new Error('Please sign in first.'); }
+          if (result.status < 200 || result.status >= 300) {
+            var firstError = payload.errors ? Object.keys(payload.errors).map(function (key) { return payload.errors[key][0]; })[0] : null;
+            throw new Error(firstError || payload.message || 'Unable to submit payment proof.');
+          }
+          var pending = document.createElement('div');
+          pending.className = 'alert alert-warning mb-0';
+          pending.innerHTML = '<i class="fa-solid fa-clock me-1"></i> ';
+          pending.appendChild(document.createTextNode(payload.message || 'Payment proof submitted. Admin will verify it shortly.'));
+          feeForm.replaceWith(pending);
+          document.querySelectorAll('form[data-ex-sell-access]').forEach(function (listingForm) { listingForm.dataset.exSellAccess = 'pending'; });
+        })
+        .catch(function (error) {
+          if (submit) { submit.disabled = false; submit.innerHTML = submitHtml; }
+          showAlert(error.message || 'Something went wrong. Please try again.', 'danger');
+        });
+    });
+  })();
 })();

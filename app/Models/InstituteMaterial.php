@@ -391,4 +391,29 @@ class InstituteMaterial extends Model
     {
         return $this->class_label;
     }
+
+    /** The card's badge: [label, class] */
+    public function badge(): array
+    {
+        return $this->isDonation() ? ['Donate', 'ex-badge--donate'] : ['For Sale', 'ex-badge--sale'];
+    }
+
+    /** The card's price line: [text, extra class] */
+    public function cardPrice(): array
+    {
+        return $this->isDonation()
+            ? ['Free (Donation)', 'ex-item__price--donate']
+            : [$this->priceLabel() ?? 'Ask for price', ''];
+    }
+
+    /** Its Edu Exchange main category (EduExchangeCategories) */
+    public function mainCategory(): string
+    {
+        return \App\Support\EduExchangeCategories::fromMaterial($this->category);
+    }
+
+    public function reports(): \Illuminate\Database\Eloquent\Relations\MorphMany
+    {
+        return $this->morphMany(EduListingReport::class, 'listing');
+    }
 }

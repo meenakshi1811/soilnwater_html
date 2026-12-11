@@ -2304,3 +2304,48 @@ a.ex-item__media { display: block; }
 .ex-wanted-empty p { color: var(--ex-muted); }
 /* Donate form: the phone number, under "Show Phone Number" */
 .ex-don-phone { max-width: 420px; margin-top: 0.85rem; }
+
+/* ---------- More filters (folded under the filter bar) and the card's Save button ---------- */
+.ex-more-filters { grid-column: 1 / -1; }
+.ex-more-filters > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ex-navy);
+  cursor: pointer;
+  list-style: none;
+}
+.ex-more-filters > summary::-webkit-details-marker { display: none; }
+.ex-more-filters > summary i { color: var(--ex-muted); }
+.ex-more-filters__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+}
+.ex-more-filters__grid .ex-btn { height: 40px; justify-content: center; }
+@media (max-width: 575.98px) {
+  .ex-more-filters__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.ex-item { position: relative; }
+.ex-item > .ex-item__fav { top: calc(0.55rem + 6px); right: calc(0.55rem + 6px); z-index: 2; }
+.ex-item__fav:disabled { opacity: 0.6; }
+
+/* Save / Share / Report on an item's page */
+.ex-share-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+.ex-share-row .ex-btn.is-on { color: var(--ex-red); border-color: var(--ex-red); }
+.ex-report__reasons { display: grid; gap: 0.4rem; margin-bottom: 0.8rem; }
+.ex-report__reasons label { display: flex; gap: 0.5rem; align-items: center; font-size: 0.85rem; }
+.ex-pdp__posted { margin: 0.5rem 0 0; font-size: 0.75rem; color: var(--ex-muted); }
+.ex-pdp__ribbon.is-exchange { background: var(--ex-purple); }
+
+/* Give Back: live request rows (links) and the empty states */
+a.ex-request { color: inherit; text-decoration: none; }
+a.ex-request:hover h3 { color: var(--ex-green-dark); }
+.ex-request--empty { grid-template-columns: minmax(0, 1fr) auto; }
+.ex-request__thumb > .ex-art__img { width: 100%; height: 100%; object-fit: cover; }
+.ex-story__art > .ex-art__img { width: 100%; height: 100%; object-fit: cover; }
+.ex-item__price--exchange, .ex-item__price--wanted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

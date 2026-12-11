@@ -1,6 +1,6 @@
 @extends('frontend.layouts.app')
-@section('meta_title', $donation->title.' – '.($donation->isRequest() ? 'Wanted' : 'Free donation').' | Edu Exchange')
-@section('meta_description', \Illuminate\Support\Str::limit(($donation->isRequest() ? 'Wanted: ' : 'Free: ').$donation->title.' ('.$donation->categoryLabel().') in '.$donation->locationLabel().'.', 160))
+@section('meta_title', $donation->title.' – '.$donation->modeLabel().' | Edu Exchange')
+@section('meta_description', \Illuminate\Support\Str::limit($donation->cardPrice()[0].': '.$donation->title.' ('.$donation->categoryLabel().') in '.$donation->locationLabel().'.', 160))
 @if($donation->coverUrl())
     @section('meta_image', $donation->coverUrl())
 @endif
@@ -11,8 +11,34 @@
 
 @section('content')
 @php
-    // A member's donation (shown in Edu Exchange) or request (under Wanted Items): EduDonationController::show
+    // A member's listing: for sale, donation, exchange (shown in Edu Exchange) or a request (under
+    // Wanted Items): EduDonationController::show
+    $mode = $donation->mode;
     $isRequest = $donation->isRequest();
+    $ribbon = match ($mode) {
+        'sale' => ['is-sale', 'fa-tag', 'For Sale – '.$donation->usageLabel()],
+        'exchange' => ['is-exchange', 'fa-right-left', 'Exchange'],
+        'request' => ['is-sale', 'fa-hand-holding-heart', 'Wanted'],
+        default => ['is-donate', 'fa-heart', 'Free (Donation)'],
+    };
+    $crumb = match ($mode) {
+        'sale' => ['For Sale', route('edu-exchange.index', ['type' => 'sell']).'#ex-listings'],
+        'exchange' => ['Exchange', route('edu-exchange.index', ['type' => 'exchange']).'#ex-listings'],
+        'request' => ['Wanted Items', route('edu-exchange.wanted')],
+        default => ['Free Donations', route('edu-exchange.index', ['type' => 'donate']).'#ex-listings'],
+    };
+    $listedBy = match ($mode) {
+        'sale' => 'Sold by',
+        'exchange' => 'Listed by',
+        'request' => 'Requested by',
+        default => 'Donated by',
+    };
+    $moreTitle = match ($mode) {
+        'sale' => 'More items for sale',
+        'exchange' => 'More items to exchange',
+        'request' => 'More wanted items',
+        default => 'More free donations',
+    };
     $photos = $donation->photoUrls();
     $whatsAppText = 'Hello, I saw "'.$donation->title.'" on SoilnWater Edu Exchange. '.$donation->publicUrl();
     $chips = [
@@ -30,11 +56,7 @@
             <nav class="ex-breadcrumb" aria-label="Breadcrumb">
                 <a href="{{ route('edu-exchange.index') }}"><i class="fa-solid fa-store" aria-hidden="true"></i> Edu Exchange</a>
                 <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
-                @if($isRequest)
-                    <a href="{{ route('edu-exchange.wanted') }}">Wanted Items</a>
-                @else
-                    <a href="{{ route('edu-exchange.index', ['type' => 'donate']) }}#ex-listings">Free Donations</a>
-                @endif
+                <a href="{{ $crumb[1] }}">{{ $crumb[0] }}</a>
                 <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
                 <span>{{ \Illuminate\Support\Str::limit($donation->title, 60) }}</span>
             </nav>
@@ -45,7 +67,13 @@
         @if(session('status'))
             <div class="ex-pdp-alert" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>{{ session('status') }}</div>
         @endif
-        @unless($donation->isPubliclyVisible())
+        @if($donation->isCompletedStory() && ! $donation->isPubliclyVisible())
+            {{-- A finished donation / request: kept as a success story --}}
+            <div class="ex-pdp-alert" role="status">
+                <i class="fa-solid fa-trophy" aria-hidden="true"></i>
+                Success story: this {{ $donation->kindNoun() }} is complete ({{ strtolower($donation->statusLabel()) }}{{ $donation->completed_at ? ' on '.$donation->completed_at->format('d M Y') : '' }}). Thank you for supporting education!
+            </div>
+        @elseif(! $donation->isPubliclyVisible())
             {{-- Only the member and admins get here before it is approved --}}
             <div class="ex-pdp-alert ex-pdp-alert--warn" role="status">
                 <i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>
@@ -53,11 +81,13 @@
                     Not published: declined by the SoilnWater team.{{ $donation->review_note ? ' Reason: '.$donation->review_note : '' }}
                 @elseif($donation->approval_status === \App\Models\EduDonation::APPROVAL_PENDING)
                     Waiting for approval: visitors will see this page once the SoilnWater team approves it.
+                @elseif($donation->isExpired())
+                    Expired: shown for {{ \App\Models\EduDonation::SHOWN_FOR_DAYS }} days. Renew it from My Listings to show it again.
                 @else
-                    Closed: visitors no longer see this page.
+                    {{ $donation->statusLabel() }}: visitors no longer see this page.
                 @endif
             </div>
-        @endunless
+        @endif
 
         <div class="ex-pdp">
             {{-- Photos --}}
@@ -72,10 +102,13 @@
                     </div>
                 @endif
                 <div class="ex-pdp__stage">
-                    <span class="ex-pdp__ribbon {{ $isRequest ? 'is-sale' : 'is-donate' }}">
-                        <i class="fa-solid {{ $isRequest ? 'fa-hand-holding-heart' : 'fa-heart' }}" aria-hidden="true"></i>
-                        {{ $isRequest ? 'Wanted' : 'Free (Donation)' }}
+                    <span class="ex-pdp__ribbon {{ $ribbon[0] }}">
+                        <i class="fa-solid {{ $ribbon[1] }}" aria-hidden="true"></i>
+                        {{ $ribbon[2] }}
                     </span>
+                    @if($donation->status === 'reserved')
+                        <span class="ex-pdp__soldout">Reserved</span>
+                    @endif
                     @if($photos !== [])
                         <img src="{{ $photos[0] }}" alt="{{ $donation->title }}" class="js-ex-gallery-image">
                     @else
@@ -96,7 +129,18 @@
                 <div class="ex-pdp__price">
                     @if($isRequest)
                         <strong>Wanted</strong>
-                        <span class="ex-pdp__price-note">Requested by a member: can you help?</span>
+                        <span class="ex-pdp__price-note">{{ $donation->budgetLabel() ? $donation->budgetLabel().' · ' : '' }}Requested by a member: can you help?</span>
+                    @elseif($donation->isSale())
+                        <strong>{{ $donation->priceLabel() ?? 'Ask for price' }}</strong>
+                        @if($donation->mrpLabel())
+                            <span class="ex-pdp__mrp">Original <s>{{ $donation->mrpLabel() }}</s></span>
+                        @endif
+                        @if($donation->negotiable)
+                            <span class="ex-pdp__off">Negotiable</span>
+                        @endif
+                    @elseif($donation->isExchange())
+                        <strong>Exchange</strong>
+                        <span class="ex-pdp__price-note">{{ $donation->exchange_for ? 'Wants: '.$donation->exchange_for : 'Open to offers' }}</span>
                     @else
                         <strong class="is-free">Free</strong>
                         <span class="ex-pdp__price-note">Donated by a member</span>
@@ -104,7 +148,7 @@
                 </div>
 
                 <div class="ex-pdp__highlights">
-                    @if($donation->donationForLabel())
+                    @if($donation->donationForLabel() && in_array($mode, ['donate', 'request'], true))
                         <div class="ex-pdp__fact">
                             <i class="fa-solid fa-users" aria-hidden="true"></i>
                             <span><small>{{ $isRequest ? 'Requesting for' : 'Donation for' }}</small>{{ $donation->donationForLabel() }}</span>
@@ -122,7 +166,7 @@
                     @unless($isOwner)
                         <a href="#enquire" class="ex-btn ex-btn--green ex-btn--lg ex-btn--block"><i class="fa-solid fa-hand-pointer"></i>{{ $isRequest ? 'I can help' : "I'm interested" }}</a>
                     @else
-                        <a href="{{ route('user.edu-donations.index') }}" class="ex-btn ex-btn--green ex-btn--lg ex-btn--block"><i class="fa-solid fa-list"></i>My donations &amp; requests</a>
+                        <a href="{{ route('user.edu-donations.index') }}" class="ex-btn ex-btn--green ex-btn--lg ex-btn--block"><i class="fa-solid fa-list"></i>My listings</a>
                     @endunless
                     @if($phone && ! $isOwner)
                         <div class="ex-pdp__quick">
@@ -135,13 +179,16 @@
                 <ul class="ex-pdp__trust">
                     <li><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i>Reviewed by SoilnWater</li>
                     <li><i class="fa-solid fa-hand-holding-heart" aria-hidden="true"></i>For educational use only</li>
-                    <li><i class="fa-solid fa-handshake" aria-hidden="true"></i>Arrange handover directly</li>
+                    {{-- (a sale: the buyer pays the seller directly; SoilnWater takes no part in the payment) --}}
+                    <li><i class="fa-solid fa-handshake" aria-hidden="true"></i>{{ $donation->isSale() ? 'Pay & collect directly' : 'Arrange handover directly' }}</li>
                 </ul>
+
+                @include('frontend.edu-exchange.partials.listing-tools', ['listing' => $donation, 'part' => 'row'])
 
                 <div class="ex-pdp__seller">
                     <span class="ex-pdp__logo"><i class="fa-solid fa-user" aria-hidden="true"></i></span>
                     <span class="ex-pdp__seller-text">
-                        <small>{{ $isRequest ? 'Requested by' : 'Donated by' }}</small>
+                        <small>{{ $listedBy }}</small>
                         <strong>{{ \Illuminate\Support\Str::before($memberName, ',') ?: 'A member' }}</strong>
                         @if($donation->locationLabel() !== '')<span><i class="fa-solid fa-location-dot" aria-hidden="true"></i>{{ $donation->locationLabel() }}</span>@endif
                     </span>
@@ -161,10 +208,6 @@
                                 <dd>{{ $value }}</dd>
                             </div>
                         @endforeach
-                        <div>
-                            <dt>Listed on</dt>
-                            <dd>{{ $donation->created_at?->format('d M Y') }}</dd>
-                        </div>
                     </dl>
                 </section>
 
@@ -184,9 +227,9 @@
                     </div>
                 </div>
                 @if($isOwner)
-                    <p class="ex-pdp__enquiry-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i>This is your listing. Messages from others are in <a href="{{ route('user.edu-donations.index') }}">My Donations &amp; Requests</a>.</p>
+                    <p class="ex-pdp__enquiry-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i>This is your listing. Messages from others are in <a href="{{ route('user.edu-donations.index') }}">My Listings</a>.</p>
                 @elseif(! $donation->isPubliclyVisible())
-                    <p class="ex-pdp__enquiry-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i>Messages open once this listing is approved.</p>
+                    <p class="ex-pdp__enquiry-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i>{{ $donation->isCompletedStory() || $donation->status !== 'open' || $donation->isExpired() ? 'This listing is no longer taking messages.' : 'Messages open once this listing is approved.' }}</p>
                 @else
                     @auth
                         @if($errors->any())
@@ -194,7 +237,7 @@
                                 @foreach($errors->all() as $error)<div><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>{{ $error }}</div>@endforeach
                             </div>
                         @endif
-                        <form method="POST" action="{{ route('edu-exchange.donations.enquiry', $donation) }}" class="ex-pdp__form">
+                        <form method="POST" action="{{ route('edu-exchange.listings.enquiry', $donation) }}" class="ex-pdp__form">
                             @csrf
                             <div class="ex-pdp__field">
                                 <label for="enqName">Your name <span class="ex-req">*</span></label>
@@ -210,7 +253,7 @@
                             </div>
                             <div class="ex-pdp__field">
                                 <label for="enqMessage">Message <small>(optional)</small></label>
-                                <textarea class="form-control" id="enqMessage" name="message" rows="3" maxlength="1000" placeholder="{{ $isRequest ? 'e.g. I have these books and can drop them off this weekend.' : 'e.g. My daughter is in Class 5. When can I collect it?' }}">{{ old('message') }}</textarea>
+                                <textarea class="form-control" id="enqMessage" name="message" rows="3" maxlength="1000" placeholder="{{ match ($mode) { 'request' => 'e.g. I have these books and can drop them off this weekend.', 'exchange' => 'e.g. I have a Class 9 maths book to swap. Interested?', 'sale' => 'e.g. Is the price negotiable? When can I collect it?', default => 'e.g. My daughter is in Class 5. When can I collect it?' } }}">{{ old('message') }}</textarea>
                             </div>
                             <button type="submit" class="ex-btn ex-btn--green ex-btn--lg ex-btn--block"><i class="fa-solid fa-paper-plane"></i>Send message</button>
                             <p class="ex-pdp__privacy"><i class="fa-solid fa-lock" aria-hidden="true"></i>Only this member sees your name and phone number.</p>
@@ -230,14 +273,14 @@
         @if($more->isNotEmpty())
             <section class="ex-section ex-pdp__more">
                 <div class="ex-panel__head">
-                    <h2 class="ex-pdp__heading mb-0"><i class="fa-solid {{ $isRequest ? 'fa-hand-holding-heart' : 'fa-heart' }}" aria-hidden="true"></i>{{ $isRequest ? 'More wanted items' : 'More free donations' }}</h2>
-                    <a href="{{ $isRequest ? route('edu-exchange.wanted') : route('edu-exchange.index', ['type' => 'donate']).'#ex-listings' }}" class="ex-panel__more">View all <i class="fa-solid fa-arrow-right"></i></a>
+                    <h2 class="ex-pdp__heading mb-0"><i class="fa-solid {{ $ribbon[1] }}" aria-hidden="true"></i>{{ $moreTitle }}</h2>
+                    <a href="{{ $crumb[1] }}" class="ex-panel__more">View all <i class="fa-solid fa-arrow-right"></i></a>
                 </div>
                 <div class="ex-listings ex-listings--four">
                     @foreach($more as $item)
                         <article class="ex-card ex-item">
                             <a href="{{ $item->publicUrl() }}" class="ex-item__media" aria-label="{{ $item->title }}">
-                                <span class="ex-badge {{ $isRequest ? 'ex-badge--sale' : 'ex-badge--donate' }}">{{ $isRequest ? 'Wanted' : 'Donate' }}</span>
+                                <span class="ex-badge {{ $item->badge()[1] }}">{{ $item->badge()[0] }}</span>
                                 @if($item->coverUrl())
                                     <img src="{{ $item->coverUrl() }}" alt="" class="ex-art__img" loading="lazy">
                                 @else
@@ -246,6 +289,7 @@
                             </a>
                             <h3 class="ex-item__title" title="{{ $item->title }}"><a href="{{ $item->publicUrl() }}">{{ $item->title }}</a></h3>
                             <div class="ex-item__meta">{{ $item->categoryLabel() }}{{ $item->cardExtra() ? ' · '.$item->cardExtra() : '' }}</div>
+                            <div class="ex-item__price {{ $item->cardPrice()[1] }}">{{ $item->cardPrice()[0] }}</div>
                             <div class="ex-item__loc"><i class="fa-solid fa-user"></i>{{ $item->listerLine() }}</div>
                         </article>
                     @endforeach
@@ -254,9 +298,12 @@
         @endif
     </div>
 </div>
+
+@include('frontend.edu-exchange.partials.listing-tools', ['listing' => $donation, 'part' => 'modals'])
 @endsection
 
 @push('scripts')
+<script src="{{ asset('assets/js/edu-exchange.js') }}?v={{ @filemtime(public_path('assets/js/edu-exchange.js')) }}" defer></script>
 <script>
   // Photo thumbnails: show the chosen one big
   document.querySelectorAll('.js-ex-gallery-thumb').forEach(function (thumb) {

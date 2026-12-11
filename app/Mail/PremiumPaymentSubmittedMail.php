@@ -21,7 +21,7 @@ class PremiumPaymentSubmittedMail extends Mailable
         $userName = $this->submission->user?->full_name ?: ($this->submission->user?->name ?? 'A user');
 
         return new Envelope(
-            subject: 'Premium payment proof submitted by '.$userName,
+            subject: ($this->submission->isEduSellerFee() ? 'Edu Exchange selling fee proof submitted by ' : 'Premium payment proof submitted by ').$userName,
         );
     }
 

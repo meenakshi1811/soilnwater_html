@@ -43,6 +43,7 @@ class PremiumPaymentSubmissionController extends Controller
                     'vendor' => 'fa-store',
                     'consultant' => 'fa-user-tie',
                     'service' => 'fa-screwdriver-wrench',
+                    PremiumPaymentSubmission::TYPE_EDU_SELLER => 'fa-graduation-cap',
                     default => 'fa-building',
                 };
 
@@ -133,7 +134,9 @@ class PremiumPaymentSubmissionController extends Controller
         }
 
         return response()->json([
-            'message' => 'Payment verified and profile marked as premium.',
+            'message' => $submission->isEduSellerFee()
+                ? 'Payment verified. The member can now post items For Sale in Edu Exchange.'
+                : 'Payment verified and profile marked as premium.',
         ]);
     }
 

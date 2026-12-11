@@ -193,7 +193,7 @@
         <div>
             <p class="ems-kicker mb-1">Admin Portal</p>
             <h2 class="admin-title mb-1">Premium Prices</h2>
-            <p class="mb-0 text-secondary">Set and update premium membership prices for vendors, service providers, and consultants. These amounts show on the Get Premium payment screens.</p>
+            <p class="mb-0 text-secondary">Set and update premium membership prices for vendors, service providers, and consultants, and the Edu Exchange selling fee. These amounts show on the payment (QR) screens.</p>
         </div>
         <a href="{{ route('admin.premium-payments.index') }}" class="btn btn-outline-secondary">
             <i class="fa-solid fa-credit-card me-1"></i> Premium Payments
@@ -228,7 +228,7 @@
                             <div class="premium-price-current-label">Current price</div>
                             <div class="d-flex align-items-baseline gap-2">
                                 <span class="premium-price-current-amount" data-role="display-amount">{{ $price->formatted_amount }}</span>
-                                <span class="premium-price-current-period">/ membership</span>
+                                <span class="premium-price-current-period">{{ $price->profile_type === 'edu_seller' ? '/ one-time selling fee' : '/ membership' }}</span>
                             </div>
                         </div>
                     </div>

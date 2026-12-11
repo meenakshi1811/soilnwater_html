@@ -213,12 +213,12 @@ class ApprovalCenterController extends Controller
             ->map(fn (EduDonation $donation): array => $this->makeItem(
                 'edu_donation',
                 'edu-donations',
-                'Donations & requests (Edu Exchange)',
+                'Member listings (Edu Exchange)',
                 'fa-hand-holding-heart',
                 $donation->id,
                 $donation->title,
                 $donation->user?->full_name ?: $donation->user?->name ?: 'Member',
-                $donation->modeLabel().' · '.$donation->categoryLabel().' · Qty '.$donation->quantity.' · '.$donation->city,
+                $donation->modeLabel().' · '.$donation->categoryLabel().($donation->isSale() && $donation->priceLabel() ? ' · '.$donation->priceLabel() : '').' · Qty '.$donation->quantity.' · '.$donation->city,
                 $donation->created_at,
                 route('admin.edu-donations.show', $donation)
             ))
@@ -459,7 +459,7 @@ class ApprovalCenterController extends Controller
             'educators' => 'Teachers / Tutors',
             'study-materials' => 'Study materials',
             'school-materials' => 'Books & uniforms (Edu Exchange)',
-            'edu-donations' => 'Donations & requests (Edu Exchange)',
+            'edu-donations' => 'Member listings (Edu Exchange)',
             'child-profiles' => 'Child profiles',
         ];
     }

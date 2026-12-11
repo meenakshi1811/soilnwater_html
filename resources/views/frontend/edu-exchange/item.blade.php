@@ -32,7 +32,7 @@
             <nav class="ex-breadcrumb" aria-label="Breadcrumb">
                 <a href="{{ route('edu-exchange.index') }}"><i class="fa-solid fa-store" aria-hidden="true"></i> Edu Exchange</a>
                 <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
-                <a href="{{ route('edu-exchange.index', ['category' => $material->category]) }}#ex-listings">{{ $material->categoryLabel() }}</a>
+                <a href="{{ route('edu-exchange.index', ['category' => $material->category === 'book_set' ? 'book_set' : $material->mainCategory()]) }}#ex-listings">{{ $material->categoryLabel() }}</a>
                 <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
                 <span>{{ \Illuminate\Support\Str::limit($material->title, 60) }}</span>
             </nav>
@@ -131,6 +131,8 @@
                     <li><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i>Reviewed by SoilnWater</li>
                     <li><i class="fa-solid fa-handshake" aria-hidden="true"></i>Pay &amp; collect directly</li>
                 </ul>
+
+                @include('frontend.edu-exchange.partials.listing-tools', ['listing' => $material, 'part' => 'row'])
 
                 <a href="{{ $institute->publicUrl() }}" class="ex-pdp__seller">
                     <span class="ex-pdp__logo">
@@ -274,9 +276,12 @@
         @endif
     </div>
 </div>
+
+@include('frontend.edu-exchange.partials.listing-tools', ['listing' => $material, 'part' => 'modals'])
 @endsection
 
 @push('scripts')
+<script src="{{ asset('assets/js/edu-exchange.js') }}?v={{ @filemtime(public_path('assets/js/edu-exchange.js')) }}" defer></script>
 <script>
   // Photo thumbnails: show the chosen one big
   document.querySelectorAll('.js-ex-gallery-thumb').forEach(function (thumb) {

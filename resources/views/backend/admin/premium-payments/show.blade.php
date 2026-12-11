@@ -8,7 +8,7 @@
         <div>
             <p class="ems-kicker mb-1">Admin Portal</p>
             <h2 class="admin-title mb-1">Premium Payment Review</h2>
-            <p class="text-muted mb-0">Verify the payment screenshot and activate premium for this profile.</p>
+            <p class="text-muted mb-0">{{ $submission->isEduSellerFee() ? 'Verify the payment screenshot and let this member post items For Sale in Edu Exchange.' : 'Verify the payment screenshot and activate premium for this profile.' }}</p>
         </div>
         <div>
             <a href="{{ route('admin.premium-payments.index') }}" class="btn btn-outline-secondary">
@@ -89,7 +89,7 @@
                     </div>
                     <div class="d-flex flex-wrap gap-2">
                         <button type="button" class="btn btn-success js-premium-payment-review" data-action="approve">
-                            <i class="fa-solid fa-check me-1"></i> Verify &amp; Activate Premium
+                            <i class="fa-solid fa-check me-1"></i> {{ $submission->isEduSellerFee() ? 'Verify & Allow Selling' : 'Verify & Activate Premium' }}
                         </button>
                         <button type="button" class="btn btn-outline-danger js-premium-payment-review" data-action="reject">
                             <i class="fa-solid fa-xmark me-1"></i> Decline
@@ -131,6 +131,7 @@
     const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
     const approveUrl = @json(route('admin.premium-payments.approve', $submission));
     const rejectUrl = @json(route('admin.premium-payments.reject', $submission));
+    const isSellingFee = @json($submission->isEduSellerFee());
 
     reviewButtons.forEach((button) => {
         button.addEventListener('click', async () => {
@@ -138,13 +139,13 @@
             const adminNote = document.getElementById('adminNote')?.value || '';
 
             const result = await Swal.fire({
-                title: action === 'approve' ? 'Activate premium membership?' : 'Decline this payment proof?',
+                title: action === 'approve' ? (isSellingFee ? 'Verify the selling fee?' : 'Activate premium membership?') : 'Decline this payment proof?',
                 text: action === 'approve'
-                    ? 'This will mark the profile as premium immediately.'
+                    ? (isSellingFee ? 'The member can post items For Sale in Edu Exchange right away.' : 'This will mark the profile as premium immediately.')
                     : 'The user can submit a new screenshot after declining.',
                 icon: 'question',
                 showCancelButton: true,
-                confirmButtonText: action === 'approve' ? 'Yes, activate premium' : 'Yes, decline',
+                confirmButtonText: action === 'approve' ? (isSellingFee ? 'Yes, verify' : 'Yes, activate premium') : 'Yes, decline',
                 confirmButtonColor: action === 'approve' ? '#198754' : '#dc3545',
             });
 

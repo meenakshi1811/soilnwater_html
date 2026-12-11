@@ -1,5 +1,5 @@
 @extends('backend.layouts.app')
-@section('title', 'My Donations & Requests')
+@section('title', 'My Edu Exchange Listings')
 
 @push('styles')
 <style>
@@ -11,6 +11,8 @@
   .edd-meta { color: #64748b; font-size: 0.85rem; }
   .edd-enquiry { border-top: 1px dashed #e2e8f0; padding-top: 0.6rem; margin-top: 0.6rem; font-size: 0.88rem; }
   .edd-enquiry + .edd-enquiry { margin-top: 0.4rem; }
+  .edd-tabs .nav-link { color: #334155; }
+  .edd-tabs .nav-link.active { font-weight: 700; }
   @media (max-width: 575.98px) { .edd-item { grid-template-columns: 1fr; } .edd-thumb { width: 100%; height: 160px; } }
 </style>
 @endpush
@@ -20,12 +22,12 @@
   <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-4">
     <div>
       <p class="ems-kicker mb-1">Edu Exchange</p>
-      <h2 class="admin-title mb-1">My Donations &amp; Requests</h2>
-      <p class="text-secondary mb-0">What you have offered or asked for. Each one is reviewed by the SoilnWater team before it shows in Edu Exchange.</p>
+      <h2 class="admin-title mb-1">My Listings</h2>
+      <p class="text-secondary mb-0">What you are selling, donating, exchanging or looking for. Each listing is reviewed by the SoilnWater team, then shown for {{ \App\Models\EduDonation::SHOWN_FOR_DAYS }} days (you can renew it).</p>
     </div>
     <div class="d-flex gap-2 flex-wrap">
-      <a href="{{ route('edu-exchange.donate') }}" class="btn btn-success"><i class="fa-solid fa-gift me-1"></i> Donate items</a>
-      <a href="{{ route('edu-exchange.donate', ['mode' => 'request']) }}" class="btn btn-outline-success"><i class="fa-solid fa-hand-holding-heart me-1"></i> Request items</a>
+      <a href="{{ route('edu-exchange.post') }}" class="btn btn-success"><i class="fa-solid fa-plus me-1"></i> Post a listing</a>
+      <a href="{{ route('edu-exchange.donate') }}" class="btn btn-outline-success"><i class="fa-solid fa-gift me-1"></i> Donate items</a>
     </div>
   </div>
 
@@ -33,85 +35,175 @@
     <div class="alert alert-success">{{ session('status') }}</div>
   @endif
 
-  @forelse ($donations as $donation)
-    @php
-      $approval = $donation->approval_status;
-      $badge = $approval === 'approved' ? 'success' : ($approval === 'declined' ? 'danger' : 'warning');
-    @endphp
-    <div class="chart-card p-3 mb-3">
-      <div class="edd-item">
-        <a href="{{ $donation->publicUrl() }}" class="edd-thumb" aria-label="{{ $donation->title }}">
-          @if ($donation->coverUrl())
-            <img src="{{ $donation->coverUrl() }}" alt="">
-          @else
-            <i class="fa-solid {{ $donation->categoryIcon() }}" aria-hidden="true"></i>
-          @endif
-        </a>
-        <div>
+  <ul class="nav nav-tabs edd-tabs mb-3">
+    <li class="nav-item">
+      <a class="nav-link {{ $tab === 'listings' ? 'active' : '' }}" href="{{ route('user.edu-donations.index') }}">My listings <span class="badge bg-light text-dark">{{ $donations->total() }}</span></a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link {{ $tab === 'saved' ? 'active' : '' }}" href="{{ route('user.edu-donations.index', ['tab' => 'saved']) }}">Saved items <span class="badge bg-light text-dark">{{ $saved->count() }}</span></a>
+    </li>
+  </ul>
+
+  @if ($tab === 'saved')
+    {{-- Items saved with the Save button (schools' / sellers' and members' listings) --}}
+    @forelse ($saved as $favourite)
+      @php
+        $listing = $favourite->listing;
+        [$priceText] = $listing->cardPrice();
+        $stillShown = $listing->isPubliclyVisible();
+      @endphp
+      <div class="chart-card p-3 mb-3">
+        <div class="edd-item">
+          <a href="{{ $listing->publicUrl() }}" class="edd-thumb" aria-label="{{ $listing->title }}">
+            @if ($listing->coverUrl())
+              <img src="{{ $listing->coverUrl() }}" alt="">
+            @else
+              <i class="fa-solid {{ $listing->categoryIcon() }}" aria-hidden="true"></i>
+            @endif
+          </a>
           <div class="d-flex justify-content-between flex-wrap gap-2">
             <div>
               <div class="mb-1">
-                <span class="badge {{ $donation->isRequest() ? 'bg-info text-dark' : 'bg-success' }}">{{ $donation->modeLabel() }}</span>
-                <span class="badge bg-{{ $badge }}{{ $badge === 'warning' ? ' text-dark' : '' }}">{{ $donation->approvalLabel() }}</span>
-                @if ($donation->status === 'closed')
-                  <span class="badge bg-secondary">Closed</span>
-                @endif
+                <span class="badge bg-success">{{ $listing->badge()[0] }}</span>
+                @unless ($stillShown)
+                  <span class="badge bg-secondary">No longer available</span>
+                @endunless
               </div>
-              <div class="edd-title"><a href="{{ $donation->publicUrl() }}" class="text-reset">{{ $donation->title }}</a></div>
-              <div class="edd-meta">
-                {{ $donation->categoryLabel() }} · {{ $donation->conditionLabel() }} · Qty {{ $donation->quantity }} · {{ $donation->locationLabel() }}
-                · Sent {{ $donation->created_at?->format('d M Y') }}
-              </div>
-              @if ($approval === 'declined' && $donation->review_note)
-                <div class="text-danger small mt-1"><i class="fa-solid fa-circle-info me-1"></i>Reason: {{ $donation->review_note }}</div>
-              @endif
+              <div class="edd-title"><a href="{{ $listing->publicUrl() }}" class="text-reset">{{ $listing->title }}</a></div>
+              <div class="edd-meta">{{ $listing->categoryLabel() }} · {{ $priceText }} · {{ $listing->listerLine() }} · Saved {{ $favourite->created_at?->diffForHumans() }}</div>
             </div>
             <div class="d-flex gap-2 align-items-start flex-wrap">
-              <a href="{{ $donation->publicUrl() }}" class="btn btn-sm btn-outline-secondary">View</a>
-              @if ($approval === 'approved')
-                <form method="POST" action="{{ route('user.edu-donations.toggle', $donation) }}">
-                  @csrf
-                  <button type="submit" class="btn btn-sm {{ $donation->status === 'open' ? 'btn-outline-warning' : 'btn-outline-success' }}">
-                    {{ $donation->status === 'open' ? ($donation->isRequest() ? 'Mark as received' : 'Mark as given away') : 'Reopen' }}
-                  </button>
-                </form>
-              @endif
-              <form method="POST" action="{{ route('user.edu-donations.destroy', $donation) }}" onsubmit="return confirm('Delete this {{ strtolower($donation->modeLabel()) }}? This cannot be undone.');">
+              <a href="{{ $listing->publicUrl() }}" class="btn btn-sm btn-outline-secondary">View</a>
+              <form method="POST" action="{{ route('user.edu-donations.unsave', $favourite) }}">
                 @csrf
                 @method('DELETE')
-                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
               </form>
             </div>
           </div>
-
-          @if ($donation->enquiries->isNotEmpty())
-            <div class="mt-2">
-              <strong class="small">{{ $donation->isRequest() ? 'People who can help' : 'People interested' }} ({{ $donation->enquiries->count() }})</strong>
-              @foreach ($donation->enquiries as $enquiry)
-                <div class="edd-enquiry">
-                  <strong>{{ $enquiry->name }}</strong>
-                  · <a href="tel:{{ preg_replace('/[^0-9+]/', '', $enquiry->phone) }}">{{ $enquiry->phone }}</a>
-                  @if ($enquiry->email) · <a href="mailto:{{ $enquiry->email }}">{{ $enquiry->email }}</a>@endif
-                  <span class="text-secondary"> · {{ $enquiry->created_at?->diffForHumans() }}</span>
-                  @if ($enquiry->message)<div class="text-secondary">{{ $enquiry->message }}</div>@endif
-                </div>
-              @endforeach
-            </div>
-          @endif
         </div>
       </div>
-    </div>
-  @empty
-    <div class="chart-card p-4 text-center">
-      <i class="fa-solid fa-hand-holding-heart fs-2 text-secondary mb-2"></i>
-      <h5>No donations or requests yet</h5>
-      <p class="text-secondary">Give books, uniforms or stationery you no longer need, or ask for something you need.</p>
-      <a href="{{ route('edu-exchange.donate') }}" class="btn btn-success">Donate or request items</a>
-    </div>
-  @endforelse
+    @empty
+      <div class="chart-card p-4 text-center">
+        <i class="fa-regular fa-bookmark fs-2 text-secondary mb-2"></i>
+        <h5>No saved items yet</h5>
+        <p class="text-secondary">Press Save on any item in Edu Exchange to keep it here.</p>
+        <a href="{{ route('edu-exchange.index') }}" class="btn btn-success">Browse Edu Exchange</a>
+      </div>
+    @endforelse
+  @else
+    @forelse ($donations as $donation)
+      @php
+        $approval = $donation->approval_status;
+        $badge = $approval === 'approved' ? 'success' : ($approval === 'declined' ? 'danger' : 'warning');
+        $doneLabel = match ($donation->mode) {
+          'sale' => 'Mark as sold',
+          'exchange' => 'Mark as exchanged',
+          'request' => 'Mark as received',
+          default => 'Mark as given away',
+        };
+      @endphp
+      <div class="chart-card p-3 mb-3">
+        <div class="edd-item">
+          <a href="{{ $donation->publicUrl() }}" class="edd-thumb" aria-label="{{ $donation->title }}">
+            @if ($donation->coverUrl())
+              <img src="{{ $donation->coverUrl() }}" alt="">
+            @else
+              <i class="fa-solid {{ $donation->categoryIcon() }}" aria-hidden="true"></i>
+            @endif
+          </a>
+          <div>
+            <div class="d-flex justify-content-between flex-wrap gap-2">
+              <div>
+                <div class="mb-1">
+                  <span class="badge {{ $donation->isRequest() ? 'bg-info text-dark' : 'bg-success' }}">{{ $donation->modeLabel() }}</span>
+                  <span class="badge bg-{{ $badge }}{{ $badge === 'warning' ? ' text-dark' : '' }}">{{ $donation->approvalLabel() }}</span>
+                  @if ($donation->status !== 'open')
+                    <span class="badge bg-secondary">{{ $donation->statusLabel() }}</span>
+                  @elseif ($approval === 'approved' && $donation->isExpired())
+                    <span class="badge bg-secondary">Expired</span>
+                  @endif
+                </div>
+                <div class="edd-title"><a href="{{ $donation->publicUrl() }}" class="text-reset">{{ $donation->title }}</a></div>
+                <div class="edd-meta">
+                  {{ $donation->categoryLine() }} · {{ $donation->cardPrice()[0] }} · Qty {{ $donation->quantity }} · {{ $donation->locationLabel() }}
+                  · Posted {{ $donation->created_at?->format('d M Y') }}
+                  @if ($approval === 'approved' && $donation->expires_at && $donation->status === 'open')
+                    · {{ $donation->isExpired() ? 'Expired' : 'Shown until' }} {{ $donation->expires_at->format('d M Y') }}
+                  @endif
+                </div>
+                @if ($approval === 'declined' && $donation->review_note)
+                  <div class="text-danger small mt-1"><i class="fa-solid fa-circle-info me-1"></i>Reason: {{ $donation->review_note }}</div>
+                @endif
+              </div>
+              <div class="d-flex gap-2 align-items-start flex-wrap">
+                <a href="{{ $donation->publicUrl() }}" class="btn btn-sm btn-outline-secondary">View</a>
+                @if ($approval === 'approved')
+                  @if ($donation->status === 'open' && $donation->isExpired())
+                    <form method="POST" action="{{ route('user.edu-donations.renew', $donation) }}">
+                      @csrf
+                      <button type="submit" class="btn btn-sm btn-outline-success">Renew {{ \App\Models\EduDonation::SHOWN_FOR_DAYS }} days</button>
+                    </form>
+                  @endif
+                  @if ($donation->status !== 'open')
+                    <form method="POST" action="{{ route('user.edu-donations.status', $donation) }}">
+                      @csrf
+                      <input type="hidden" name="status" value="open">
+                      <button type="submit" class="btn btn-sm btn-outline-success">Mark available</button>
+                    </form>
+                  @endif
+                  @if ($donation->status === 'open' && ! $donation->isRequest())
+                    <form method="POST" action="{{ route('user.edu-donations.status', $donation) }}">
+                      @csrf
+                      <input type="hidden" name="status" value="reserved">
+                      <button type="submit" class="btn btn-sm btn-outline-warning">Mark reserved</button>
+                    </form>
+                  @endif
+                  @if ($donation->status !== 'closed')
+                    <form method="POST" action="{{ route('user.edu-donations.status', $donation) }}">
+                      @csrf
+                      <input type="hidden" name="status" value="closed">
+                      <button type="submit" class="btn btn-sm btn-outline-primary">{{ $doneLabel }}</button>
+                    </form>
+                  @endif
+                @endif
+                <form method="POST" action="{{ route('user.edu-donations.destroy', $donation) }}" onsubmit="return confirm('Delete this listing? This cannot be undone.');">
+                  @csrf
+                  @method('DELETE')
+                  <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                </form>
+              </div>
+            </div>
 
-  @if ($donations->hasPages())
-    <div class="mt-3">{{ $donations->links() }}</div>
+            @if ($donation->enquiries->isNotEmpty())
+              <div class="mt-2">
+                <strong class="small">{{ $donation->isRequest() ? 'People who can help' : 'People interested' }} ({{ $donation->enquiries->count() }})</strong>
+                @foreach ($donation->enquiries as $enquiry)
+                  <div class="edd-enquiry">
+                    <strong>{{ $enquiry->name }}</strong>
+                    · <a href="tel:{{ preg_replace('/[^0-9+]/', '', $enquiry->phone) }}">{{ $enquiry->phone }}</a>
+                    @if ($enquiry->email) · <a href="mailto:{{ $enquiry->email }}">{{ $enquiry->email }}</a>@endif
+                    <span class="text-secondary"> · {{ $enquiry->created_at?->diffForHumans() }}</span>
+                    @if ($enquiry->message)<div class="text-secondary">{{ $enquiry->message }}</div>@endif
+                  </div>
+                @endforeach
+              </div>
+            @endif
+          </div>
+        </div>
+      </div>
+    @empty
+      <div class="chart-card p-4 text-center">
+        <i class="fa-solid fa-hand-holding-heart fs-2 text-secondary mb-2"></i>
+        <h5>No listings yet</h5>
+        <p class="text-secondary">Sell, donate or exchange books, uniforms or stationery you no longer need, or post what you are looking for.</p>
+        <a href="{{ route('edu-exchange.post') }}" class="btn btn-success">Post a listing</a>
+      </div>
+    @endforelse
+
+    @if ($donations->hasPages())
+      <div class="mt-3">{{ $donations->links() }}</div>
+    @endif
   @endif
 </div>
 @endsection

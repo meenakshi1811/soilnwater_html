@@ -19,9 +19,9 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * Members' donations and requests in Edu Exchange: the /edu-exchange/donate form (signed in), each
- * one's public page once an admin approves it, its "I'm interested" / "I can help" message, and
- * the Wanted Items page (the requests).
+ * Members' donations and requests in Edu Exchange: the /edu-exchange/donate form (signed in), every
+ * member listing's public page once an admin approves it (Post a Listing's too), its "I'm interested"
+ * / "I can help" message, and the Wanted Items page (the requests).
  */
 class EduDonationController extends Controller
 {
@@ -39,11 +39,11 @@ class EduDonationController extends Controller
         }
 
         $validated = $request->validate([
-            'mode' => ['required', Rule::in(array_keys(EduDonation::MODES))],
+            'mode' => ['required', Rule::in(['donate', 'request'])],
             'item_type' => ['required', Rule::in(array_keys(EduDonation::TYPES))],
             'title' => ['required', 'string', 'min:3', 'max:255'],
             'description' => ['required', 'string', 'min:10', 'max:800'],
-            'item_condition' => ['required', Rule::in(array_keys(EduDonation::CONDITIONS))],
+            'item_condition' => ['required', Rule::in(EduDonation::DONATE_FORM_CONDITIONS)],
             'quantity' => ['required', 'integer', 'min:1', 'max:999'],
             'donation_for' => ['required', Rule::in(array_keys(EduDonation::DONATION_FOR))],
             'handover' => ['required', Rule::in(array_keys(EduDonation::HANDOVER))],
@@ -87,6 +87,7 @@ class EduDonationController extends Controller
         $donation = EduDonation::query()->create([
             'user_id' => $user->id,
             'mode' => $validated['mode'],
+            'source' => 'donate_form',
             'item_type' => $validated['item_type'],
             'title' => trim($validated['title']),
             'description' => trim($validated['description']),
@@ -105,7 +106,7 @@ class EduDonationController extends Controller
         ]);
 
         PortalNotificationService::notifyAdminsOfApprovalRequest(
-            'Edu Exchange '.strtolower($donation->modeLabel()),
+            'Edu Exchange '.$donation->kindNoun(),
             $donation->title.' ('.($user->full_name ?: $user->name).')',
             route('admin.edu-donations.show', $donation)
         );
@@ -121,13 +122,16 @@ class EduDonationController extends Controller
         return redirect()->route('user.edu-donations.index')->with('status', $message);
     }
 
-    /** A donation's or request's page (approved ones; the member and admins see it before too) */
+    /**
+     * A member's listing page: approved and shown ones, and completed donations / requests (as success
+     * stories); the member and admins see it at any time.
+     */
     public function show(Request $request, EduDonation $donation): View
     {
         $donation->loadMissing('user');
         $viewer = $request->user();
         $isOwner = $viewer && $viewer->id === $donation->user_id;
-        abort_unless($donation->isPubliclyVisible() || $isOwner || $viewer?->isAdmin(), 404);
+        abort_unless($donation->isPubliclyVisible() || $donation->isCompletedStory() || $isOwner || $viewer?->isAdmin(), 404);
 
         $more = EduDonation::query()
             ->publiclyVisible()
@@ -143,6 +147,7 @@ class EduDonationController extends Controller
             'isOwner' => $isOwner,
             'more' => $more,
             'phone' => $this->digits($donation->publicPhone()),
+            'savedKeys' => \App\Models\EduFavourite::keysFor($viewer),
         ]);
     }
 
@@ -176,7 +181,7 @@ class EduDonationController extends Controller
         ]);
 
         $donation->loadMissing('user');
-        $what = $donation->isRequest() ? 'can help with your request' : 'is interested in your donation';
+        $what = $donation->isRequest() ? 'can help with your request' : 'is interested in your '.$donation->kindNoun();
         PortalNotificationService::notifyUser(
             $donation->user,
             ($donation->isRequest() ? 'Someone can help: ' : 'New interest: ').$donation->title,
@@ -219,7 +224,7 @@ class EduDonationController extends Controller
         ];
 
         $query = EduDonation::query()->requests()->publiclyVisible()->with('user');
-        if (array_key_exists($filters['type'], EduDonation::TYPES)) {
+        if (\App\Support\EduExchangeCategories::exists($filters['type'])) {
             $query->where('item_type', $filters['type']);
         }
         if ($filters['city'] !== '') {
@@ -241,6 +246,7 @@ class EduDonationController extends Controller
     public static function forgetStats(): void
     {
         Cache::forget('edu_exchange.stats');
+        Cache::forget('edu_exchange.impact');
     }
 
     /** @param  array<string, list<string>>  $errors */

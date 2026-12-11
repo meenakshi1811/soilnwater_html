@@ -1,11 +1,15 @@
 @extends('emails.layouts.base')
 
-@php($subjectLine = 'Premium payment proof submitted')
+@php($subjectLine = $submission->isEduSellerFee() ? 'Edu Exchange selling fee proof submitted' : 'Premium payment proof submitted')
 
 @section('content')
-    <h2 style="margin:0 0 10px;font-size:28px;color:#0f172a;">Premium Payment Proof Submitted</h2>
+    <h2 style="margin:0 0 10px;font-size:28px;color:#0f172a;">{{ $submission->isEduSellerFee() ? 'Edu Exchange Selling Fee Proof Submitted' : 'Premium Payment Proof Submitted' }}</h2>
     <p style="margin:0 0 18px;color:#475569;font-size:14px;">
-        A user has submitted payment proof for premium membership. Please review the attached screenshot and verify the payment in the admin portal.
+        @if($submission->isEduSellerFee())
+            A member has submitted payment proof for the Edu Exchange selling fee (needed to post items For Sale). Please review the attached screenshot and verify the payment in the admin portal.
+        @else
+            A user has submitted payment proof for premium membership. Please review the attached screenshot and verify the payment in the admin portal.
+        @endif
     </p>
 
     <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:separate;border-spacing:0;border:1px solid #dbe5ef;border-radius:10px;overflow:hidden;">

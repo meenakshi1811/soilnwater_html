@@ -61,6 +61,7 @@ class EduDonationController extends Controller
         return view('backend.admin.edu-donations.show', [
             'donation' => $donation,
             'reviewer' => $donation->reviewed_by ? User::query()->find($donation->reviewed_by) : null,
+            'openReports' => $donation->reports()->where('status', 'open')->count(),
             'canApprove' => $this->actorCan('approve'),
             'canDelete' => $this->actorCan('delete'),
         ]);
@@ -95,6 +96,8 @@ class EduDonationController extends Controller
 
         $donation->update([
             'approval_status' => $approved ? EduDonation::APPROVAL_APPROVED : EduDonation::APPROVAL_DECLINED,
+            // Shown for 30 days from approval (the member can renew it)
+            'expires_at' => $approved ? now()->addDays(EduDonation::SHOWN_FOR_DAYS) : $donation->expires_at,
             'reviewed_at' => now(),
             // (an employee reviewing is not in the users table)
             'reviewed_by' => $reviewer instanceof User ? $reviewer->id : null,
@@ -105,7 +108,7 @@ class EduDonationController extends Controller
         $donation->loadMissing('user');
         PortalNotificationService::notifyOwnerOfReview(
             $donation->user,
-            'Your '.strtolower($donation->modeLabel()),
+            'Your '.$donation->kindNoun(),
             '"'.$donation->title.'"',
             $approved ? 'approved' : 'declined',
             $approved ? $donation->publicUrl() : route('user.edu-donations.index'),
@@ -113,7 +116,7 @@ class EduDonationController extends Controller
         );
 
         return response()->json([
-            'message' => $donation->modeLabel().' '.($approved ? 'approved: it is now live in Edu Exchange.' : 'declined.'),
+            'message' => ucfirst($donation->kindNoun()).' '.($approved ? 'approved: it is now live '.($donation->isRequest() ? 'under Wanted Items.' : 'in Edu Exchange.') : 'declined.'),
         ]);
     }
 

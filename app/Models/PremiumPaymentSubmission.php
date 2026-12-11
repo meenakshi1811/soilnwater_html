@@ -13,6 +13,9 @@ class PremiumPaymentSubmission extends Model
 
     public const STATUS_REJECTED = 'rejected';
 
+    /** Edu Exchange's selling fee: profile_id is the member's user id */
+    public const TYPE_EDU_SELLER = 'edu_seller';
+
     protected $fillable = [
         'user_id',
         'profile_type',
@@ -52,22 +55,29 @@ class PremiumPaymentSubmission extends Model
         return $this->status === self::STATUS_PENDING;
     }
 
+    public function isEduSellerFee(): bool
+    {
+        return $this->profile_type === self::TYPE_EDU_SELLER;
+    }
+
     public function profileTypeLabel(): string
     {
         return match ($this->profile_type) {
             'vendor' => 'Vendor',
             'consultant' => 'Consultant',
             'service' => 'Service Provider',
+            self::TYPE_EDU_SELLER => 'Edu Exchange Seller',
             default => ucfirst($this->profile_type),
         };
     }
 
-    public function resolveProfile(): Vendor|Consultant|ServiceProvider|null
+    public function resolveProfile(): Vendor|Consultant|ServiceProvider|User|null
     {
         return match ($this->profile_type) {
             'vendor' => Vendor::query()->find($this->profile_id),
             'consultant' => Consultant::query()->find($this->profile_id),
             'service' => ServiceProvider::query()->find($this->profile_id),
+            self::TYPE_EDU_SELLER => User::query()->find($this->profile_id),
             default => null,
         };
     }
@@ -78,6 +88,10 @@ class PremiumPaymentSubmission extends Model
 
         if (! $profile) {
             return 'Unknown profile';
+        }
+
+        if ($profile instanceof User) {
+            return ($profile->full_name ?: $profile->name).' (Edu Exchange member)';
         }
 
         if (method_exists($profile, 'publicDisplayName')) {

@@ -1,5 +1,5 @@
 @extends('backend.layouts.app')
-@section('title', $donation->title.' · Donations & Requests')
+@section('title', $donation->title.' · Edu Exchange Member Listings')
 
 @push('styles')
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
@@ -16,31 +16,21 @@
   $approval = $donation->approval_status;
   $badge = $approval === 'approved' ? 'success' : ($approval === 'declined' ? 'danger' : 'warning');
   $member = $donation->user;
-  $photos = $donation->photoUrls();
-  // The same fields as the /edu-exchange/donate form, in its order
-  $fields = [
-    'What' => $donation->modeLabel().' · '.$donation->categoryLabel(),
-    'Item title' => $donation->title,
-    ($donation->isRequest() ? 'Acceptable condition' : 'Item condition') => $donation->conditionLabel(),
-    'Quantity' => $donation->quantity,
-    ($donation->isRequest() ? 'Requesting for' : 'Donation for') => $donation->donationForLabel() ?? '—',
-    'Delivery / handover' => $donation->handoverLabel() ?? '—',
-    'State' => $donation->state ?: '—',
-    'City' => $donation->city ?: '—',
-    'PIN code' => $donation->pincode ?: '—',
-    'Contact preference' => \App\Models\EduDonation::CONTACT[$donation->contact_preference] ?? '—',
-    ($donation->contact_preference === 'phone' ? 'Phone (shown, for pickup / delivery)' : 'Phone (account, not shown)') => $donation->phone ?: '—',
-    'Confirmed genuine' => 'Yes (ticked on the form)',
-  ];
+  // Exactly the form the member filled in (Post a Listing: For Sale / Donate / Exchange / Wanted, or
+  // the Donate / Request form): the same sections, fields, labels and order, nothing more or less
+  $sections = \App\Support\EduListingFormFields::for($donation);
+  $openReports = $openReports ?? 0;
 @endphp
 <div class="admin-panel ems-page">
   <div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
     <div>
-      <p class="ems-kicker mb-1">Donations &amp; Requests</p>
+      <p class="ems-kicker mb-1">Edu Exchange · Member Listings</p>
       <h2 class="admin-title mb-1">{{ $donation->title }}</h2>
       <span class="badge {{ $donation->isRequest() ? 'bg-info text-dark' : 'bg-success' }}">{{ $donation->modeLabel() }}</span>
       <span class="badge bg-{{ $badge }}{{ $badge === 'warning' ? ' text-dark' : '' }}">{{ $donation->approvalLabel() }}</span>
-      @if ($donation->status === 'closed')<span class="badge bg-secondary">Closed by the member</span>@endif
+      @if ($donation->status !== 'open')<span class="badge bg-secondary">{{ $donation->statusLabel() }} (by the member)</span>@endif
+      @if ($approval === 'approved' && $donation->isExpired())<span class="badge bg-secondary">Expired</span>@endif
+      @if ($openReports > 0)<a href="{{ route('admin.edu-exchange-reports.index') }}" class="badge bg-danger text-decoration-none">{{ $openReports }} open {{ $openReports === 1 ? 'report' : 'reports' }}</a>@endif
     </div>
     <div class="d-flex gap-2 flex-wrap">
       @if ($canApprove && $approval !== 'approved')
@@ -49,7 +39,7 @@
       @if ($canApprove && $approval !== 'declined')
         <button type="button" class="btn btn-outline-warning js-edd-decline" data-url="{{ route('admin.edu-donations.decline', $donation) }}">Decline</button>
       @endif
-      @if ($donation->isPubliclyVisible())
+      @if ($donation->isPubliclyVisible() || $donation->isCompletedStory())
         <a href="{{ $donation->publicUrl() }}" target="_blank" rel="noopener" class="btn btn-outline-secondary"><i class="fa-solid fa-arrow-up-right-from-square me-1"></i> View on site</a>
       @endif
       @if ($canDelete)
@@ -65,32 +55,30 @@
 
   <div class="row g-4">
     <div class="col-lg-8">
-      <div class="chart-card mb-4">
-        <h5 class="mb-3">{{ $donation->isRequest() ? 'Request details' : 'Donation details' }}</h5>
-        <dl class="row mb-0">
-          @foreach ($fields as $label => $value)
-            <dt class="col-sm-4">{{ $label }}</dt><dd class="col-sm-8">{{ $value }}</dd>
-          @endforeach
-        </dl>
-      </div>
-
-      <div class="chart-card mb-4">
-        <h5 class="mb-3">Description</h5>
-        <p class="edd-description mb-0">{{ $donation->description }}</p>
-      </div>
-
-      <div class="chart-card mb-4">
-        <h5 class="mb-3">Photos <span class="text-secondary small">({{ count($photos) }})</span></h5>
-        @if ($photos !== [])
-          <div class="edd-photos">
-            @foreach ($photos as $photo)
-              <a href="{{ $photo }}" target="_blank" rel="noopener"><img src="{{ $photo }}" alt="Photo {{ $loop->iteration }}"></a>
+      <p class="text-secondary small mb-2"><i class="fa-solid fa-file-lines me-1"></i>Sent from the {{ $donation->isFromPostListing() ? 'Post a Listing' : 'Donate / Request' }} form, as filled in by the member:</p>
+      @foreach ($sections as $section)
+        <div class="chart-card mb-4">
+          <h5 class="mb-3">{{ $section['title'] }}</h5>
+          <dl class="row mb-0">
+            @foreach ($section['fields'] as $field)
+              @if ($field['type'] === 'photos')
+                @if ($field['value'] !== [])
+                  <div class="edd-photos col-12">
+                    @foreach ($field['value'] as $photo)
+                      <a href="{{ $photo }}" target="_blank" rel="noopener"><img src="{{ $photo }}" alt="Photo {{ $loop->iteration }}"></a>
+                    @endforeach
+                  </div>
+                @else
+                  <p class="text-secondary mb-0 col-12">No photos added.</p>
+                @endif
+              @else
+                <dt class="col-sm-4">{{ $field['label'] }}</dt>
+                <dd class="col-sm-8{{ $field['type'] === 'description' ? ' edd-description' : '' }}">{{ filled($field['value']) ? $field['value'] : '—' }}</dd>
+              @endif
             @endforeach
-          </div>
-        @else
-          <p class="text-secondary mb-0">No photos added.</p>
-        @endif
-      </div>
+          </dl>
+        </div>
+      @endforeach
 
       <div class="chart-card mb-4">
         <h5 class="mb-3">Messages <span class="text-secondary small">({{ $donation->enquiries->count() }})</span></h5>
@@ -125,6 +113,10 @@
           <dt class="col-5">Sent</dt><dd class="col-7">{{ $donation->created_at?->format('d M Y, h:i A') }}</dd>
           <dt class="col-5">Reviewed</dt><dd class="col-7">{{ $donation->reviewed_at?->format('d M Y, h:i A') ?? '—' }}</dd>
           <dt class="col-5">Reviewed by</dt><dd class="col-7">{{ $reviewer?->name ?? ($donation->reviewed_at ? 'Staff' : '—') }}</dd>
+          <dt class="col-5">Shown until</dt><dd class="col-7">{{ $donation->expires_at?->format('d M Y') ?? '—' }}</dd>
+          @if ($donation->completed_at)
+            <dt class="col-5">Completed</dt><dd class="col-7">{{ $donation->completed_at->format('d M Y') }}</dd>
+          @endif
         </dl>
       </div>
     </div>

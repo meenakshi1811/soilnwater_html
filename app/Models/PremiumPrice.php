@@ -7,7 +7,10 @@ use Illuminate\Support\Collection;
 
 class PremiumPrice extends Model
 {
-    public const TYPES = ['vendor', 'service', 'consultant'];
+    public const TYPES = ['vendor', 'service', 'consultant', 'edu_seller'];
+
+    /** The first price of a type (the admin changes it under Premium Prices) */
+    private const DEFAULT_AMOUNTS = ['edu_seller' => 99.00];
 
     protected $fillable = [
         'profile_type',
@@ -50,6 +53,13 @@ class PremiumPrice extends Model
                 'color' => 'blue',
                 'description' => 'Premium membership price for consultant profiles',
             ],
+            'edu_seller' => [
+                'label' => 'Edu Exchange Sellers',
+                'singular' => 'Edu Exchange Seller',
+                'icon' => 'fa-graduation-cap',
+                'color' => 'green',
+                'description' => 'One-time platform fee a member pays before posting items For Sale in Edu Exchange (inactive: selling is free)',
+            ],
             default => [
                 'label' => ucfirst($type),
                 'singular' => ucfirst($type),
@@ -70,7 +80,7 @@ class PremiumPrice extends Model
         foreach (self::TYPES as $type) {
             self::query()->firstOrCreate(
                 ['profile_type' => $type],
-                ['amount' => 999.00, 'is_active' => true]
+                ['amount' => self::DEFAULT_AMOUNTS[$type] ?? 999.00, 'is_active' => true]
             );
         }
 
@@ -90,7 +100,7 @@ class PremiumPrice extends Model
         if (! $price) {
             $price = self::query()->firstOrCreate(
                 ['profile_type' => $type],
-                ['amount' => 999.00, 'is_active' => true]
+                ['amount' => self::DEFAULT_AMOUNTS[$type] ?? 999.00, 'is_active' => true]
             );
         }
 

@@ -31,12 +31,17 @@ class PremiumPaymentReviewService
             'reviewed_by' => $admin->id,
         ]);
 
-        $profile->update(['is_premium' => true]);
+        // (Edu Exchange's selling fee: the approved payment itself is what lets them sell)
+        if (! $submission->isEduSellerFee()) {
+            $profile->update(['is_premium' => true]);
+        }
 
         PortalNotificationService::notifyUser(
             $submission->user,
-            'Premium activated',
-            'Your premium payment has been verified. Your '.$submission->profileTypeLabel().' profile is now premium.',
+            $submission->isEduSellerFee() ? 'Edu Exchange selling fee verified' : 'Premium activated',
+            $submission->isEduSellerFee()
+                ? 'Your Edu Exchange selling fee payment has been verified. You can now post items For Sale.'
+                : 'Your premium payment has been verified. Your '.$submission->profileTypeLabel().' profile is now premium.',
             self::ownerDashboardUrl($submission),
             'reviewed'
         );
@@ -57,9 +62,13 @@ class PremiumPaymentReviewService
 
         PortalNotificationService::notifyUser(
             $submission->user,
-            'Premium payment declined',
-            'Your premium payment proof could not be verified. Please review the note and submit again if needed.',
-            route('frontend.premium.show', $submission->profile_type),
+            $submission->isEduSellerFee() ? 'Edu Exchange selling fee declined' : 'Premium payment declined',
+            ($submission->isEduSellerFee()
+                ? 'Your Edu Exchange selling fee payment proof could not be verified.'
+                : 'Your premium payment proof could not be verified.').' Please review the note and submit again if needed.',
+            $submission->isEduSellerFee()
+                ? route('edu-exchange.post', ['type' => 'sale'])
+                : route('frontend.premium.show', $submission->profile_type),
             'reviewed'
         );
     }
@@ -69,8 +78,8 @@ class PremiumPaymentReviewService
         $profileName = $submission->profileDisplayName();
 
         PortalNotificationService::notifyAdmins(
-            'Premium payment proof submitted',
-            $submission->user?->full_name ?: ($submission->user?->name ?? 'A user')
+            $submission->isEduSellerFee() ? 'Edu Exchange selling fee proof submitted' : 'Premium payment proof submitted',
+            ($submission->user?->full_name ?: ($submission->user?->name ?? 'A user'))
                 .' submitted payment proof for '.$submission->profileTypeLabel().' "'.$profileName.'".',
             route('admin.premium-payments.show', $submission),
             'approval'
@@ -92,6 +101,7 @@ class PremiumPaymentReviewService
             'vendor' => route('vendor.dashboard'),
             'consultant' => route('consultant.dashboard'),
             'service' => route('service_provider.dashboard'),
+            \App\Models\PremiumPaymentSubmission::TYPE_EDU_SELLER => route('edu-exchange.post', ['type' => 'sale']),
             default => route('frontend.premium.show', $submission->profile_type),
         };
     }

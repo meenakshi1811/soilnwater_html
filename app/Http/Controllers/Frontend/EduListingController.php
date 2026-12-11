@@ -1,0 +1,300 @@
+<?php
+
+namespace App\Http\Controllers\Frontend;
+
+use App\Http\Controllers\Controller;
+use App\Models\EduDonation;
+use App\Models\EduFavourite;
+use App\Models\EduListingReport;
+use App\Models\InstituteMaterial;
+use App\Rules\SafeUploadedImage;
+use App\Services\PortalNotificationService;
+use App\Support\EduExchangeCategories;
+use App\Support\EduSellerFee;
+use App\Support\InstituteFileUploader;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+/**
+ * Members' Edu Exchange listings from Post a Listing (Sell, Donate, Exchange, Wanted; signed in, a
+ * visitor gets a "Please sign in first" popup), Save (favourite) and Report on any listing, and the
+ * Success Stories page (completed donations and fulfilled requests).
+ */
+class EduListingController extends Controller
+{
+    /** The form's listing types => the stored mode */
+    private const TYPES = [
+        'sale' => 'sale',
+        'donate' => 'donate',
+        'exchange' => 'exchange',
+        'wanted' => 'request',
+    ];
+
+    public function store(Request $request): JsonResponse|RedirectResponse
+    {
+        $type = (string) $request->input('listing_type');
+
+        // For Sale: only members who paid the selling fee (verified by an admin); the page shows the
+        // payment (QR) popup instead
+        if ($type === 'sale' && ! EduSellerFee::hasAccess($request->user())) {
+            $state = EduSellerFee::state($request->user());
+
+            return response()->json([
+                'message' => $state['mode'] === 'pending'
+                    ? 'Your selling fee payment is being verified. You can post items For Sale once an admin confirms it.'
+                    : 'Please pay the one-time selling fee of '.$state['formatted'].' to post items For Sale.',
+                'fee_required' => true,
+                'fee_state' => $state['mode'],
+            ], 402);
+        }
+
+        $this->normalisePhone($request);
+        $category = (string) $request->input('category');
+        $subcategories = EduExchangeCategories::MAIN[$category][2] ?? [];
+        $wantsCalls = in_array('call', (array) $request->input('contact', []), true);
+
+        $validated = $request->validate([
+            'listing_type' => ['required', Rule::in(array_keys(self::TYPES))],
+            'title' => ['required', 'string', 'min:3', 'max:120'],
+            'category' => ['required', Rule::in(array_keys(EduExchangeCategories::MAIN))],
+            'subcategory' => ['nullable', 'string', Rule::in([...$subcategories, 'other'])],
+            'subcategory_other' => ['nullable', 'required_if:subcategory,other', 'string', 'max:120'],
+            'condition' => ['required', Rule::in($type === 'wanted' ? EduDonation::LISTING_CONDITIONS : array_diff(EduDonation::LISTING_CONDITIONS, ['any']))],
+            'brand' => ['nullable', 'string', 'max:160'],
+            'class_label' => ['nullable', 'string', 'max:120'],
+            'board' => ['nullable', 'string', 'max:120'],
+            'description' => ['required', 'string', 'min:10', 'max:1000'],
+            'quantity' => ['required', 'integer', 'min:1', 'max:999'],
+            'price' => [$type === 'sale' ? 'required' : 'nullable', 'numeric', 'min:0', 'max:9999999'],
+            'original_price' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
+            'donation_for' => [$type === 'donate' ? 'required' : 'nullable', Rule::in(array_keys(EduDonation::DONATION_FOR))],
+            'donation_note' => ['nullable', 'string', 'max:200'],
+            'exchange_for' => [$type === 'exchange' ? 'required' : 'nullable', 'string', 'max:160'],
+            'exchange_category' => ['nullable', Rule::in(['any', ...array_keys(EduExchangeCategories::MAIN)])],
+            'item_value' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
+            'budget' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
+            'needed_by' => ['nullable', 'date', 'after_or_equal:today'],
+            'photos' => ['nullable', 'array', 'max:'.EduDonation::MAX_LISTING_PHOTOS],
+            'photos.*' => ['nullable', 'image', new SafeUploadedImage(5120, ['jpg', 'jpeg', 'png', 'webp'])],
+            'state' => ['required', 'string', 'max:120'],
+            'city' => ['required', 'string', 'max:120'],
+            'pincode' => ['nullable', 'string', 'regex:/^[0-9]{6}$/'],
+            'delivery' => ['required', Rule::in(['pickup', 'shipping', 'both'])],
+            'contact' => ['required', 'array', 'min:1'],
+            'contact.*' => [Rule::in(['chat', 'call'])],
+            'phone' => [$wantsCalls ? 'required' : 'nullable', 'regex:/^[6-9][0-9]{9}$/'],
+            'confirm' => ['accepted'],
+        ], [
+            'title.required' => 'Please enter a listing title.',
+            'category.required' => 'Please choose the main category.',
+            'subcategory_other.required_if' => 'Please write the subcategory.',
+            'condition.required' => 'Please choose the item condition.',
+            'description.required' => 'Please add a description.',
+            'description.min' => 'Please add a few more details in the description (at least 10 characters).',
+            'price.required' => 'Please enter the selling price, or choose Donate.',
+            'donation_for.required' => 'Please choose who the donation is for.',
+            'exchange_for.required' => 'Please write what you want in exchange.',
+            'needed_by.after_or_equal' => 'The "needed by" date cannot be in the past.',
+            'state.required' => 'Please select your state.',
+            'city.required' => 'Please enter your city.',
+            'pincode.regex' => 'PIN code must be 6 digits.',
+            'delivery.required' => 'Please choose a delivery / pickup option.',
+            'contact.required' => 'Choose at least one way to be contacted.',
+            'phone.required' => 'Please enter your phone number, or untick Call / WhatsApp.',
+            'phone.regex' => 'Please enter a valid 10-digit mobile number.',
+            'confirm.accepted' => 'Please tick the confirmation box before submitting.',
+            'photos.max' => 'You can add up to '.EduDonation::MAX_LISTING_PHOTOS.' photos.',
+            'photos.*.image' => 'Each photo must be an image (JPG, PNG or WebP).',
+        ]);
+
+        $user = $request->user();
+        $mode = self::TYPES[$validated['listing_type']];
+        $contact = array_values(array_unique($validated['contact']));
+        $subcategory = ($validated['subcategory'] ?? null) === 'other'
+            ? trim((string) $validated['subcategory_other'])
+            : ($validated['subcategory'] ?? null);
+
+        $photos = [];
+        foreach (array_slice(array_values(array_filter((array) $request->file('photos', []))), 0, EduDonation::MAX_LISTING_PHOTOS) as $file) {
+            $photos[] = InstituteFileUploader::storeImage($file, 'edu-listings');
+        }
+
+        // Only the fields of its listing type are kept
+        $listing = EduDonation::query()->create([
+            'user_id' => $user->id,
+            'mode' => $mode,
+            'source' => 'post_form',
+            'item_type' => $validated['category'],
+            'subcategory' => $subcategory ?: null,
+            'brand' => $this->clean($validated['brand'] ?? null),
+            'class_label' => $this->clean($validated['class_label'] ?? null),
+            'board' => $this->clean($validated['board'] ?? null),
+            'title' => trim($validated['title']),
+            'description' => trim($validated['description']),
+            'item_condition' => $validated['condition'],
+            'quantity' => $validated['quantity'],
+            'price' => $mode === 'sale' ? $validated['price'] : null,
+            'original_price' => $mode === 'sale' ? ($validated['original_price'] ?? null) : null,
+            'negotiable' => $mode === 'sale' && $request->boolean('negotiable'),
+            'photos' => $photos ?: null,
+            'donation_for' => $mode === 'donate' ? $validated['donation_for'] : null,
+            'donation_note' => $mode === 'donate' ? $this->clean($validated['donation_note'] ?? null) : null,
+            'exchange_for' => $mode === 'exchange' ? trim((string) $validated['exchange_for']) : null,
+            'exchange_category' => $mode === 'exchange' ? ($validated['exchange_category'] ?? 'any') : null,
+            'item_value' => $mode === 'exchange' ? ($validated['item_value'] ?? null) : null,
+            'cash_difference' => $mode === 'exchange' && $request->boolean('cash_difference'),
+            'budget' => $mode === 'request' ? ($validated['budget'] ?? null) : null,
+            'needed_by' => $mode === 'request' ? ($validated['needed_by'] ?? null) : null,
+            'accept_donation' => $mode === 'request' && $request->boolean('accept_donation'),
+            'handover' => $validated['delivery'],
+            'state' => $validated['state'],
+            'city' => trim($validated['city']),
+            'pincode' => $validated['pincode'] ?? null,
+            'contact_preference' => in_array('call', $contact, true) ? (in_array('chat', $contact, true) ? 'both' : 'phone') : 'chat',
+            // The number they gave for calls, else their account's (only admins see that one)
+            'phone' => $validated['phone'] ?? ($user->phone_number ?: $user->whatsapp_number),
+            'approval_status' => EduDonation::APPROVAL_PENDING,
+            'status' => 'open',
+        ]);
+
+        PortalNotificationService::notifyAdminsOfApprovalRequest(
+            'Edu Exchange '.$listing->kindNoun(),
+            $listing->title.' ('.($user->full_name ?: $user->name).')',
+            route('admin.edu-donations.show', $listing)
+        );
+
+        $message = $mode === 'request'
+            ? 'Thank you! Your wanted request has been sent for review. It will show under Wanted Items once approved.'
+            : 'Thank you! Your listing has been sent for review. It will show in Edu Exchange for '.EduDonation::SHOWN_FOR_DAYS.' days once approved.';
+
+        if ($request->expectsJson()) {
+            return response()->json(['message' => $message, 'redirect' => route('user.edu-donations.index')]);
+        }
+
+        return redirect()->route('user.edu-donations.index')->with('status', $message);
+    }
+
+    /** Save / unsave an item (the heart / bookmark buttons) */
+    public function toggleFavourite(Request $request): JsonResponse
+    {
+        $listing = $this->listingFrom($request);
+        $user = $request->user();
+
+        $existing = EduFavourite::query()
+            ->where('user_id', $user->id)
+            ->where('listing_type', $listing->getMorphClass())
+            ->where('listing_id', $listing->getKey())
+            ->first();
+
+        if ($existing) {
+            $existing->delete();
+
+            return response()->json(['saved' => false, 'message' => 'Removed from your saved items.']);
+        }
+
+        EduFavourite::query()->create([
+            'user_id' => $user->id,
+            'listing_type' => $listing->getMorphClass(),
+            'listing_id' => $listing->getKey(),
+        ]);
+
+        return response()->json(['saved' => true, 'message' => 'Saved. Find it under My Listings > Saved Items.']);
+    }
+
+    /** "Report listing": for an admin to check */
+    public function report(Request $request): JsonResponse
+    {
+        $listing = $this->listingFrom($request);
+        $validated = $request->validate([
+            'reason' => ['required', Rule::in(array_keys(EduListingReport::REASONS))],
+            'details' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'reason.required' => 'Please choose why you are reporting it.',
+        ]);
+
+        $user = $request->user();
+        $alreadyOpen = EduListingReport::query()
+            ->where('user_id', $user->id)
+            ->where('listing_type', $listing->getMorphClass())
+            ->where('listing_id', $listing->getKey())
+            ->where('status', 'open')
+            ->exists();
+        if ($alreadyOpen) {
+            return response()->json(['message' => 'You have already reported this listing. Our team is checking it.']);
+        }
+
+        $report = EduListingReport::query()->create([
+            'user_id' => $user->id,
+            'listing_type' => $listing->getMorphClass(),
+            'listing_id' => $listing->getKey(),
+            'reason' => $validated['reason'],
+            'details' => trim((string) ($validated['details'] ?? '')) ?: null,
+            'status' => 'open',
+        ]);
+
+        PortalNotificationService::notifyAdmins(
+            'Edu Exchange listing reported',
+            '"'.$listing->title.'": '.$report->reasonLabel().'.',
+            route('admin.edu-exchange-reports.index'),
+            'approval'
+        );
+
+        return response()->json(['message' => 'Thank you. Our team will check this listing.']);
+    }
+
+    /** Success Stories: completed donations and fulfilled requests */
+    public function stories(): View
+    {
+        return view('frontend.edu-exchange.stories', [
+            'stories' => EduDonation::query()
+                ->whereIn('mode', ['donate', 'request'])
+                ->where('approval_status', EduDonation::APPROVAL_APPROVED)
+                ->where('status', 'closed')
+                ->with('user')
+                ->orderByDesc(DB::raw('coalesce(completed_at, updated_at)'))
+                ->paginate(18),
+        ]);
+    }
+
+    /** The listing a Save / Report button is about: kind (material | listing) and id */
+    private function listingFrom(Request $request): InstituteMaterial|EduDonation
+    {
+        $request->validate([
+            'kind' => ['required', Rule::in(array_keys(EduFavourite::KINDS))],
+            'id' => ['required', 'integer', 'min:1'],
+        ]);
+
+        /** @var class-string<Model> $model */
+        $model = EduFavourite::KINDS[$request->input('kind')];
+
+        return $model::query()->findOrFail((int) $request->input('id'));
+    }
+
+    /** The phone as 10 digits (without +91, spaces or dashes) */
+    private function normalisePhone(Request $request): void
+    {
+        if (! $request->filled('phone')) {
+            return;
+        }
+
+        $digits = preg_replace('/\D+/', '', (string) $request->input('phone'));
+        if (strlen($digits) === 12 && str_starts_with($digits, '91')) {
+            $digits = substr($digits, 2);
+        } elseif (strlen($digits) === 11 && str_starts_with($digits, '0')) {
+            $digits = substr($digits, 1);
+        }
+        $request->merge(['phone' => $digits]);
+    }
+
+    private function clean(?string $value): ?string
+    {
+        $value = trim((string) $value);
+
+        return $value === '' ? null : $value;
+    }
+}

@@ -8,32 +8,38 @@
 
 @section('content')
 @php
-    // The listings come from EduExchangeController: books, uniforms and other items schools,
-    // colleges, institutes and book sellers sell or donate (approved by an admin). Each chip filters by a category.
+    // The listings come from EduExchangeController: items schools, colleges, institutes and book
+    // sellers list, and members' own listings (sale, donation, exchange), all approved by an admin.
+    // Each chip filters by a main category (EduExchangeCategories), some by a subcategory too.
     $categories = [
-        ['label' => 'Books', 'img' => 'cat-books', 'filter' => 'book'],
-        ['label' => 'School Uniforms & Dresses', 'img' => 'cat-uniforms', 'filter' => 'uniform'],
-        ['label' => 'Stationery', 'img' => 'cat-stationery', 'filter' => 'stationery'],
-        ['label' => 'School Bags', 'img' => 'cat-bags', 'filter' => 'bag_shoes'],
-        ['label' => 'Shoes', 'img' => 'cat-shoes', 'filter' => 'bag_shoes'],
-        ['label' => 'Sports Items', 'img' => 'cat-sports', 'filter' => 'other'],
-        ['label' => 'Study Equipment & Gadgets', 'img' => 'cat-equipment', 'filter' => 'other'],
-        ['label' => 'Lab & Science Kits', 'img' => 'cat-lab', 'filter' => 'other'],
-        ['label' => 'School & Hostel Essentials', 'img' => 'cat-essentials', 'filter' => 'other'],
-        ['label' => 'Others', 'img' => 'cat-others', 'filter' => 'other'],
+        ['label' => 'Books', 'img' => 'cat-books', 'filter' => 'book', 'sub' => null],
+        ['label' => 'School Uniforms & Dresses', 'img' => 'cat-uniforms', 'filter' => 'uniform', 'sub' => null],
+        ['label' => 'Stationery', 'img' => 'cat-stationery', 'filter' => 'stationery', 'sub' => null],
+        ['label' => 'School Bags', 'img' => 'cat-bags', 'filter' => 'essentials', 'sub' => 'Bags'],
+        ['label' => 'Shoes', 'img' => 'cat-shoes', 'filter' => 'uniform', 'sub' => 'Shoes'],
+        ['label' => 'Sports Items', 'img' => 'cat-sports', 'filter' => 'sports', 'sub' => null],
+        ['label' => 'Study Equipment & Gadgets', 'img' => 'cat-equipment', 'filter' => 'equipment', 'sub' => null],
+        ['label' => 'Lab & Science Kits', 'img' => 'cat-lab', 'filter' => 'lab', 'sub' => null],
+        ['label' => 'School & Hostel Essentials', 'img' => 'cat-essentials', 'filter' => 'essentials', 'sub' => null],
+        ['label' => 'Others', 'img' => 'cat-others', 'filter' => 'other', 'sub' => null],
     ];
+    $isActiveChip = fn (array $chip) => $filters['category'] === $chip['filter'] && $filters['subcategory'] === (string) $chip['sub'];
 
     // Tabs: quick filters (the other filters are kept)
     $tabs = [
-        ['label' => 'All Listings', 'icon' => 'fa-solid fa-star', 'params' => ['type' => null, 'category' => null]],
-        ['label' => 'For Sale', 'icon' => 'fa-solid fa-tag', 'params' => ['type' => 'sell', 'category' => null]],
-        ['label' => 'Free Donations', 'icon' => 'fa-regular fa-heart', 'params' => ['type' => 'donate', 'category' => null]],
-        ['label' => 'Book Sets', 'icon' => 'fa-solid fa-book-open', 'params' => ['type' => null, 'category' => 'book_set']],
-        ['label' => 'Uniforms', 'icon' => 'fa-solid fa-shirt', 'params' => ['type' => null, 'category' => 'uniform']],
+        ['label' => 'All Listings', 'icon' => 'fa-solid fa-star', 'params' => ['type' => null, 'category' => null, 'subcategory' => null]],
+        ['label' => 'For Sale', 'icon' => 'fa-solid fa-tag', 'params' => ['type' => 'sell', 'category' => null, 'subcategory' => null]],
+        ['label' => 'Free Donations', 'icon' => 'fa-regular fa-heart', 'params' => ['type' => 'donate', 'category' => null, 'subcategory' => null]],
+        ['label' => 'Book Sets', 'icon' => 'fa-solid fa-book-open', 'params' => ['type' => null, 'category' => 'book_set', 'subcategory' => null]],
+        ['label' => 'Uniforms', 'icon' => 'fa-solid fa-shirt', 'params' => ['type' => null, 'category' => 'uniform', 'subcategory' => null]],
     ];
-    $baseParams = array_filter($filters, fn ($value) => $value !== '');
+    $baseParams = array_filter($filters, fn ($value) => $value !== '' && $value !== null);
     $filterUrl = fn (array $changes) => route('edu-exchange.index', array_filter(array_merge($baseParams, $changes), fn ($value) => $value !== null && $value !== '')).'#ex-listings';
-    $isActiveTab = fn (array $params) => ($filters['type'] ?: null) === $params['type'] && ($filters['category'] ?: null) === $params['category'];
+    $isActiveTab = fn (array $params) => ($filters['type'] ?: null) === $params['type'] && ($filters['category'] ?: null) === $params['category'] && $filters['subcategory'] === '';
+    // The "More filters" panel opens by itself when one of its filters is in use
+    $moreOpen = collect(['subcategory', 'usage', 'price_min', 'price_max', 'class', 'board', 'sort'])
+        ->contains(fn ($key) => $filters[$key] !== '' && $filters[$key] !== null);
+    $subcategoryList = $subcategoryOptions[$filters['category']] ?? collect($subcategoryOptions)->flatten()->unique()->sort()->values()->all();
     $hasFilters = $baseParams !== [];
 
     $promises = [
@@ -76,7 +82,7 @@
         {{-- Categories --}}
         <nav class="ex-cats" aria-label="Categories">
             @foreach ($categories as $category)
-                <a href="{{ $filterUrl(['category' => $category['filter']]) }}" class="ex-cat{{ $filters['category'] === $category['filter'] ? ' is-active' : '' }}">
+                <a href="{{ $filterUrl(['category' => $category['filter'], 'subcategory' => $category['sub']]) }}" class="ex-cat{{ $isActiveChip($category) ? ' is-active' : '' }}">
                     <img src="{{ asset('assets/images/edu-exchange/'.$category['img'].'.webp') }}" alt="" class="ex-pic">
                     <span>{{ $category['label'] }}</span>
                 </a>
@@ -87,7 +93,7 @@
         <form class="ex-filters" role="search" method="GET" action="{{ route('edu-exchange.index') }}#ex-listings">
             <select class="form-select" name="category" aria-label="Category">
                 <option value="">All Categories</option>
-                @foreach ($categoryOptions as $key => [$label])
+                @foreach ($categoryOptions as $key => $label)
                     <option value="{{ $key }}" @selected($filters['category'] === $key)>{{ $label }}</option>
                 @endforeach
             </select>
@@ -98,9 +104,10 @@
                 @endforeach
             </select>
             <select class="form-select" name="type" aria-label="Listing type">
-                <option value="">Type: For Sale / Donate</option>
+                <option value="">Type: Buy / Donate / Exchange</option>
                 <option value="sell" @selected($filters['type'] === 'sell')>For Sale</option>
                 <option value="donate" @selected($filters['type'] === 'donate')>Free (Donation)</option>
+                <option value="exchange" @selected($filters['type'] === 'exchange')>Exchange</option>
             </select>
             <select class="form-select" name="city" aria-label="Location">
                 <option value="">Location: All</option>
@@ -116,6 +123,35 @@
                 <input type="search" name="q" value="{{ $filters['q'] }}" maxlength="100" placeholder="Search for books, uniforms, stationery, bags..." aria-label="Search">
                 <button type="submit" class="ex-btn ex-btn--green">Search</button>
             </div>
+            {{-- More filters (from the Edu Exchange brief), folded away so the bar above stays as it is --}}
+            <details class="ex-more-filters" @if ($moreOpen) open @endif>
+                <summary><i class="fa-solid fa-sliders" aria-hidden="true"></i>More filters</summary>
+                <div class="ex-more-filters__grid">
+                    <select class="form-select" name="subcategory" aria-label="Subcategory">
+                        <option value="">Subcategory: All</option>
+                        @foreach ($subcategoryList as $name)
+                            <option value="{{ $name }}" @selected($filters['subcategory'] === $name)>{{ $name }}</option>
+                        @endforeach
+                        @if ($filters['subcategory'] !== '' && ! in_array($filters['subcategory'], $subcategoryList, true))
+                            <option value="{{ $filters['subcategory'] }}" selected>{{ $filters['subcategory'] }}</option>
+                        @endif
+                    </select>
+                    <select class="form-select" name="usage" aria-label="New or used">
+                        <option value="">New &amp; Used</option>
+                        <option value="new" @selected($filters['usage'] === 'new')>New only</option>
+                        <option value="used" @selected($filters['usage'] === 'used')>Used only</option>
+                    </select>
+                    <input type="number" class="form-control" name="price_min" value="{{ $filters['price_min'] }}" min="0" step="1" placeholder="Min price (₹)" aria-label="Minimum price">
+                    <input type="number" class="form-control" name="price_max" value="{{ $filters['price_max'] }}" min="0" step="1" placeholder="Max price (₹)" aria-label="Maximum price">
+                    <input type="text" class="form-control" name="class" value="{{ $filters['class'] }}" maxlength="60" placeholder="Class / Course, e.g. Class 8" aria-label="Class or course">
+                    <input type="text" class="form-control" name="board" value="{{ $filters['board'] }}" maxlength="60" placeholder="Board / University, e.g. CBSE" aria-label="Board or university">
+                    <select class="form-select" name="sort" aria-label="Sort">
+                        <option value="">Sort: Best match</option>
+                        <option value="recent" @selected($filters['sort'] === 'recent')>Recently added</option>
+                    </select>
+                    <button type="submit" class="ex-btn ex-btn--green">Apply</button>
+                </div>
+            </details>
         </form>
 
         <div class="ex-market" id="ex-listings">
@@ -169,9 +205,18 @@
                 @else
                     <div class="ex-listings">
                         @foreach ($listings as $item)
+                            @php
+                                [$badgeText, $badgeClass] = $item->badge();
+                                [$priceText, $priceClass] = $item->cardPrice();
+                                $saveKey = \App\Models\EduFavourite::kindOf($item).':'.$item->getKey();
+                                $isSaved = isset($savedKeys[$saveKey]);
+                            @endphp
                             <article class="ex-card ex-item">
+                                <button type="button" class="ex-item__fav{{ $isSaved ? ' is-on' : '' }}" data-ex-save="{{ $saveKey }}" data-ex-url="{{ route('edu-exchange.saved.toggle') }}" data-ex-signed-in="{{ auth()->check() ? '1' : '0' }}" aria-pressed="{{ $isSaved ? 'true' : 'false' }}" aria-label="Save {{ $item->title }}" title="Save">
+                                    <i class="{{ $isSaved ? 'fa-solid' : 'fa-regular' }} fa-bookmark" aria-hidden="true"></i>
+                                </button>
                                 <a href="{{ $item->publicUrl() }}" class="ex-item__media" aria-label="{{ $item->title }}">
-                                    <span class="ex-badge {{ $item->isDonation() ? 'ex-badge--donate' : 'ex-badge--sale' }}">{{ $item->isDonation() ? 'Donate' : 'For Sale' }}</span>
+                                    <span class="ex-badge {{ $badgeClass }}">{{ $badgeText }}</span>
                                     @if ($item->coverUrl())
                                         <img src="{{ $item->coverUrl() }}" alt="" class="ex-art__img" loading="lazy">
                                     @else
@@ -183,12 +228,8 @@
                                 </a>
                                 <h3 class="ex-item__title" title="{{ $item->title }}"><a href="{{ $item->publicUrl() }}">{{ $item->title }}</a></h3>
                                 <div class="ex-item__meta">{{ $item->categoryLabel() }} &nbsp;|&nbsp; {{ $item->conditionLabel() }}{{ $item->cardExtra() ? ' · '.$item->cardExtra() : '' }}</div>
-                                @if ($item->isDonation())
-                                    <div class="ex-item__price ex-item__price--donate">Free (Donation)</div>
-                                @else
-                                    <div class="ex-item__price">{{ $item->priceLabel() ?? 'Ask for price' }} @if ($item->mrpLabel())<s class="ex-item__mrp">{{ $item->mrpLabel() }}</s>@endif</div>
-                                @endif
-                                {{-- (a school's or seller's listing, or a member's donation) --}}
+                                <div class="ex-item__price {{ $priceClass }}">{{ $priceText }} @if ($priceClass === '' && $item->mrpLabel())<s class="ex-item__mrp">{{ $item->mrpLabel() }}</s>@endif</div>
+                                {{-- (a school's or seller's listing, or a member's own) --}}
                                 <div class="ex-item__loc" title="{{ $item->listerLine() }}"><i class="fa-solid {{ $item->listerIcon() }}"></i>{{ $item->listerLine() }}</div>
                                 <div class="ex-item__actions">
                                     <a href="{{ $item->publicUrl() }}" class="ex-btn ex-btn--green ex-btn--sm">View Details</a>
@@ -266,6 +307,8 @@
         </div>
     </div>
 </div>
+
+@include('frontend.edu-exchange.partials.signin-modal', ['text' => 'Please sign in first to save items. Saved items are kept under My Listings.'])
 @endsection
 
 @push('scripts')

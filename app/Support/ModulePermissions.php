@@ -29,7 +29,7 @@ final class ModulePermissions
             'colleges' => 'Colleges',
             'institutes' => 'Institutes',
             'book_sellers' => 'Book Sellers',
-            'edu_donations' => 'Donations & Requests',
+            'edu_donations' => 'Edu Exchange Member Listings',
             'enquiry' => 'Enquiry',
             'products' => 'Products',
             'offers' => 'Offers',
@@ -115,6 +115,8 @@ final class ModulePermissions
             'admin.institutes.' => 'institutes',
             'admin.book-sellers.' => 'book_sellers',
             'admin.edu-donations.' => 'edu_donations',
+            'admin.edu-exchange-reports.' => 'edu_donations',
+            'admin.edu-exchange-fee.' => 'edu_donations',
             'admin.offers.' => 'offers',
             'admin.offer-prices.' => 'offers',
             'offers.' => 'offers',
@@ -184,6 +186,8 @@ final class ModulePermissions
             'admin.edu-donations.approve' => 'approve',
             'admin.edu-donations.decline' => 'approve',
             'admin.edu-donations.destroy' => 'delete',
+            'admin.edu-exchange-reports.handle' => 'approve',
+            'admin.edu-exchange-fee.update' => 'write',
 
             // Uploading study material from the employee portal: uploading and seeing your own
             // uploads needs "add", editing them "write", deleting them "delete"

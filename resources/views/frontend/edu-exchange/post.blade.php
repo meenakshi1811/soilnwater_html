@@ -4,11 +4,13 @@
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('assets/css/edu-exchange.css') }}?v={{ @filemtime(public_path('assets/css/edu-exchange.css')) }}">
+{{-- (the selling fee's payment popup: the same design as Get Premium's) --}}
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/premium-page.css') }}">
 @endpush
 
 @section('content')
 @php
-    // Static content for now (no database yet)
+    // The form saves to EduListingController::store (signed in); categories from EduExchangeCategories
     $listingTypes = [
         ['value' => 'sale', 'title' => 'For Sale', 'text' => 'Sell new or used items', 'icon' => 'fa-cart-shopping', 'tone' => 'green'],
         ['value' => 'donate', 'title' => 'Donate', 'text' => 'Give for free to those in need', 'icon' => 'fa-heart', 'tone' => 'red'],
@@ -17,7 +19,10 @@
     ];
     $selectedType = in_array(request('type'), array_column($listingTypes, 'value'), true) ? request('type') : 'sale';
 
-    $mainCategories = ['Books', 'School Uniforms & Dresses', 'Stationery', 'School Bags', 'Shoes', 'Sports Items', 'Study Equipment & Gadgets', 'Lab & Science Kits', 'School & Hostel Essentials', 'Art & Craft', 'Others'];
+    $categoryOptions = $categoryOptions ?? \App\Support\EduExchangeCategories::options();
+    $subcategoryOptions = $subcategoryOptions ?? \App\Support\EduExchangeCategories::subcategories();
+    $conditionKeys = ['new' => 'New', 'like_new' => 'Like New', 'good' => 'Good', 'fair' => 'Fair'];
+    $accountPhone = substr(preg_replace('/\D+/', '', (string) (auth()->user()->phone_number ?? auth()->user()->whatsapp_number ?? '')), -10);
     $classes = ['Nursery – KG', 'Class 1–5', 'Class 6–8', 'Class 9–10', 'Class 11–12', 'Undergraduate', 'Postgraduate', 'Competitive Exams', 'Other'];
     $boards = ['CBSE', 'ICSE', 'Uttarakhand Board', 'State Board', 'University', 'Other'];
     // States: from the states table (EduExchangeController::postListing); cities come from Google's suggestions
@@ -34,15 +39,15 @@
     ];
 
     $popular = [
-        ['label' => 'Books', 'img' => 'cat-books', 'icon' => 'fa-book', 'tone' => 'orange'],
-        ['label' => 'Uniforms & Dresses', 'img' => 'cat-uniforms', 'icon' => 'fa-shirt', 'tone' => 'blue'],
-        ['label' => 'Stationery', 'img' => 'cat-stationery', 'icon' => 'fa-pencil', 'tone' => 'amber'],
-        ['label' => 'School Bags', 'img' => 'cat-bags', 'icon' => 'fa-bag-shopping', 'tone' => 'blue'],
-        ['label' => 'Shoes', 'img' => 'cat-shoes', 'icon' => 'fa-shoe-prints', 'tone' => 'slate'],
-        ['label' => 'Sports Items', 'img' => 'cat-sports', 'icon' => 'fa-futbol', 'tone' => 'orange'],
-        ['label' => 'Study Equipment', 'img' => 'cat-equipment', 'icon' => 'fa-calculator', 'tone' => 'sky'],
-        ['label' => 'Lab & Science Kits', 'img' => 'cat-lab', 'icon' => 'fa-flask', 'tone' => 'purple'],
-        ['label' => 'Art & Craft', 'img' => 'cat-essentials', 'icon' => 'fa-palette', 'tone' => 'red'],
+        ['label' => 'Books', 'query' => ['category' => 'book'], 'img' => 'cat-books', 'icon' => 'fa-book', 'tone' => 'orange'],
+        ['label' => 'Uniforms & Dresses', 'query' => ['category' => 'uniform'], 'img' => 'cat-uniforms', 'icon' => 'fa-shirt', 'tone' => 'blue'],
+        ['label' => 'Stationery', 'query' => ['category' => 'stationery'], 'img' => 'cat-stationery', 'icon' => 'fa-pencil', 'tone' => 'amber'],
+        ['label' => 'School Bags', 'query' => ['category' => 'essentials', 'subcategory' => 'Bags'], 'img' => 'cat-bags', 'icon' => 'fa-bag-shopping', 'tone' => 'blue'],
+        ['label' => 'Shoes', 'query' => ['category' => 'uniform', 'subcategory' => 'Shoes'], 'img' => 'cat-shoes', 'icon' => 'fa-shoe-prints', 'tone' => 'slate'],
+        ['label' => 'Sports Items', 'query' => ['category' => 'sports'], 'img' => 'cat-sports', 'icon' => 'fa-futbol', 'tone' => 'orange'],
+        ['label' => 'Study Equipment', 'query' => ['category' => 'equipment'], 'img' => 'cat-equipment', 'icon' => 'fa-calculator', 'tone' => 'sky'],
+        ['label' => 'Lab & Science Kits', 'query' => ['category' => 'lab'], 'img' => 'cat-lab', 'icon' => 'fa-flask', 'tone' => 'purple'],
+        ['label' => 'Art & Craft', 'query' => ['category' => 'art'], 'img' => 'cat-essentials', 'icon' => 'fa-palette', 'tone' => 'red'],
     ];
 
     $notes = [
@@ -69,7 +74,10 @@
 
     <div class="ex-container">
         <div class="ex-formwrap">
-            <form class="ex-card ex-form js-ex-form" novalidate data-ex-message="Thanks! Your listing will be sent for review once posting goes live.">
+            <form class="ex-card ex-form js-ex-form" novalidate method="POST" action="{{ route('edu-exchange.post.store') }}" enctype="multipart/form-data"
+                  data-ex-submit data-ex-draft="edu-exchange-post" data-ex-signed-in="{{ auth()->check() ? '1' : '0' }}"
+                  data-ex-sell-access="{{ $sellerFee['mode'] ?? 'paid' }}">
+                @csrf
                 {{-- 1. Type --}}
                 <section class="ex-step">
                     <h2 class="ex-step__title"><span class="ex-step__num">1</span>Choose Listing Type <span class="ex-req">*</span></h2>
@@ -102,32 +110,29 @@
                             <label class="ex-label" for="exCategory">Main Category <span class="ex-req">*</span></label>
                             <select id="exCategory" name="category" class="form-select js-ex-preview-category">
                                 <option value="">Select Category</option>
-                                @foreach ($mainCategories as $category)<option>{{ $category }}</option>@endforeach
+                                @foreach ($categoryOptions as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach
                             </select>
                         </div>
                     </div>
                     <div class="ex-row ex-row--2">
                         <div>
                             <label class="ex-label" for="exSubcategory">Subcategory</label>
-                            <select id="exSubcategory" name="subcategory" class="form-select js-ex-other-select" data-other-field="#exSubcategoryOther">
+                            {{-- (its options follow the Main Category: data-ex-subcategories, edu-exchange.js) --}}
+                            <select id="exSubcategory" name="subcategory" class="form-select js-ex-other-select js-ex-subcategory" data-other-field="#exSubcategoryOther"
+                                    data-ex-category="#exCategory" data-ex-subcategories="{{ json_encode($subcategoryOptions) }}">
                                 <option value="">Select Subcategory</option>
-                                <option>Textbooks</option>
-                                <option>Reference Books</option>
-                                <option>Story Books</option>
-                                <option>Guides &amp; Workbooks</option>
-                                <option value="other">Other Books</option>
                             </select>
-                            {{-- (shown only when "Other Books" is chosen) --}}
+                            {{-- (shown only when "Other" is chosen) --}}
                             <input type="text" id="exSubcategoryOther" name="subcategory_other" class="form-control mt-2 d-none" maxlength="120"
-                                   placeholder="Specify the type of book, e.g. Dictionary, Atlas, Comics" aria-label="Specify the type of book">
+                                   placeholder="Write the subcategory, e.g. Atlas, Comics" aria-label="Write the subcategory">
                         </div>
                         <div>
                             <span class="ex-label"><span data-ex-text data-text-wanted="Acceptable Condition">Item Condition</span> <span class="ex-req">*</span> <i class="fa-solid fa-circle-info text-secondary" title="New: unused. Like New: used once or twice. Good: normal signs of use. Fair: visible wear but fully usable."></i></span>
                             <div class="ex-segs js-ex-preview-condition" role="radiogroup" aria-label="Item Condition">
                                 {{-- ("Any": only for a Wanted request) --}}
-                                <label class="ex-seg" data-ex-show-for="wanted"><input type="radio" name="condition" value="Any"><span>Any</span></label>
-                                @foreach (['New', 'Like New', 'Good', 'Fair'] as $condition)
-                                    <label class="ex-seg"><input type="radio" name="condition" value="{{ $condition }}" @checked($condition === 'Good')><span>{{ $condition }}</span></label>
+                                <label class="ex-seg" data-ex-show-for="wanted"><input type="radio" name="condition" value="any"><span>Any</span></label>
+                                @foreach ($conditionKeys as $conditionKey => $condition)
+                                    <label class="ex-seg"><input type="radio" name="condition" value="{{ $conditionKey }}" @checked($conditionKey === 'good')><span>{{ $condition }}</span></label>
                                 @endforeach
                             </div>
                         </div>
@@ -135,25 +140,25 @@
                     <div class="ex-row ex-row--3">
                         <div>
                             <label class="ex-label" for="exBrand">Brand / Publisher</label>
-                            <input type="text" id="exBrand" class="form-control" placeholder="e.g. NCERT, Arihant, etc.">
+                            <input type="text" id="exBrand" name="brand" class="form-control" maxlength="160" placeholder="e.g. NCERT, Arihant, etc.">
                         </div>
                         <div>
                             <label class="ex-label" for="exClass">Class / Course</label>
-                            <select id="exClass" class="form-select">
+                            <select id="exClass" name="class_label" class="form-select">
                                 <option value="">Select Class / Course</option>
                                 @foreach ($classes as $class)<option>{{ $class }}</option>@endforeach
                             </select>
                         </div>
                         <div>
-                            <label class="ex-label" for="exBoard">Board / University <span class="ex-req">*</span></label>
-                            <select id="exBoard" class="form-select">
+                            <label class="ex-label" for="exBoard">Board / University</label>
+                            <select id="exBoard" name="board" class="form-select">
                                 <option value="">Select Board / University</option>
                                 @foreach ($boards as $board)<option>{{ $board }}</option>@endforeach
                             </select>
                         </div>
                     </div>
                     <label class="ex-label" for="exDescription">Description <span class="ex-req">*</span></label>
-                    @include('frontend.edu-exchange.partials.editor', ['id' => 'exDescription', 'max' => 1000, 'placeholder' => 'Describe the item, its condition, included items, edition, etc.', 'placeholders' => [
+                    @include('frontend.edu-exchange.partials.editor', ['id' => 'exDescription', 'name' => 'description', 'max' => 1000, 'placeholder' => 'Describe the item, its condition, included items, edition, etc.', 'placeholders' => [
                         'exchange' => 'Describe your item and its condition, and what you would like in return.',
                         'wanted' => 'Describe what you need: class, subject, edition, author, size, quantity, etc.',
                     ]])
@@ -221,7 +226,7 @@
                                 <label class="ex-label" for="exExchangeCategory">Accept items from</label>
                                 <select id="exExchangeCategory" name="exchange_category" class="form-select">
                                     <option value="any">Any category</option>
-                                    @foreach ($mainCategories as $category)<option>{{ $category }}</option>@endforeach
+                                    @foreach ($categoryOptions as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach
                                 </select>
                             </div>
                         </div>
@@ -262,7 +267,7 @@
                 <section class="ex-step">
                     <h2 class="ex-step__title"><span class="ex-step__num">4</span><span data-ex-text data-text-wanted="Reference Photo (optional)">Photos</span></h2>
                     <p class="ex-hint mb-2" data-ex-show-for="wanted"><i class="fa-solid fa-circle-info"></i>A photo of the book cover or item you need helps people find it for you.</p>
-                    @include('frontend.edu-exchange.partials.photos', ['hint' => 'Add clear photos (max 8) • JPG, PNG • Up to 5 MB each'])
+                    @include('frontend.edu-exchange.partials.photos', ['hint' => 'Add clear photos (max 8) • JPG, PNG • Up to 5 MB each', 'samples' => false, 'max' => \App\Models\EduDonation::MAX_LISTING_PHOTOS])
                 </section>
 
                 {{-- 5. Location --}}
@@ -329,6 +334,16 @@
                                 </label>
                             </div>
                             <p class="ex-field-error js-ex-contact-error d-none"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>Choose at least one way to be contacted.</p>
+                            {{-- "Call / WhatsApp": the number (required), also the one used for pickup / delivery --}}
+                            <div class="ex-don-phone js-ex-don-phone d-none">
+                                <label class="ex-label" for="exPhone">Phone Number <span class="ex-req">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text">+91</span>
+                                    <input type="tel" id="exPhone" name="phone" class="form-control" value="{{ $accountPhone }}" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" autocomplete="tel-national" placeholder="10-digit mobile number" disabled>
+                                </div>
+                                <p class="ex-hint mt-1"><i class="fa-solid fa-circle-info" aria-hidden="true"></i>Shown on your listing for calls and WhatsApp.</p>
+                                <p class="ex-field-error js-ex-phone-error d-none"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>Please enter a valid 10-digit mobile number.</p>
+                            </div>
                         </div>
                         <div>
                             {{-- (always Available when posting; Reserved / Sold / Given Away come later, and hide it) --}}
@@ -357,9 +372,19 @@
 
                 <div class="ex-form__actions">
                     <button type="button" class="ex-btn ex-btn--outline-green ex-btn--lg js-ex-draft"><i class="fa-regular fa-floppy-disk"></i>Save as Draft</button>
-                    <button type="submit" class="ex-btn ex-btn--green ex-btn--lg"><i class="fa-solid fa-paper-plane"></i><span data-ex-text data-text-donate="Submit Donation for Review" data-text-exchange="Submit Exchange for Review" data-text-wanted="Post Wanted Request">Submit Listing for Review</span></button>
+                    <button type="submit" class="ex-btn ex-btn--green ex-btn--lg js-ex-submit"><i class="fa-solid fa-paper-plane"></i><span data-ex-text data-text-donate="Submit Donation for Review" data-text-exchange="Submit Exchange for Review" data-text-wanted="Post Wanted Request">Submit Listing for Review</span></button>
                 </div>
             </form>
+
+            {{-- A visitor who is not signed in: submitting asks them to sign in first --}}
+            @include('frontend.edu-exchange.partials.signin-modal', ['text' => 'Sign in to your SoilnWater account to post your listing. You will come back to this page after signing in.'])
+
+            {{-- For Sale without the selling fee paid: the payment (QR) popup --}}
+            @auth
+                @if (($sellerFee['mode'] ?? 'paid') !== 'paid')
+                    @include('frontend.edu-exchange.partials.selling-fee-modal', ['fee' => $sellerFee])
+                @endif
+            @endauth
 
             {{-- Sidebar --}}
             <aside class="ex-aside">
@@ -392,7 +417,7 @@
                     <h2 class="ex-box__title">Popular Categories</h2>
                     <div class="ex-minis">
                         @foreach ($popular as $category)
-                            <a href="{{ route('edu-exchange.index') }}" class="ex-mini">
+                            <a href="{{ route('edu-exchange.index', $category['query']) }}" class="ex-mini">
                                 <img src="{{ asset('assets/images/edu-exchange/'.$category['img'].'.webp') }}" alt="" class="ex-pic">
                                 <span>{{ $category['label'] }}</span>
                             </a>

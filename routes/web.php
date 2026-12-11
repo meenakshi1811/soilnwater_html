@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\SchoolController;
 use App\Http\Controllers\Admin\CollegeController;
 use App\Http\Controllers\Admin\BookSellerController;
 use App\Http\Controllers\Admin\EduDonationController as AdminEduDonationController;
+use App\Http\Controllers\Admin\EduListingReportController;
 use App\Http\Controllers\Admin\ParentProfileController as AdminParentProfileController;
 use App\Http\Controllers\Admin\StudyMaterialApprovalController;
 use App\Http\Controllers\Admin\ContactSupportController;
@@ -100,6 +101,8 @@ use App\Http\Controllers\Frontend\EducatorProfileController as FrontendEducatorP
 use App\Http\Controllers\Frontend\EducationHubController;
 use App\Http\Controllers\Frontend\EduDonationController;
 use App\Http\Controllers\Frontend\EduExchangeController;
+use App\Http\Controllers\Frontend\EduListingController;
+use App\Http\Controllers\Frontend\EduSellerFeeController;
 use App\Http\Controllers\Frontend\EducatorListingController;
 use App\Http\Controllers\Frontend\EducatorInlineEditController;
 use App\Http\Controllers\Frontend\InstituteInlineEditController;
@@ -334,17 +337,29 @@ Route::get('/education-hub/search', [EducationHubController::class, 'search'])->
 Route::get('/edu-exchange', [EduExchangeController::class, 'index'])->name('edu-exchange.index');
 Route::get('/edu-exchange/items/{material}', [EduExchangeController::class, 'show'])->whereNumber('material')->name('edu-exchange.items.show');
 Route::post('/edu-exchange/items/{material}/enquiry', [EduExchangeController::class, 'enquiry'])->whereNumber('material')->middleware(['auth', 'throttle:10,1'])->name('edu-exchange.items.enquiry');
-Route::view('/edu-exchange/give-back', 'frontend.edu-exchange.give-back')->name('edu-exchange.give-back');
+Route::get('/edu-exchange/give-back', [EduExchangeController::class, 'giveBack'])->name('edu-exchange.give-back');
 Route::get('/edu-exchange/post-listing', [EduExchangeController::class, 'postListing'])->name('edu-exchange.post');
+// Members' listings from Post a Listing (Sell, Donate, Exchange, Wanted): signed in, reviewed by an admin
+Route::post('/edu-exchange/post-listing', [EduListingController::class, 'store'])->middleware(['auth', 'throttle:10,1'])->name('edu-exchange.post.store');
+// Save (favourite) and Report on any listing; Success Stories
+// Selling fee (For Sale listings): payment proof for an admin to verify, like a premium payment
+Route::post('/edu-exchange/selling-fee', [EduSellerFeeController::class, 'store'])->middleware(['auth', 'throttle:5,1'])->name('edu-exchange.selling-fee.submit');
+Route::post('/edu-exchange/saved', [EduListingController::class, 'toggleFavourite'])->middleware(['auth', 'throttle:60,1'])->name('edu-exchange.saved.toggle');
+Route::post('/edu-exchange/report', [EduListingController::class, 'report'])->middleware(['auth', 'throttle:10,1'])->name('edu-exchange.report');
+Route::get('/edu-exchange/success-stories', [EduListingController::class, 'stories'])->name('edu-exchange.stories');
 Route::get('/edu-exchange/donate', [EduExchangeController::class, 'donateForm'])->name('edu-exchange.donate');
 // Members' donations and requests: sent signed in (a visitor gets a "Sign in first" popup), shown once approved
 Route::post('/edu-exchange/donate', [EduDonationController::class, 'store'])->middleware(['auth', 'throttle:10,1'])->name('edu-exchange.donate.store');
 Route::get('/edu-exchange/wanted', [EduDonationController::class, 'wanted'])->name('edu-exchange.wanted');
-Route::get('/edu-exchange/donations/{donation}', [EduDonationController::class, 'show'])->whereNumber('donation')->name('edu-exchange.donations.show');
-Route::post('/edu-exchange/donations/{donation}/enquiry', [EduDonationController::class, 'enquiry'])->whereNumber('donation')->middleware(['auth', 'throttle:10,1'])->name('edu-exchange.donations.enquiry');
+Route::get('/edu-exchange/listings/{donation}', [EduDonationController::class, 'show'])->whereNumber('donation')->name('edu-exchange.listings.show');
+Route::post('/edu-exchange/listings/{donation}/enquiry', [EduDonationController::class, 'enquiry'])->whereNumber('donation')->middleware(['auth', 'throttle:10,1'])->name('edu-exchange.listings.enquiry');
+// (the first donation pages' address)
+Route::permanentRedirect('/edu-exchange/donations/{donation}', '/edu-exchange/listings/{donation}');
 Route::middleware('auth')->prefix('dashboard/edu-donations')->name('user.edu-donations.')->group(function () {
     Route::get('/', [UserEduDonationController::class, 'index'])->name('index');
-    Route::post('/{donation}/toggle', [UserEduDonationController::class, 'toggle'])->whereNumber('donation')->name('toggle');
+    Route::post('/{donation}/status', [UserEduDonationController::class, 'status'])->whereNumber('donation')->name('status');
+    Route::post('/{donation}/renew', [UserEduDonationController::class, 'renew'])->whereNumber('donation')->name('renew');
+    Route::delete('/saved/{favourite}', [UserEduDonationController::class, 'unsave'])->whereNumber('favourite')->name('unsave');
     Route::delete('/{donation}', [UserEduDonationController::class, 'destroy'])->whereNumber('donation')->name('destroy');
 });
 
@@ -1039,6 +1054,18 @@ Route::prefix('admin')->name('admin.')->middleware('admin.or.module')->group(fun
             Route::post('/{donation}/approve', [AdminEduDonationController::class, 'approve'])->whereNumber('donation')->name('approve');
             Route::post('/{donation}/decline', [AdminEduDonationController::class, 'decline'])->whereNumber('donation')->name('decline');
             Route::delete('/{donation}', [AdminEduDonationController::class, 'destroy'])->whereNumber('donation')->name('destroy');
+        });
+
+        // "Report listing" reports on Edu Exchange items
+        // The selling fee for For Sale listings (the "Edu Exchange Seller" premium price)
+        Route::prefix('edu-exchange-fee')->name('edu-exchange-fee.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\EduSellingFeeController::class, 'index'])->name('index');
+            Route::put('/', [\App\Http\Controllers\Admin\EduSellingFeeController::class, 'update'])->name('update');
+        });
+
+        Route::prefix('edu-exchange-reports')->name('edu-exchange-reports.')->group(function () {
+            Route::get('/', [EduListingReportController::class, 'index'])->name('index');
+            Route::post('/{report}/handle', [EduListingReportController::class, 'handle'])->whereNumber('report')->name('handle');
         });
 
         Route::prefix('colleges')->name('colleges.')->group(function () {

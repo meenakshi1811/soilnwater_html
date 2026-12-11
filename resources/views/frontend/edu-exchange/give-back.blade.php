@@ -8,29 +8,31 @@
 
 @section('content')
 @php
-    // Static content for now (no database yet)
+    // Live content (EduExchangeController::giveBack): members' approved requests, the latest
+    // completed donation / request as a success story, and the impact numbers (cached 10 minutes)
     $donateTypes = [
-        ['title' => 'Books', 'img' => 'give-books', 'text' => '(Textbooks, Reference, Story Books)', 'icon' => 'fa-book', 'tone' => 'orange'],
-        ['title' => 'Uniforms & Dresses', 'img' => 'give-uniforms', 'text' => '(School / College)', 'icon' => 'fa-shirt', 'tone' => 'blue'],
-        ['title' => 'Stationery', 'img' => 'give-stationery', 'text' => '(Notebooks, Pens, Art Supplies)', 'icon' => 'fa-pencil', 'tone' => 'amber'],
-        ['title' => 'Study Equipment', 'img' => 'give-equipment', 'text' => '(Calculators, Tablets, Accessories)', 'icon' => 'fa-laptop', 'tone' => 'slate'],
-        ['title' => 'Lab & Science Kits', 'img' => 'give-lab', 'text' => '(For Schools & Labs)', 'icon' => 'fa-flask', 'tone' => 'purple'],
-        ['title' => 'Sports Items', 'img' => 'give-sports', 'text' => '(Balls, Kits, Accessories)', 'icon' => 'fa-futbol', 'tone' => 'orange'],
-        ['title' => 'School Essentials', 'img' => 'give-essentials', 'text' => '(Bags, Lunch Boxes, Water Bottles)', 'icon' => 'fa-bag-shopping', 'tone' => 'blue'],
-        ['title' => 'Other Items', 'img' => 'give-others', 'text' => '(Teaching Aids, Furniture, etc.)', 'icon' => 'fa-ellipsis', 'tone' => 'sky'],
+        ['title' => 'Books', 'type' => 'book', 'img' => 'give-books', 'text' => '(Textbooks, Reference, Story Books)', 'icon' => 'fa-book', 'tone' => 'orange'],
+        ['title' => 'Uniforms & Dresses', 'type' => 'uniform', 'img' => 'give-uniforms', 'text' => '(School / College)', 'icon' => 'fa-shirt', 'tone' => 'blue'],
+        ['title' => 'Stationery', 'type' => 'stationery', 'img' => 'give-stationery', 'text' => '(Notebooks, Pens, Art Supplies)', 'icon' => 'fa-pencil', 'tone' => 'amber'],
+        ['title' => 'Study Equipment', 'type' => 'equipment', 'img' => 'give-equipment', 'text' => '(Calculators, Tablets, Accessories)', 'icon' => 'fa-laptop', 'tone' => 'slate'],
+        ['title' => 'Lab & Science Kits', 'type' => 'other', 'img' => 'give-lab', 'text' => '(For Schools & Labs)', 'icon' => 'fa-flask', 'tone' => 'purple'],
+        ['title' => 'Sports Items', 'type' => 'other', 'img' => 'give-sports', 'text' => '(Balls, Kits, Accessories)', 'icon' => 'fa-futbol', 'tone' => 'orange'],
+        ['title' => 'School Essentials', 'type' => 'other', 'img' => 'give-essentials', 'text' => '(Bags, Lunch Boxes, Water Bottles)', 'icon' => 'fa-bag-shopping', 'tone' => 'blue'],
+        ['title' => 'Other Items', 'type' => 'other', 'img' => 'give-others', 'text' => '(Teaching Aids, Furniture, etc.)', 'icon' => 'fa-ellipsis', 'tone' => 'sky'],
     ];
 
-    $requests = [
-        ['key' => 'request-school-library', 'icon' => 'fa-building-columns', 'tone' => 'amber', 'title' => 'Books for School Library', 'org' => 'Govt. Inter College, Dehradun', 'verified' => false, 'location' => 'Dehradun, Uttarakhand', 'need' => 'Needs Books', 'count' => '12 Items'],
-        ['key' => 'request-uniforms', 'icon' => 'fa-children', 'tone' => 'sky', 'title' => 'Uniforms for Underprivileged Students', 'org' => 'Sahyog Learning Centre (NGO)', 'verified' => true, 'location' => 'Dehradun, Uttarakhand', 'need' => 'Needs Uniforms', 'count' => '20 Sets'],
-        ['key' => 'request-stationery', 'icon' => 'fa-book', 'tone' => 'orange', 'title' => 'Stationery for Rural Students', 'org' => 'Vidya Vikas Foundation', 'verified' => true, 'location' => 'Haridwar, Uttarakhand', 'need' => 'Needs Stationery', 'count' => '50+ Items'],
-    ];
+    $requestOrg = fn ($item) => match ($item->donation_for) {
+        'school' => 'For a school / college',
+        'ngo' => 'For an NGO / organisation',
+        default => 'For a student / family',
+    };
+    $requestTone = ['book' => 'orange', 'uniform' => 'sky', 'stationery' => 'amber', 'equipment' => 'slate'];
 
-    $impact = [
-        ['value' => '1,250+', 'label' => 'Items Donated', 'img' => 'impact-book', 'icon' => 'fa-book-open'],
-        ['value' => '850+', 'label' => 'Students Benefited', 'img' => 'impact-people', 'icon' => 'fa-users'],
-        ['value' => '35+', 'label' => 'Schools & NGOs Supported', 'img' => 'impact-school', 'icon' => 'fa-school'],
-        ['value' => '2,200+ kg', 'label' => 'Items Reused (Waste Reduced)', 'img' => 'impact-leaf', 'icon' => 'fa-leaf'],
+    $impactStats = [
+        ['value' => number_format($impact['items']), 'label' => 'Items Donated', 'img' => 'impact-book', 'icon' => 'fa-book-open'],
+        ['value' => number_format($impact['students']), 'label' => 'Students Benefited', 'img' => 'impact-people', 'icon' => 'fa-users'],
+        ['value' => number_format($impact['institutions']), 'label' => 'Schools & NGOs Supported', 'img' => 'impact-school', 'icon' => 'fa-school'],
+        ['value' => number_format($impact['available']), 'label' => 'Free Items Available Now', 'img' => 'impact-leaf', 'icon' => 'fa-leaf'],
     ];
 @endphp
 
@@ -66,7 +68,7 @@
             </div>
             <div class="ex-give__grid">
                 @foreach ($donateTypes as $type)
-                    <a href="{{ route('edu-exchange.donate') }}" class="ex-give__item">
+                    <a href="{{ route('edu-exchange.donate', ['type' => $type['type']]) }}" class="ex-give__item">
                         <img src="{{ asset('assets/images/edu-exchange/'.$type['img'].'.webp') }}" alt="" class="ex-pic">
                         <strong>{{ $type['title'] }}</strong>
                         <span>{{ $type['text'] }}</span>
@@ -91,25 +93,39 @@
             <section class="ex-card ex-panel">
                 <div class="ex-panel__head">
                     <h2 class="ex-panel__title"><img src="{{ asset('assets/images/edu-exchange/icon-requests.webp') }}" alt="" class="ex-pic">Donation Requests</h2>
-                    <a href="#" class="ex-panel__more">View All <i class="fa-solid fa-arrow-right"></i></a>
+                    <a href="{{ route('edu-exchange.wanted') }}" class="ex-panel__more">View All <i class="fa-solid fa-arrow-right"></i></a>
                 </div>
                 <div class="ex-requests">
-                    @foreach ($requests as $request)
-                        <article class="ex-request">
+                    @forelse ($requests as $item)
+                        <a href="{{ $item->publicUrl() }}" class="ex-request">
                             <div class="ex-request__thumb">
-                                @include('frontend.edu-exchange.partials.art', ['key' => $request['key'], 'icon' => $request['icon'], 'tone' => $request['tone'], 'alt' => ''])
+                                @if ($item->coverUrl())
+                                    <img src="{{ $item->coverUrl() }}" alt="" class="ex-art__img" loading="lazy">
+                                @else
+                                    <span class="ex-art ex-tone--{{ $requestTone[$item->item_type] ?? 'green' }}" aria-hidden="true"><i class="fa-solid {{ $item->categoryIcon() }}"></i></span>
+                                @endif
                             </div>
                             <div>
-                                <h3>{{ $request['title'] }}</h3>
-                                <div class="ex-request__org">@if ($request['verified'])<i class="fa-solid fa-circle-check"></i>@endif{{ $request['org'] }}</div>
-                                <div class="ex-request__loc"><i class="fa-solid fa-location-dot"></i>{{ $request['location'] }}</div>
+                                <h3>{{ $item->title }}</h3>
+                                <div class="ex-request__org">{{ $requestOrg($item) }}</div>
+                                <div class="ex-request__loc"><i class="fa-solid fa-location-dot"></i>{{ collect([$item->city, $item->state])->filter()->implode(', ') }}</div>
                             </div>
                             <div class="ex-request__need">
-                                <span class="ex-pill">{{ $request['need'] }}</span>
-                                <span class="ex-request__count">{{ $request['count'] }}</span>
+                                <span class="ex-pill">Needs {{ $item->categoryLabel() }}</span>
+                                <span class="ex-request__count">{{ number_format((int) $item->quantity) }} {{ (int) $item->quantity === 1 ? 'Item' : 'Items' }}</span>
                             </div>
-                        </article>
-                    @endforeach
+                        </a>
+                    @empty
+                        <div class="ex-request ex-request--empty">
+                            <div>
+                                <h3>No requests right now</h3>
+                                <div class="ex-request__org">Need an educational item? Post a request and members who can help will contact you.</div>
+                            </div>
+                            <div class="ex-request__need">
+                                <a href="{{ route('edu-exchange.donate', ['mode' => 'request']) }}" class="ex-btn ex-btn--outline-green ex-btn--sm">Request an Item</a>
+                            </div>
+                        </div>
+                    @endforelse
                 </div>
             </section>
 
@@ -117,16 +133,26 @@
             <section class="ex-card ex-panel">
                 <div class="ex-panel__head">
                     <h2 class="ex-panel__title"><img src="{{ asset('assets/images/edu-exchange/icon-trophy.webp') }}" alt="" class="ex-pic">Success Stories</h2>
-                    <a href="#" class="ex-panel__more">View All <i class="fa-solid fa-arrow-right"></i></a>
+                    <a href="{{ route('edu-exchange.stories') }}" class="ex-panel__more">View All <i class="fa-solid fa-arrow-right"></i></a>
                 </div>
                 <div class="ex-story">
                     <div class="ex-story__art">
-                        @include('frontend.edu-exchange.partials.art', ['key' => 'story-rural-school', 'icon' => 'fa-children', 'tone' => 'green', 'alt' => 'Students with donated books'])
+                        @if ($story && $story->coverUrl())
+                            <img src="{{ $story->coverUrl() }}" alt="{{ $story->title }}" class="ex-art__img" loading="lazy">
+                        @else
+                            @include('frontend.edu-exchange.partials.art', ['key' => 'story-rural-school', 'icon' => 'fa-children', 'tone' => 'green', 'alt' => 'Students with donated books'])
+                        @endif
                     </div>
                     <div>
-                        <h3>200+ Books Donated to Rural School</h3>
-                        <p>With the support of SoilnWater community, a rural school library received over 200 books, helping 100+ students.</p>
-                        <a href="#" class="ex-btn ex-btn--outline-green">Read Story <i class="fa-solid fa-arrow-right"></i></a>
+                        @if ($story)
+                            <h3>{{ $story->title }}</h3>
+                            <p>{{ \Illuminate\Support\Str::limit($story->description, 140) }} <strong>({{ $story->statusLabel() }}{{ $story->city ? ', '.$story->city : '' }})</strong></p>
+                            <a href="{{ $story->publicUrl() }}" class="ex-btn ex-btn--outline-green">Read Story <i class="fa-solid fa-arrow-right"></i></a>
+                        @else
+                            <h3>Your story could be the first</h3>
+                            <p>When a donation reaches a student or a request is fulfilled, it is shown here to inspire others.</p>
+                            <a href="{{ route('edu-exchange.donate') }}" class="ex-btn ex-btn--outline-green">Donate an Item <i class="fa-solid fa-arrow-right"></i></a>
+                        @endif
                     </div>
                 </div>
             </section>
@@ -135,7 +161,7 @@
         {{-- Impact --}}
         <section class="ex-impact" aria-label="Our impact so far">
             <div class="ex-impact__title"><img src="{{ asset('assets/images/edu-exchange/impact-chart.webp') }}" alt="" class="ex-pic">Our Impact So Far</div>
-            @foreach ($impact as $stat)
+            @foreach ($impactStats as $stat)
                 <div class="ex-impact__stat">
                     <img src="{{ asset('assets/images/edu-exchange/'.$stat['img'].'.webp') }}" alt="" class="ex-pic">
                     <div>

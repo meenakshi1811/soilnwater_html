@@ -112,6 +112,7 @@ final class ModuleSidebar
                     'admin.institutes.*',
                     'admin.book-sellers.*',
                     'admin.edu-donations.*',
+                    'admin.edu-exchange-reports.*',
                     'admin.parent-profiles.*',
                     'admin.child-profiles.*',
                 ],
@@ -177,13 +178,15 @@ final class ModuleSidebar
                             ['label' => 'All Book Sellers', 'route' => 'admin.book-sellers.index', 'icon' => 'fa-solid fa-list', 'module' => 'book_sellers', 'action' => 'read', 'active' => 'admin.book-sellers.*'],
                         ],
                     ],
-                    // Members' donations and requests from /edu-exchange/donate (Edu Exchange)
+                    // Members' Edu Exchange listings (Post a Listing, and the Donate / Request form) and reports
                     'edu_donations' => [
-                        'label' => 'Donations & Requests',
+                        'label' => 'Edu Exchange',
                         'icon' => 'fa-solid fa-hand-holding-heart',
-                        'active_routes' => ['admin.edu-donations.*'],
+                        'active_routes' => ['admin.edu-donations.*', 'admin.edu-exchange-reports.*', 'admin.edu-exchange-fee.*'],
                         'items' => [
-                            ['label' => 'All Donations & Requests', 'route' => 'admin.edu-donations.index', 'icon' => 'fa-solid fa-list', 'module' => 'edu_donations', 'action' => 'read', 'active' => 'admin.edu-donations.*'],
+                            ['label' => 'Member Listings', 'route' => 'admin.edu-donations.index', 'icon' => 'fa-solid fa-list', 'module' => 'edu_donations', 'action' => 'read', 'active' => 'admin.edu-donations.*'],
+                            ['label' => 'Reported Listings', 'route' => 'admin.edu-exchange-reports.index', 'icon' => 'fa-solid fa-flag', 'module' => 'edu_donations', 'action' => 'read', 'active' => 'admin.edu-exchange-reports.*'],
+                            ['label' => 'Selling Fee', 'route' => 'admin.edu-exchange-fee.index', 'icon' => 'fa-solid fa-indian-rupee-sign', 'module' => 'edu_donations', 'action' => 'write', 'active' => 'admin.edu-exchange-fee.*'],
                         ],
                     ],
                 ],

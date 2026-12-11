@@ -5,40 +5,69 @@ namespace App\Http\Controllers\User;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Frontend\EduDonationController as FrontendEduDonationController;
 use App\Models\EduDonation;
+use App\Models\EduFavourite;
 use App\Support\InstituteFileUploader;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * My Donations & Requests (any signed-in member): what they sent from /edu-exchange/donate, its
- * review status, the messages people sent about it, and close / reopen / delete.
+ * My Listings (any signed-in member): their Edu Exchange listings (Post a Listing, and donations and
+ * requests from the Donate form), the review status, messages people sent, availability (Reserved,
+ * Sold / Given away / Received), renewing after 30 days, deleting; and their saved items.
  */
 class EduDonationController extends Controller
 {
     public function index(Request $request): View
     {
+        $user = $request->user();
+
         return view('backend.edu-donations.index', [
             'donations' => EduDonation::query()
-                ->where('user_id', $request->user()->id)
+                ->where('user_id', $user->id)
                 ->with('enquiries')
                 ->latest()
                 ->paginate(10),
+            'saved' => EduFavourite::query()
+                ->where('user_id', $user->id)
+                ->with('listing')
+                ->latest()
+                ->get()
+                ->filter(fn (EduFavourite $favourite) => $favourite->listing !== null),
+            'tab' => $request->string('tab')->toString() === 'saved' ? 'saved' : 'listings',
         ]);
     }
 
-    /** Close (given away / found) or reopen: a closed one leaves Edu Exchange */
-    public function toggle(Request $request, EduDonation $donation): RedirectResponse
+    /** Available again, Reserved, or completed (sold, given away, exchanged, received): only "Available" is shown */
+    public function status(Request $request, EduDonation $donation): RedirectResponse
     {
         $this->authorizeOwner($request, $donation);
+        $status = $request->validate(['status' => ['required', Rule::in(array_keys(EduDonation::STATUSES))]])['status'];
 
-        $closing = $donation->status === 'open';
-        $donation->update(['status' => $closing ? 'closed' : 'open']);
+        $donation->update([
+            'status' => $status,
+            'completed_at' => $status === 'closed' ? now() : null,
+        ]);
         FrontendEduDonationController::forgetStats();
 
-        return back()->with('status', $closing
-            ? '"'.$donation->title.'" is closed and no longer shown in Edu Exchange.'
-            : '"'.$donation->title.'" is open again.');
+        return back()->with('status', match ($status) {
+            'open' => '"'.$donation->title.'" is available again.',
+            'reserved' => '"'.$donation->title.'" is marked Reserved and hidden from others.',
+            default => '"'.$donation->title.'" is marked '.$donation->statusLabel().'. Thank you!',
+        });
+    }
+
+    /** Shown for another 30 days */
+    public function renew(Request $request, EduDonation $donation): RedirectResponse
+    {
+        $this->authorizeOwner($request, $donation);
+        abort_unless($donation->approval_status === EduDonation::APPROVAL_APPROVED, 403);
+
+        $donation->update(['expires_at' => now()->addDays(EduDonation::SHOWN_FOR_DAYS)]);
+        FrontendEduDonationController::forgetStats();
+
+        return back()->with('status', '"'.$donation->title.'" is shown again until '.$donation->expires_at->format('d M Y').'.');
     }
 
     public function destroy(Request $request, EduDonation $donation): RedirectResponse
@@ -53,6 +82,14 @@ class EduDonationController extends Controller
         FrontendEduDonationController::forgetStats();
 
         return redirect()->route('user.edu-donations.index')->with('status', '"'.$title.'" was deleted.');
+    }
+
+    public function unsave(Request $request, EduFavourite $favourite): RedirectResponse
+    {
+        abort_unless($favourite->user_id === $request->user()->id, 403);
+        $favourite->delete();
+
+        return redirect()->route('user.edu-donations.index', ['tab' => 'saved'])->with('status', 'Removed from your saved items.');
     }
 
     private function authorizeOwner(Request $request, EduDonation $donation): void
