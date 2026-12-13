@@ -2349,3 +2349,68 @@ a.ex-request:hover h3 { color: var(--ex-green-dark); }
 .ex-request__thumb > .ex-art__img { width: 100%; height: 100%; object-fit: cover; }
 .ex-story__art > .ex-art__img { width: 100%; height: 100%; object-fit: cover; }
 .ex-item__price--exchange, .ex-item__price--wanted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* A description written with the toolbar (EduRichText) */
+.ex-richtext { white-space: normal; }
+.ex-richtext p { margin: 0 0 0.6rem; }
+.ex-richtext p:last-child { margin-bottom: 0; }
+.ex-richtext ul, .ex-richtext ol { margin: 0 0 0.6rem; padding-left: 1.3rem; }
+.ex-richtext a { color: var(--ex-green-dark); text-decoration: underline; }
+
+/* Donation campaigns (campaigns / campaign pages, the Donate form's campaign note) */
+.ex-campaigns { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 991.98px) { .ex-campaigns { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 575.98px) { .ex-campaigns { grid-template-columns: minmax(0, 1fr); } }
+.ex-campaign__summary { margin: 0.2rem 0 0.5rem; font-size: 0.8rem; color: var(--ex-muted); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ex-progress { height: 8px; border-radius: 999px; background: var(--ex-green-soft); overflow: hidden; }
+.ex-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--ex-green); }
+.ex-progress--lg { height: 12px; }
+.ex-progress__text { display: flex; justify-content: space-between; gap: 0.5rem; margin-top: 0.35rem; font-size: 0.75rem; color: var(--ex-muted); }
+.ex-progress__text strong { color: var(--ex-green-deep); }
+.ex-campaign-progress { margin: 0.75rem 0 1rem; }
+.ex-campaign-status { position: absolute; top: 0.6rem; right: 0.6rem; z-index: 1; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.7rem; font-weight: 700; background: #fff; color: var(--ex-muted); border: 1px solid var(--ex-line); }
+.ex-campaign-status.is-open { color: var(--ex-green-deep); border-color: var(--ex-green-line); background: var(--ex-green-pale); }
+.ex-campaign-note { display: flex; gap: 0.75rem; align-items: flex-start; margin-bottom: 1rem; padding: 0.8rem 1rem; border: 1px solid var(--ex-green-line); border-radius: 12px; background: var(--ex-green-pale); color: var(--ex-green-deep); font-size: 0.875rem; }
+.ex-campaign-note i { margin-top: 0.15rem; }
+.ex-campaign-note a { color: var(--ex-green-dark); font-weight: 700; }
+.ex-campaign-chip { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.6rem; border-radius: 999px; background: var(--ex-green-pale); border: 1px solid var(--ex-green-line); color: var(--ex-green-deep); font-size: 0.75rem; font-weight: 600; text-decoration: none; }
+.ex-campaign-chip:hover { color: var(--ex-green-dark); }
+.ex-campaign-steps { padding-left: 1.2rem; font-size: 0.875rem; color: var(--ex-text); line-height: 1.55; }
+.ex-campaign-steps li { margin-bottom: 0.4rem; }
+.ex-form[data-mode="request"] .js-ex-campaign-note { display: none; }
+
+/* Post a Listing, For Sale with Shipping / Both: who pays the delivery charges */
+.ex-delivery-charges { margin-top: 1rem; padding: 0.85rem 1rem; border: 1px solid var(--ex-green-line); border-radius: 10px; background: var(--ex-green-pale); }
+.ex-delivery-charges .ex-radios { margin-bottom: 0.6rem; }
+.ex-delivery-charges__amount { max-width: 320px; margin-bottom: 0.6rem; }
+.ex-delivery-charges__total { margin: 0.4rem 0 0; font-size: 0.85rem; color: var(--ex-green-deep); }
+.ex-delivery-charges__total:empty { display: none; }
+.ex-pdp__delivery { display: block; width: 100%; margin-top: 0.25rem; font-size: 0.85rem; color: var(--ex-muted); }
+.ex-pdp__delivery-total { font-weight: 700; color: var(--ex-green-deep); }
+
+/* More filters: the School choice takes two columns (school names are long) */
+.ex-more-filters__wide { grid-column: span 2; }
+
+/* A book seller's set: what's included, with how many of each */
+.ex-set-intro { margin: -0.2rem 0 0.75rem; font-size: 0.88rem; color: var(--ex-text); }
+.ex-pdp__book-text { flex: 1 1 auto; }
+.ex-set-qty { flex-shrink: 0; margin-left: auto; padding: 0.15rem 0.55rem; border-radius: 999px; background: var(--ex-green-soft); color: var(--ex-green-deep); font-size: 0.8rem; font-weight: 700; }
+
+/* Platform Chat: the third contact option (full width), and the "no responsibility" note */
+.ex-contact-option--wide { grid-column: 1 / -1; }
+.ex-chat-disclaimer {
+  display: flex;
+  gap: 0.45rem;
+  align-items: flex-start;
+  margin: 0.6rem 0 0;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid #fde68a;
+  border-radius: 8px;
+  background: #fffbeb;
+  font-size: 0.74rem;
+  line-height: 1.45;
+  color: #78350f;
+}
+.ex-chat-disclaimer i { margin-top: 0.15rem; color: #d97706; }
+.ex-chat-disclaimer--compact { margin: 0; font-size: 0.7rem; }
+

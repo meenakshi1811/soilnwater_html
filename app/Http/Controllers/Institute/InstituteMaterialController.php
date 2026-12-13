@@ -50,7 +50,10 @@ class InstituteMaterialController extends Controller
             'seasons' => InstituteMaterial::SEASONS,
             'uniformItems' => InstituteMaterial::UNIFORM_ITEMS,
             'statuses' => InstituteMaterial::STATUSES,
+            'setItemKinds' => InstituteMaterial::SET_ITEM_KINDS,
             'byAdmin' => ManagedInstitute::fromAdmin() !== null,
+            // A book seller: the "For school" suggestions (schools on SoilnWater, and the names used before)
+            'schoolSuggestions' => $institute->isBookSellerProfile() ? $this->schoolSuggestions() : collect(),
         ]);
     }
 
@@ -139,6 +142,23 @@ class InstituteMaterialController extends Controller
         ]);
     }
 
+    /** Approved schools' names and the school names already used on listings, A–Z */
+    private function schoolSuggestions(): \Illuminate\Support\Collection
+    {
+        return \App\Models\Institute::query()
+            ->where('status', 'approved')
+            ->whereHas('user', fn ($user) => $user->where('role', 'school'))
+            ->whereNotNull('institution_name')
+            ->limit(500)
+            ->pluck('institution_name')
+            ->merge(InstituteMaterial::query()->whereNotNull('school_name')->distinct()->limit(500)->pluck('school_name'))
+            ->map(fn ($name) => trim((string) $name))
+            ->filter()
+            ->unique(fn ($name) => mb_strtolower($name))
+            ->sort(SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
+    }
+
     /** @return array<string, mixed> */
     private function rules(Request $request): array
     {
@@ -150,6 +170,8 @@ class InstituteMaterialController extends Controller
             'listing_type' => ['required', Rule::in(array_keys(InstituteMaterial::LISTING_TYPES))],
             'title' => ['required', 'string', 'max:255'],
             'class_label' => [in_array($category, ['book', 'book_set'], true) ? 'required' : 'nullable', 'string', 'max:120'],
+            // (a book seller: the school whose list it is, e.g. "St. Joseph's Academy, Dehradun")
+            'school_name' => ['nullable', 'string', 'max:160'],
             'subject' => ['nullable', 'string', 'max:120'],
             'author' => ['nullable', 'string', 'max:255'],
             'publisher' => ['nullable', 'string', 'max:255'],
@@ -157,10 +179,12 @@ class InstituteMaterialController extends Controller
             'board' => ['nullable', 'string', 'max:80'],
             'isbn' => ['nullable', 'string', 'max:20', 'regex:/^[0-9Xx\- ]+$/'],
             'set_items' => [$category === 'book_set' ? 'required' : 'nullable', 'array', 'max:40'],
+            'set_items.*.kind' => ['nullable', Rule::in(array_keys(InstituteMaterial::SET_ITEM_KINDS))],
             'set_items.*.name' => ['nullable', 'string', 'max:255'],
+            'set_items.*.quantity' => ['nullable', 'integer', 'min:1', 'max:999'],
             'set_items.*.author' => ['nullable', 'string', 'max:255'],
             'set_items.*.publisher' => ['nullable', 'string', 'max:255'],
-            'set_items.*.edition' => ['nullable', 'string', 'max:60'],
+            'set_items.*.edition' => ['nullable', 'string', 'max:120'],
             'item_type' => ['nullable', 'string', 'max:60'],
             'gender' => ['nullable', Rule::in(array_keys(InstituteMaterial::GENDERS))],
             'sizes' => ['nullable', 'string', 'max:160'],
@@ -189,7 +213,9 @@ class InstituteMaterialController extends Controller
             'category.required' => 'Choose what kind of item it is.',
             'title.required' => 'Give the item a name.',
             'class_label.required' => 'Write which class the book or set is for.',
-            'set_items.required' => 'Add the books in the set.',
+            'set_items.required' => 'Add the items in the set.',
+            'set_items.*.quantity.min' => 'Each item in the set needs a quantity of at least 1.',
+            'set_items.*.quantity.integer' => 'Each item\'s quantity must be a whole number.',
             'price.required' => 'Write the selling price, or choose "Free (donation)".',
             'donation_for.required' => 'Choose who the donation is for.',
             'handover.required' => 'Choose how the item is handed over.',
@@ -213,6 +239,7 @@ class InstituteMaterialController extends Controller
         $fieldsFor = [
             'book' => ['subject', 'author', 'publisher', 'edition', 'board', 'isbn'],
             'book_set' => ['board'],
+            'notebook' => ['brand', 'sizes'],
             'uniform' => ['item_type', 'gender', 'sizes', 'season'],
             'stationery' => ['brand', 'sizes'],
             'bag_shoes' => ['brand', 'sizes', 'gender'],
@@ -224,6 +251,7 @@ class InstituteMaterialController extends Controller
             'listing_type' => $validated['listing_type'],
             'title' => trim($validated['title']),
             'class_label' => $this->clean($validated['class_label'] ?? null),
+            'school_name' => $this->clean($validated['school_name'] ?? null),
             'item_condition' => $validated['item_condition'],
             'mrp' => $validated['mrp'] ?? null,
             'price' => $validated['listing_type'] === 'donate' ? null : ($validated['price'] ?? null),
@@ -243,7 +271,9 @@ class InstituteMaterialController extends Controller
             $books = collect($validated['set_items'] ?? [])
                 ->filter(fn ($row) => is_array($row) && filled($row['name'] ?? null))
                 ->map(fn (array $row) => [
+                    'kind' => array_key_exists((string) ($row['kind'] ?? ''), InstituteMaterial::SET_ITEM_KINDS) ? (string) $row['kind'] : 'book',
                     'name' => trim((string) $row['name']),
+                    'quantity' => max(1, (int) ($row['quantity'] ?? 1)),
                     'author' => $this->clean($row['author'] ?? null),
                     'publisher' => $this->clean($row['publisher'] ?? null),
                     'edition' => $this->clean($row['edition'] ?? null),
@@ -252,7 +282,7 @@ class InstituteMaterialController extends Controller
                 ->all();
 
             if ($books === []) {
-                throw ValidationException::withMessages(['set_items' => 'Add at least one book to the set.']);
+                throw ValidationException::withMessages(['set_items' => 'Add at least one item to the set.']);
             }
             $data['set_items'] = $books;
         }

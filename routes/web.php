@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\SchoolController;
 use App\Http\Controllers\Admin\CollegeController;
 use App\Http\Controllers\Admin\BookSellerController;
 use App\Http\Controllers\Admin\EduDonationController as AdminEduDonationController;
+use App\Http\Controllers\Admin\EduDonationCampaignController as AdminEduDonationCampaignController;
 use App\Http\Controllers\Admin\EduListingReportController;
 use App\Http\Controllers\Admin\ParentProfileController as AdminParentProfileController;
 use App\Http\Controllers\Admin\StudyMaterialApprovalController;
@@ -99,9 +100,11 @@ use App\Http\Controllers\Frontend\AdsMarketController;
 use App\Http\Controllers\Frontend\ConsultantStoreController;
 use App\Http\Controllers\Frontend\EducatorProfileController as FrontendEducatorProfileController;
 use App\Http\Controllers\Frontend\EducationHubController;
+use App\Http\Controllers\Frontend\EduCampaignController;
 use App\Http\Controllers\Frontend\EduDonationController;
 use App\Http\Controllers\Frontend\EduExchangeController;
 use App\Http\Controllers\Frontend\EduListingController;
+use App\Http\Controllers\Frontend\EduListingChatController;
 use App\Http\Controllers\Frontend\EduSellerFeeController;
 use App\Http\Controllers\Frontend\EducatorListingController;
 use App\Http\Controllers\Frontend\EducatorInlineEditController;
@@ -346,6 +349,8 @@ Route::post('/edu-exchange/post-listing', [EduListingController::class, 'store']
 Route::post('/edu-exchange/selling-fee', [EduSellerFeeController::class, 'store'])->middleware(['auth', 'throttle:5,1'])->name('edu-exchange.selling-fee.submit');
 Route::post('/edu-exchange/saved', [EduListingController::class, 'toggleFavourite'])->middleware(['auth', 'throttle:60,1'])->name('edu-exchange.saved.toggle');
 Route::post('/edu-exchange/report', [EduListingController::class, 'report'])->middleware(['auth', 'throttle:10,1'])->name('edu-exchange.report');
+Route::get('/edu-exchange/campaigns', [EduCampaignController::class, 'index'])->name('edu-exchange.campaigns.index');
+Route::get('/edu-exchange/campaigns/{campaign}', [EduCampaignController::class, 'show'])->name('edu-exchange.campaigns.show');
 Route::get('/edu-exchange/success-stories', [EduListingController::class, 'stories'])->name('edu-exchange.stories');
 Route::get('/edu-exchange/donate', [EduExchangeController::class, 'donateForm'])->name('edu-exchange.donate');
 // Members' donations and requests: sent signed in (a visitor gets a "Sign in first" popup), shown once approved
@@ -353,6 +358,8 @@ Route::post('/edu-exchange/donate', [EduDonationController::class, 'store'])->mi
 Route::get('/edu-exchange/wanted', [EduDonationController::class, 'wanted'])->name('edu-exchange.wanted');
 Route::get('/edu-exchange/listings/{donation}', [EduDonationController::class, 'show'])->whereNumber('donation')->name('edu-exchange.listings.show');
 Route::post('/edu-exchange/listings/{donation}/enquiry', [EduDonationController::class, 'enquiry'])->whereNumber('donation')->middleware(['auth', 'throttle:10,1'])->name('edu-exchange.listings.enquiry');
+// Platform Chat: the member's private chat with the lister, in the Community Chat widget
+Route::post('/edu-exchange/listings/{donation}/chat', [EduListingChatController::class, 'start'])->whereNumber('donation')->middleware(['auth', 'verified', 'chat.not_blocked', 'throttle:20,1'])->name('edu-exchange.listings.chat');
 // (the first donation pages' address)
 Route::permanentRedirect('/edu-exchange/donations/{donation}', '/edu-exchange/listings/{donation}');
 Route::middleware('auth')->prefix('dashboard/edu-donations')->name('user.edu-donations.')->group(function () {
@@ -1054,6 +1061,16 @@ Route::prefix('admin')->name('admin.')->middleware('admin.or.module')->group(fun
             Route::post('/{donation}/approve', [AdminEduDonationController::class, 'approve'])->whereNumber('donation')->name('approve');
             Route::post('/{donation}/decline', [AdminEduDonationController::class, 'decline'])->whereNumber('donation')->name('decline');
             Route::delete('/{donation}', [AdminEduDonationController::class, 'destroy'])->whereNumber('donation')->name('destroy');
+        });
+
+        // Give Back donation campaigns, shown under /edu-exchange/campaigns
+        Route::prefix('edu-campaigns')->name('edu-campaigns.')->group(function () {
+            Route::get('/', [AdminEduDonationCampaignController::class, 'index'])->name('index');
+            Route::get('/create', [AdminEduDonationCampaignController::class, 'create'])->name('create');
+            Route::post('/', [AdminEduDonationCampaignController::class, 'store'])->name('store');
+            Route::get('/{campaign:id}/edit', [AdminEduDonationCampaignController::class, 'edit'])->whereNumber('campaign')->name('edit');
+            Route::put('/{campaign:id}', [AdminEduDonationCampaignController::class, 'update'])->whereNumber('campaign')->name('update');
+            Route::delete('/{campaign:id}', [AdminEduDonationCampaignController::class, 'destroy'])->whereNumber('campaign')->name('destroy');
         });
 
         // "Report listing" reports on Edu Exchange items

@@ -51,11 +51,18 @@ class EduDonationController extends Controller
             'city' => ['required', 'string', 'max:120'],
             'pincode' => ['nullable', 'string', 'regex:/^[0-9]{6}$/'],
             'contact_preference' => ['required', Rule::in(array_keys(EduDonation::CONTACT))],
+            'allow_platform_chat' => ['nullable', 'boolean'],
             // "Show Phone Number": the number to show and to arrange pickup / delivery on
             'phone' => [Rule::requiredIf($request->input('contact_preference') === 'phone'), 'nullable', 'regex:/^[6-9][0-9]{9}$/'],
             'confirm' => ['accepted'],
             'photos' => ['nullable', 'array', 'max:'.EduDonation::MAX_PHOTOS],
             'photos.*' => ['nullable', 'image', new SafeUploadedImage(5120, ['jpg', 'jpeg', 'png', 'webp'])],
+            // Donating to a campaign (from its page): it must still be open
+            'campaign_id' => ['nullable', 'integer', function (string $attribute, mixed $value, \Closure $fail) use ($request) {
+                if ($request->input('mode') !== 'request' && EduCampaignController::openCampaign($value) === null) {
+                    $fail('This donation campaign is no longer open. You can still donate without it.');
+                }
+            }],
         ], [
             'item_type.required' => 'Please choose what you would like to donate or need.',
             'title.required' => 'Please enter an item title.',
@@ -65,7 +72,7 @@ class EduDonationController extends Controller
             'state.required' => 'Please select your state.',
             'city.required' => 'Please enter your city.',
             'pincode.regex' => 'PIN code must be 6 digits.',
-            'phone.required' => 'Please enter your phone number, or choose Platform Enquiry / Chat.',
+            'phone.required' => 'Please enter your phone number, or choose Platform Enquiry.',
             'phone.regex' => 'Please enter a valid 10-digit mobile number.',
             'confirm.accepted' => 'Please tick the confirmation box before submitting.',
             'photos.max' => 'You can add up to '.EduDonation::MAX_PHOTOS.' photos.',
@@ -88,6 +95,7 @@ class EduDonationController extends Controller
             'user_id' => $user->id,
             'mode' => $validated['mode'],
             'source' => 'donate_form',
+            'campaign_id' => $isRequest ? null : ($validated['campaign_id'] ?? null),
             'item_type' => $validated['item_type'],
             'title' => trim($validated['title']),
             'description' => trim($validated['description']),
@@ -100,6 +108,7 @@ class EduDonationController extends Controller
             'city' => trim($validated['city']),
             'pincode' => $validated['pincode'] ?? null,
             'contact_preference' => $validated['contact_preference'],
+            'allow_platform_chat' => $request->boolean('allow_platform_chat'),
             'phone' => $phone,
             'approval_status' => EduDonation::APPROVAL_PENDING,
             'status' => 'open',

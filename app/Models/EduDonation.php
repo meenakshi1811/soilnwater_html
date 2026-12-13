@@ -85,10 +85,13 @@ class EduDonation extends Model
     ];
 
     public const CONTACT = [
-        'chat' => 'Platform Enquiry / Chat',
+        'chat' => 'Platform Enquiry',
         'phone' => 'Show Phone Number',
-        'both' => 'Chat and Call / WhatsApp',
+        'both' => 'Enquiry and Call / WhatsApp',
     ];
+
+    /** The disclaimer shown with "Platform Chat" (on the forms and the listing page) */
+    public const PLATFORM_CHAT_DISCLAIMER = 'Platform Chat is provided only to help members connect. SoilnWater is not responsible for the conversations, deals, payments, items or handovers between members. Chats are deleted automatically 30 days after they start.';
 
     /** open: shown; reserved / closed (sold, given away, received): hidden */
     public const STATUSES = [
@@ -107,6 +110,7 @@ class EduDonation extends Model
         'user_id',
         'mode',
         'source',
+        'campaign_id',
         'item_type',
         'subcategory',
         'brand',
@@ -130,10 +134,13 @@ class EduDonation extends Model
         'needed_by',
         'accept_donation',
         'handover',
+        'delivery_paid_by',
+        'delivery_charge',
         'state',
         'city',
         'pincode',
         'contact_preference',
+        'allow_platform_chat',
         'phone',
         'approval_status',
         'status',
@@ -153,9 +160,11 @@ class EduDonation extends Model
             'original_price' => 'decimal:2',
             'item_value' => 'decimal:2',
             'budget' => 'decimal:2',
+            'delivery_charge' => 'decimal:2',
             'negotiable' => 'boolean',
             'cash_difference' => 'boolean',
             'accept_donation' => 'boolean',
+            'allow_platform_chat' => 'boolean',
             'needed_by' => 'date',
             'reviewed_at' => 'datetime',
             'expires_at' => 'datetime',
@@ -168,9 +177,21 @@ class EduDonation extends Model
         return $this->belongsTo(User::class);
     }
 
+    /** Platform Chat: whether others can chat with the lister about it now (shown and chat allowed) */
+    public function canChat(): bool
+    {
+        return (bool) $this->allow_platform_chat && $this->isPubliclyVisible();
+    }
+
     public function enquiries(): HasMany
     {
         return $this->hasMany(EduDonationEnquiry::class)->latest();
+    }
+
+    /** The donation campaign it was given to (Give Back to Education), if any */
+    public function campaign(): BelongsTo
+    {
+        return $this->belongsTo(EduDonationCampaign::class, 'campaign_id');
     }
 
     public function reports(): MorphMany
@@ -356,6 +377,41 @@ class EduDonation extends Model
         };
     }
 
+    /** For sale with Shipping or Both: who pays the delivery charges (Post a Listing) */
+    public const DELIVERY_PAID_BY = [
+        'seller' => 'Free delivery (seller pays)',
+        'buyer' => 'Buyer pays delivery charges',
+    ];
+
+    /** Whether the item is sent (Shipping or Both) and the delivery charges question applies */
+    public function hasDeliveryCharges(): bool
+    {
+        return $this->isSale() && in_array($this->handover, ['shipping', 'both'], true) && $this->delivery_paid_by !== null;
+    }
+
+    /** "Free delivery" or "Delivery ₹60" (null when the item is not shipped) */
+    public function deliveryChargeLabel(): ?string
+    {
+        if (! $this->hasDeliveryCharges()) {
+            return null;
+        }
+        if ($this->delivery_paid_by === 'seller' || (float) $this->delivery_charge <= 0) {
+            return 'Free delivery';
+        }
+
+        return 'Delivery '.InstituteMaterial::formatRupees($this->delivery_charge);
+    }
+
+    /** The price plus the delivery charge the buyer pays (null when there is none to add) */
+    public function totalWithDeliveryLabel(): ?string
+    {
+        if (! $this->hasDeliveryCharges() || $this->delivery_paid_by !== 'buyer' || (float) $this->delivery_charge <= 0 || $this->price === null) {
+            return null;
+        }
+
+        return InstituteMaterial::formatRupees((float) $this->price + (float) $this->delivery_charge);
+    }
+
     /** The original price, when more than the selling price (shown struck through) */
     public function mrpLabel(): ?string
     {
@@ -460,6 +516,7 @@ class EduDonation extends Model
             ($request ? 'Requesting for' : 'Donation for') => in_array($this->mode, ['donate', 'request'], true) ? $this->donationForLabel() : null,
             'Recipient' => $this->isDonation() ? $this->donation_note : null,
             ($request ? 'How they will get it' : 'Delivery / pickup') => $this->handoverLabel(),
+            'Delivery charges' => $this->deliveryChargeLabel().($this->totalWithDeliveryLabel() ? ' (total with delivery '.$this->totalWithDeliveryLabel().')' : ''),
             'Location' => $this->locationLabel(),
             'Posted on' => $this->created_at?->format('d M Y'),
         ], fn ($value) => filled($value));

@@ -27,6 +27,7 @@ final class EduExchangeCategories
     private const FROM_MATERIAL = [
         'book' => 'book',
         'book_set' => 'book',
+        'notebook' => 'stationery',
         'uniform' => 'uniform',
         'stationery' => 'stationery',
         'bag_shoes' => 'essentials',

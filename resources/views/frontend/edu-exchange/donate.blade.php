@@ -45,15 +45,15 @@
     ];
 
     $canDonate = [
-        ['label' => 'Books', 'img' => 'cat-books', 'icon' => 'fa-book', 'tone' => 'orange'],
-        ['label' => 'Uniforms & Dresses', 'img' => 'cat-uniforms', 'icon' => 'fa-shirt', 'tone' => 'blue'],
-        ['label' => 'Stationery', 'img' => 'cat-stationery', 'icon' => 'fa-pencil', 'tone' => 'amber'],
-        ['label' => 'Bags & Shoes', 'img' => 'cat-bags', 'icon' => 'fa-bag-shopping', 'tone' => 'blue'],
-        ['label' => 'Lab & Science Kits', 'img' => 'cat-lab', 'icon' => 'fa-flask', 'tone' => 'purple'],
-        ['label' => 'Study Equipment', 'img' => 'give-equipment', 'icon' => 'fa-calculator', 'tone' => 'sky'],
-        ['label' => 'Sports Items', 'img' => 'give-sports', 'icon' => 'fa-futbol', 'tone' => 'orange'],
-        ['label' => 'Art & Craft', 'img' => 'cat-essentials', 'icon' => 'fa-palette', 'tone' => 'red'],
-        ['label' => 'Other Items', 'img' => 'cat-others', 'icon' => 'fa-ellipsis', 'tone' => 'sky'],
+        ['label' => 'Books', 'type' => 'book', 'img' => 'cat-books', 'icon' => 'fa-book', 'tone' => 'orange'],
+        ['label' => 'Uniforms & Dresses', 'type' => 'uniform', 'img' => 'cat-uniforms', 'icon' => 'fa-shirt', 'tone' => 'blue'],
+        ['label' => 'Stationery', 'type' => 'stationery', 'img' => 'cat-stationery', 'icon' => 'fa-pencil', 'tone' => 'amber'],
+        ['label' => 'Bags & Shoes', 'type' => 'other', 'img' => 'cat-bags', 'icon' => 'fa-bag-shopping', 'tone' => 'blue'],
+        ['label' => 'Lab & Science Kits', 'type' => 'other', 'img' => 'cat-lab', 'icon' => 'fa-flask', 'tone' => 'purple'],
+        ['label' => 'Study Equipment', 'type' => 'equipment', 'img' => 'give-equipment', 'icon' => 'fa-calculator', 'tone' => 'sky'],
+        ['label' => 'Sports Items', 'type' => 'other', 'img' => 'give-sports', 'icon' => 'fa-futbol', 'tone' => 'orange'],
+        ['label' => 'Art & Craft', 'type' => 'other', 'img' => 'cat-essentials', 'icon' => 'fa-palette', 'tone' => 'red'],
+        ['label' => 'Other Items', 'type' => 'other', 'img' => 'cat-others', 'icon' => 'fa-ellipsis', 'tone' => 'sky'],
     ];
 
     $guidelines = [
@@ -99,12 +99,21 @@
                     </button>
                 </div>
 
-                <form class="ex-card ex-form js-ex-form mt-3" novalidate data-mode="{{ $startOnRequest ? 'request' : 'donate' }}"
+                <form id="exDonateForm" class="ex-card ex-form js-ex-form mt-3" novalidate data-mode="{{ $startOnRequest ? 'request' : 'donate' }}"
                       method="POST" action="{{ route('edu-exchange.donate.store') }}" enctype="multipart/form-data"
                       data-ex-submit data-ex-signed-in="{{ auth()->check() ? '1' : '0' }}">
                     @csrf
                     {{-- (the Donate / Request switch above sets it) --}}
                     <input type="hidden" name="mode" value="{{ $startOnRequest ? 'request' : 'donate' }}" class="js-ex-mode">
+                    @if($campaign)
+                        {{-- Donating to a campaign (from its page): kept with the donation; requests ignore it --}}
+                        <input type="hidden" name="campaign_id" value="{{ $campaign->id }}">
+                        <div class="ex-campaign-note js-ex-campaign-note">
+                            <i class="fa-solid fa-bullhorn" aria-hidden="true"></i>
+                            <div>You are donating to the campaign <a href="{{ $campaign->publicUrl() }}">{{ $campaign->title }}</a>. Your donation counts toward its target once approved.
+                                <a href="{{ route('edu-exchange.donate') }}" class="ms-1 fw-normal">Donate without a campaign</a></div>
+                        </div>
+                    @endif
                     {{-- 1. Details --}}
                     <section class="ex-step">
                         <h2 class="ex-step__title"><span class="ex-step__num">1</span><span data-donate="Donation Details" data-request="Request Details">Donation Details</span></h2>
@@ -211,11 +220,13 @@
                         </div>
                         <div class="ex-row--contact mb-0">
                             <div>
-                                <span class="ex-label">Contact Preference <span class="ex-req">*</span></span>
+                                <span class="ex-label">Contact Preference <span class="ex-req">*</span> <small>(Platform Chat can be added to either)</small></span>
                                 <div class="ex-radios" style="gap: 0.5rem;">
-                                    <label class="ex-radio-box"><input type="radio" name="contact_preference" value="chat" checked>Platform Enquiry / Chat</label>
+                                    <label class="ex-radio-box"><input type="radio" name="contact_preference" value="chat" checked>Platform Enquiry</label>
                                     <label class="ex-radio-box"><input type="radio" name="contact_preference" value="phone"><i class="fa-solid fa-phone text-secondary" aria-hidden="true"></i>Show Phone Number</label>
+                                    <label class="ex-radio-box"><input type="checkbox" name="allow_platform_chat" value="1"><i class="fa-solid fa-comment-dots text-secondary" aria-hidden="true"></i>Platform Chat</label>
                                 </div>
+                                <p class="ex-chat-disclaimer"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>{{ \App\Models\EduDonation::PLATFORM_CHAT_DISCLAIMER }}</p>
                             </div>
                         </div>
                         {{-- "Show Phone Number": the number (required), also the one used for pickup / delivery --}}
@@ -262,7 +273,8 @@
                     <h2 class="ex-box__title">You Can Donate</h2>
                     <div class="ex-minis">
                         @foreach ($canDonate as $item)
-                            <a href="{{ route('edu-exchange.give-back') }}" class="ex-mini">
+                            {{-- (picks that item type in the form; the form's own types are fewer, the rest are "Other Items") --}}
+                            <a href="{{ route('edu-exchange.donate', ['type' => $item['type']]) }}#exDonateForm" class="ex-mini">
                                 <img src="{{ asset('assets/images/edu-exchange/'.$item['img'].'.webp') }}" alt="" class="ex-pic">
                                 <span>{{ $item['label'] }}</span>
                             </a>
@@ -282,7 +294,7 @@
                 <section class="ex-card ex-box ex-box--impact">
                     <h2 class="ex-box__title"><img src="{{ asset('assets/images/edu-exchange/cta-heart.webp') }}" alt="" class="ex-pic">Make a Bigger Impact</h2>
                     <p>You can also donate in bulk or support a specific donation campaign.</p>
-                    <a href="{{ route('edu-exchange.give-back') }}" class="ex-btn ex-btn--outline-green ex-btn--block">View Donation Campaigns <i class="fa-solid fa-arrow-right"></i></a>
+                    <a href="{{ route('edu-exchange.campaigns.index') }}" class="ex-btn ex-btn--outline-green ex-btn--block">View Donation Campaigns <i class="fa-solid fa-arrow-right"></i></a>
                 </section>
             </aside>
         </div>

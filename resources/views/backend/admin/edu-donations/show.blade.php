@@ -7,7 +7,8 @@
   .edd-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.75rem; }
   .edd-photos a { display: block; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: #f1f5f9; }
   .edd-photos img { width: 100%; height: 100%; object-fit: cover; }
-  .edd-description { white-space: pre-line; }
+  .edd-description p { margin: 0 0 0.5rem; }
+  .edd-description ul, .edd-description ol { margin: 0 0 0.5rem; padding-left: 1.2rem; }
 </style>
 @endpush
 

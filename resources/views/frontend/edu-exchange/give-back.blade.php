@@ -146,7 +146,7 @@
                     <div>
                         @if ($story)
                             <h3>{{ $story->title }}</h3>
-                            <p>{{ \Illuminate\Support\Str::limit($story->description, 140) }} <strong>({{ $story->statusLabel() }}{{ $story->city ? ', '.$story->city : '' }})</strong></p>
+                            <p>{{ \App\Support\EduRichText::plain($story->description, 140) }} <strong>({{ $story->statusLabel() }}{{ $story->city ? ', '.$story->city : '' }})</strong></p>
                             <a href="{{ $story->publicUrl() }}" class="ex-btn ex-btn--outline-green">Read Story <i class="fa-solid fa-arrow-right"></i></a>
                         @else
                             <h3>Your story could be the first</h3>

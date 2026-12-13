@@ -113,6 +113,8 @@ final class ModuleSidebar
                     'admin.book-sellers.*',
                     'admin.edu-donations.*',
                     'admin.edu-exchange-reports.*',
+                    'admin.edu-exchange-fee.*',
+                    'admin.edu-campaigns.*',
                     'admin.parent-profiles.*',
                     'admin.child-profiles.*',
                 ],
@@ -182,10 +184,11 @@ final class ModuleSidebar
                     'edu_donations' => [
                         'label' => 'Edu Exchange',
                         'icon' => 'fa-solid fa-hand-holding-heart',
-                        'active_routes' => ['admin.edu-donations.*', 'admin.edu-exchange-reports.*', 'admin.edu-exchange-fee.*'],
+                        'active_routes' => ['admin.edu-donations.*', 'admin.edu-exchange-reports.*', 'admin.edu-exchange-fee.*', 'admin.edu-campaigns.*'],
                         'items' => [
                             ['label' => 'Member Listings', 'route' => 'admin.edu-donations.index', 'icon' => 'fa-solid fa-list', 'module' => 'edu_donations', 'action' => 'read', 'active' => 'admin.edu-donations.*'],
                             ['label' => 'Reported Listings', 'route' => 'admin.edu-exchange-reports.index', 'icon' => 'fa-solid fa-flag', 'module' => 'edu_donations', 'action' => 'read', 'active' => 'admin.edu-exchange-reports.*'],
+                            ['label' => 'Donation Campaigns', 'route' => 'admin.edu-campaigns.index', 'icon' => 'fa-solid fa-bullhorn', 'module' => 'edu_donations', 'action' => 'read', 'active' => 'admin.edu-campaigns.*'],
                             ['label' => 'Selling Fee', 'route' => 'admin.edu-exchange-fee.index', 'icon' => 'fa-solid fa-indian-rupee-sign', 'module' => 'edu_donations', 'action' => 'write', 'active' => 'admin.edu-exchange-fee.*'],
                         ],
                     ],

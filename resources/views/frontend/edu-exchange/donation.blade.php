@@ -125,6 +125,9 @@
                     @endforeach
                 </div>
                 <h1 class="ex-pdp__title">{{ $donation->title }}</h1>
+                @if($donation->campaign && $donation->campaign->is_active)
+                    <a href="{{ $donation->campaign->publicUrl() }}" class="ex-campaign-chip mb-2"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i>Part of the campaign: {{ $donation->campaign->title }}</a>
+                @endif
 
                 <div class="ex-pdp__price">
                     @if($isRequest)
@@ -137,6 +140,17 @@
                         @endif
                         @if($donation->negotiable)
                             <span class="ex-pdp__off">Negotiable</span>
+                        @endif
+                        @if($donation->deliveryChargeLabel())
+                            {{-- (Shipping / Both: the buyer's delivery charge is added for delivery; pickup stays free) --}}
+                            <span class="ex-pdp__delivery">
+                                <i class="fa-solid fa-truck-fast" aria-hidden="true"></i>
+                                @if($donation->totalWithDeliveryLabel())
+                                    + {{ \App\Models\InstituteMaterial::formatRupees($donation->delivery_charge) }} delivery · <span class="ex-pdp__delivery-total">{{ $donation->totalWithDeliveryLabel() }} with delivery</span>{{ $donation->handover === 'both' ? ' (pickup: no delivery charge)' : '' }}
+                                @else
+                                    <span class="ex-pdp__delivery-total">Free delivery</span>
+                                @endif
+                            </span>
                         @endif
                     @elseif($donation->isExchange())
                         <strong>Exchange</strong>
@@ -168,6 +182,13 @@
                     @else
                         <a href="{{ route('user.edu-donations.index') }}" class="ex-btn ex-btn--green ex-btn--lg ex-btn--block"><i class="fa-solid fa-list"></i>My listings</a>
                     @endunless
+                    {{-- Platform Chat (the lister turned it on): a private chat in SoilnWater Chat, deleted after 30 days --}}
+                    @if($donation->canChat() && ! $isOwner)
+                        <button type="button" class="ex-btn ex-btn--outline-green ex-btn--block js-ex-platform-chat-start" data-url="{{ route('edu-exchange.listings.chat', $donation) }}" data-signed-in="{{ auth()->check() ? '1' : '0' }}" data-signin-text="Please sign in first to chat with this member on SoilnWater.">
+                            <i class="fa-solid fa-comment-dots" aria-hidden="true"></i>Chat on SoilnWater
+                        </button>
+                        <p class="ex-chat-disclaimer ex-chat-disclaimer--compact"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>{{ \App\Models\EduDonation::PLATFORM_CHAT_DISCLAIMER }}</p>
+                    @endif
                     @if($phone && ! $isOwner)
                         <div class="ex-pdp__quick">
                             <a href="tel:+{{ $phone }}" class="ex-btn ex-btn--outline-green"><i class="fa-solid fa-phone"></i>Call</a>
@@ -213,7 +234,7 @@
 
                 <section class="ex-card ex-pdp__section">
                     <h2 class="ex-pdp__heading"><i class="fa-solid fa-align-left" aria-hidden="true"></i>Description</h2>
-                    <p class="ex-pdp__description">{{ $donation->description }}</p>
+                    <div class="ex-pdp__description ex-richtext">{{ \App\Support\EduRichText::render($donation->description) }}</div>
                 </section>
             </div>
 

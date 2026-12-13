@@ -27,10 +27,12 @@ use Illuminate\View\View;
  */
 class EduListingController extends Controller
 {
-    /** The form's listing types => the stored mode */
+    /**
+     * The form's listing types => the stored mode. (No Donate: donations go through the Donate form,
+     * EduDonationController; older Post a Listing donations stay as they are.)
+     */
     private const TYPES = [
         'sale' => 'sale',
-        'donate' => 'donate',
         'exchange' => 'exchange',
         'wanted' => 'request',
     ];
@@ -57,6 +59,7 @@ class EduListingController extends Controller
         $category = (string) $request->input('category');
         $subcategories = EduExchangeCategories::MAIN[$category][2] ?? [];
         $wantsCalls = in_array('call', (array) $request->input('contact', []), true);
+        $shipsForSale = $type === 'sale' && in_array($request->input('delivery'), ['shipping', 'both'], true);
 
         $validated = $request->validate([
             'listing_type' => ['required', Rule::in(array_keys(self::TYPES))],
@@ -72,8 +75,6 @@ class EduListingController extends Controller
             'quantity' => ['required', 'integer', 'min:1', 'max:999'],
             'price' => [$type === 'sale' ? 'required' : 'nullable', 'numeric', 'min:0', 'max:9999999'],
             'original_price' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
-            'donation_for' => [$type === 'donate' ? 'required' : 'nullable', Rule::in(array_keys(EduDonation::DONATION_FOR))],
-            'donation_note' => ['nullable', 'string', 'max:200'],
             'exchange_for' => [$type === 'exchange' ? 'required' : 'nullable', 'string', 'max:160'],
             'exchange_category' => ['nullable', Rule::in(['any', ...array_keys(EduExchangeCategories::MAIN)])],
             'item_value' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
@@ -85,8 +86,11 @@ class EduListingController extends Controller
             'city' => ['required', 'string', 'max:120'],
             'pincode' => ['nullable', 'string', 'regex:/^[0-9]{6}$/'],
             'delivery' => ['required', Rule::in(['pickup', 'shipping', 'both'])],
+            // For Sale sent by Shipping / Both: who pays the delivery charges, and the buyer's amount
+            'delivery_paid_by' => [$shipsForSale ? 'required' : 'nullable', Rule::in(array_keys(EduDonation::DELIVERY_PAID_BY))],
+            'delivery_charge' => [$shipsForSale && $request->input('delivery_paid_by') === 'buyer' ? 'required' : 'nullable', 'numeric', 'min:1', 'max:99999'],
             'contact' => ['required', 'array', 'min:1'],
-            'contact.*' => [Rule::in(['chat', 'call'])],
+            'contact.*' => [Rule::in(['chat', 'call', 'platform_chat'])],
             'phone' => [$wantsCalls ? 'required' : 'nullable', 'regex:/^[6-9][0-9]{9}$/'],
             'confirm' => ['accepted'],
         ], [
@@ -97,13 +101,15 @@ class EduListingController extends Controller
             'description.required' => 'Please add a description.',
             'description.min' => 'Please add a few more details in the description (at least 10 characters).',
             'price.required' => 'Please enter the selling price, or choose Donate.',
-            'donation_for.required' => 'Please choose who the donation is for.',
             'exchange_for.required' => 'Please write what you want in exchange.',
             'needed_by.after_or_equal' => 'The "needed by" date cannot be in the past.',
             'state.required' => 'Please select your state.',
             'city.required' => 'Please enter your city.',
             'pincode.regex' => 'PIN code must be 6 digits.',
             'delivery.required' => 'Please choose a delivery / pickup option.',
+            'delivery_paid_by.required' => 'Please choose who pays the delivery charges.',
+            'delivery_charge.required' => 'Please enter the delivery charge the buyer pays.',
+            'delivery_charge.min' => 'The delivery charge must be at least ₹1 (or choose "I will pay").',
             'contact.required' => 'Choose at least one way to be contacted.',
             'phone.required' => 'Please enter your phone number, or untick Call / WhatsApp.',
             'phone.regex' => 'Please enter a valid 10-digit mobile number.',
@@ -142,8 +148,6 @@ class EduListingController extends Controller
             'original_price' => $mode === 'sale' ? ($validated['original_price'] ?? null) : null,
             'negotiable' => $mode === 'sale' && $request->boolean('negotiable'),
             'photos' => $photos ?: null,
-            'donation_for' => $mode === 'donate' ? $validated['donation_for'] : null,
-            'donation_note' => $mode === 'donate' ? $this->clean($validated['donation_note'] ?? null) : null,
             'exchange_for' => $mode === 'exchange' ? trim((string) $validated['exchange_for']) : null,
             'exchange_category' => $mode === 'exchange' ? ($validated['exchange_category'] ?? 'any') : null,
             'item_value' => $mode === 'exchange' ? ($validated['item_value'] ?? null) : null,
@@ -152,10 +156,14 @@ class EduListingController extends Controller
             'needed_by' => $mode === 'request' ? ($validated['needed_by'] ?? null) : null,
             'accept_donation' => $mode === 'request' && $request->boolean('accept_donation'),
             'handover' => $validated['delivery'],
+            'delivery_paid_by' => $shipsForSale ? $validated['delivery_paid_by'] : null,
+            'delivery_charge' => $shipsForSale && $validated['delivery_paid_by'] === 'buyer' ? $validated['delivery_charge'] : null,
             'state' => $validated['state'],
             'city' => trim($validated['city']),
             'pincode' => $validated['pincode'] ?? null,
+            // (Platform Chat alone: the enquiry form stays on the page too)
             'contact_preference' => in_array('call', $contact, true) ? (in_array('chat', $contact, true) ? 'both' : 'phone') : 'chat',
+            'allow_platform_chat' => in_array('platform_chat', $contact, true),
             // The number they gave for calls, else their account's (only admins see that one)
             'phone' => $validated['phone'] ?? ($user->phone_number ?: $user->whatsapp_number),
             'approval_status' => EduDonation::APPROVAL_PENDING,

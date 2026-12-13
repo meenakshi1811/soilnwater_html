@@ -4,6 +4,7 @@ use App\Support\ImageThumbnail;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -88,3 +89,16 @@ Artisan::command('push:send {title} {body} {--url= : Page to open (full address 
 
     return 0;
 })->purpose('Send a push notification to the app (with the page to open as data.url)');
+
+// Edu Exchange Platform Chat: chats are deleted 30 days after they start (messages and files too).
+// Runs daily through the scheduler (the server needs the cron: * * * * * php artisan schedule:run)
+Artisan::command('edu-exchange:purge-chats', function () {
+    $total = 0;
+    do {
+        $deleted = app(\App\Services\EduListingChatService::class)->purgeExpired(500);
+        $total += $deleted;
+    } while ($deleted === 500);
+    $this->info("Deleted {$total} expired Edu Exchange chats.");
+})->purpose('Delete Edu Exchange Platform Chats older than 30 days');
+
+Schedule::command('edu-exchange:purge-chats')->dailyAt('03:15')->withoutOverlapping();

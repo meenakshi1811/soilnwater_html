@@ -37,8 +37,10 @@
     $filterUrl = fn (array $changes) => route('edu-exchange.index', array_filter(array_merge($baseParams, $changes), fn ($value) => $value !== null && $value !== '')).'#ex-listings';
     $isActiveTab = fn (array $params) => ($filters['type'] ?: null) === $params['type'] && ($filters['category'] ?: null) === $params['category'] && $filters['subcategory'] === '';
     // The "More filters" panel opens by itself when one of its filters is in use
-    $moreOpen = collect(['subcategory', 'usage', 'price_min', 'price_max', 'class', 'board', 'sort'])
-        ->contains(fn ($key) => $filters[$key] !== '' && $filters[$key] !== null);
+    $moreOpen = collect(['subcategory', 'usage', 'price_min', 'price_max', 'class', 'school', 'board', 'sort'])
+        ->contains(fn ($key) => $filters[$key] !== '' && $filters[$key] !== null)
+        // (a book seller's page: open, so parents find their school's and class's books straight away)
+        || ($seller && $seller->isBookSellerProfile() && $schoolOptions !== []);
     $subcategoryList = $subcategoryOptions[$filters['category']] ?? collect($subcategoryOptions)->flatten()->unique()->sort()->values()->all();
     $hasFilters = $baseParams !== [];
 
@@ -127,6 +129,26 @@
             <details class="ex-more-filters" @if ($moreOpen) open @endif>
                 <summary><i class="fa-solid fa-sliders" aria-hidden="true"></i>More filters</summary>
                 <div class="ex-more-filters__grid">
+                    {{-- School and Class: the school and class a book, notebook or set is for --}}
+                    <select class="form-select ex-more-filters__wide" name="school" aria-label="School">
+                        <option value="">School: All schools</option>
+                        @foreach ($schoolOptions as $school)
+                            <option value="{{ $school }}" @selected($filters['school'] === $school)>{{ $school }}</option>
+                        @endforeach
+                        @if ($filters['school'] !== '' && ! in_array($filters['school'], $schoolOptions, true))
+                            <option value="{{ $filters['school'] }}" selected>{{ $filters['school'] }}</option>
+                        @endif
+                    </select>
+                    <select class="form-select" name="class" aria-label="Class or course">
+                        <option value="">Class / Course: All</option>
+                        @foreach ($classOptions as $class)
+                            <option value="{{ $class }}" @selected($filters['class'] === $class)>{{ $class }}</option>
+                        @endforeach
+                        @if ($filters['class'] !== '' && ! in_array($filters['class'], $classOptions, true))
+                            <option value="{{ $filters['class'] }}" selected>{{ $filters['class'] }}</option>
+                        @endif
+                    </select>
+                    <input type="text" class="form-control" name="board" value="{{ $filters['board'] }}" maxlength="60" placeholder="Board / University, e.g. CBSE" aria-label="Board or university">
                     <select class="form-select" name="subcategory" aria-label="Subcategory">
                         <option value="">Subcategory: All</option>
                         @foreach ($subcategoryList as $name)
@@ -143,8 +165,6 @@
                     </select>
                     <input type="number" class="form-control" name="price_min" value="{{ $filters['price_min'] }}" min="0" step="1" placeholder="Min price (₹)" aria-label="Minimum price">
                     <input type="number" class="form-control" name="price_max" value="{{ $filters['price_max'] }}" min="0" step="1" placeholder="Max price (₹)" aria-label="Maximum price">
-                    <input type="text" class="form-control" name="class" value="{{ $filters['class'] }}" maxlength="60" placeholder="Class / Course, e.g. Class 8" aria-label="Class or course">
-                    <input type="text" class="form-control" name="board" value="{{ $filters['board'] }}" maxlength="60" placeholder="Board / University, e.g. CBSE" aria-label="Board or university">
                     <select class="form-select" name="sort" aria-label="Sort">
                         <option value="">Sort: Best match</option>
                         <option value="recent" @selected($filters['sort'] === 'recent')>Recently added</option>

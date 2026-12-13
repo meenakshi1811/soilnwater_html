@@ -109,6 +109,19 @@
                                 <label class="form-label" for="mat_class">Class <span class="text-danger js-mat-class-required">*</span></label>
                                 <input type="text" class="form-control" id="mat_class" name="class_label" maxlength="120" placeholder="e.g. Class 5 or Class 1–5">
                             </div>
+                            @if($institute->isBookSellerProfile())
+                                {{-- A book seller sells several schools' lists: which school this one is for (parents filter by it) --}}
+                                <div class="col-12">
+                                    <label class="form-label" for="mat_school">For school <span class="text-muted small">(whose book list this is)</span></label>
+                                    <input type="text" class="form-control" id="mat_school" name="school_name" maxlength="160" list="matSchools" placeholder="e.g. St. Joseph's Academy, Dehradun">
+                                    <datalist id="matSchools">
+                                        @foreach($schoolSuggestions as $school)
+                                            <option value="{{ $school }}">
+                                        @endforeach
+                                    </datalist>
+                                    <div class="form-text">Parents can filter Edu Exchange by this school and class. Leave empty if it suits any school.</div>
+                                </div>
+                            @endif
 
                             {{-- Book --}}
                             <div class="col-md-6" data-mat-for="book">
@@ -156,8 +169,8 @@
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="col-md-6" data-mat-for="uniform stationery bag_shoes">
-                                <label class="form-label" for="mat_sizes">Sizes available</label>
+                            <div class="col-md-6" data-mat-for="uniform stationery bag_shoes notebook">
+                                <label class="form-label" for="mat_sizes"><span data-mat-for="uniform stationery bag_shoes">Sizes available</span><span data-mat-for="notebook">Pages / size / ruling</span></label>
                                 <input type="text" class="form-control" id="mat_sizes" name="sizes" maxlength="160" placeholder="e.g. 22, 24, 26, 28 or S, M, L">
                             </div>
                             <div class="col-md-6" data-mat-for="uniform">
@@ -171,30 +184,39 @@
                             </div>
 
                             {{-- Stationery, bags & shoes, other --}}
-                            <div class="col-md-6" data-mat-for="stationery bag_shoes other">
+                            <div class="col-md-6" data-mat-for="stationery bag_shoes other notebook">
                                 <label class="form-label" for="mat_brand">Brand</label>
                                 <input type="text" class="form-control" id="mat_brand" name="brand" maxlength="120" placeholder="e.g. Classmate, Bata">
                             </div>
                         </div>
 
-                        {{-- Book set: the books in it --}}
+                        {{-- Book set: everything in it (books, notebooks, stationery...), each with how many --}}
                         <div class="inst-mat-set-wrap" data-mat-for="book_set">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <span class="form-label mb-0">Books in the set <span class="text-danger">*</span></span>
-                                <span class="inst-mat-set-count js-mat-set-count">0 books</span>
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="form-label mb-0">What's included in the set <span class="text-danger">*</span></span>
+                                <span class="inst-mat-set-count js-mat-set-count">0 items</span>
                             </div>
+                            <p class="form-text mt-0 mb-2">List every item parents get with the full set: each book, the notebooks (with how many), and any stationery or covers.</p>
                             <div id="matSetBooks" class="inst-material-set"></div>
                             <button type="button" class="btn btn-sm inst-mat-add-book js-mat-add-book">
-                                <i class="fa-solid fa-plus me-1" aria-hidden="true"></i> Add another book
+                                <i class="fa-solid fa-plus me-1" aria-hidden="true"></i> Add another item
                             </button>
                             <template id="matSetBookTemplate">
                                 <div class="inst-material-set__row js-mat-set-row">
                                     <span class="inst-material-set__no js-mat-set-no">1</span>
-                                    <input type="text" class="form-control form-control-sm" data-name="name" maxlength="255" placeholder="Book name *" aria-label="Book name">
-                                    <input type="text" class="form-control form-control-sm" data-name="author" maxlength="255" placeholder="Author" aria-label="Author">
-                                    <input type="text" class="form-control form-control-sm" data-name="publisher" maxlength="255" placeholder="Publisher" aria-label="Publisher">
-                                    <input type="text" class="form-control form-control-sm" data-name="edition" maxlength="60" placeholder="Edition" aria-label="Edition">
-                                    <button type="button" class="btn btn-sm inst-material-set__remove js-mat-remove-book" aria-label="Remove book"><i class="fa-solid fa-xmark"></i></button>
+                                    <select class="form-select form-select-sm" data-name="kind" aria-label="Item type">
+                                        @foreach($setItemKinds as $key => [$label])
+                                            <option value="{{ $key }}">{{ $label }}</option>
+                                        @endforeach
+                                    </select>
+                                    <input type="text" class="form-control form-control-sm" data-name="name" maxlength="255" placeholder="Item name *, e.g. NCERT Maths or Long notebook (200 pages)" aria-label="Item name">
+                                    <input type="number" class="form-control form-control-sm" data-name="quantity" min="1" max="999" placeholder="Qty" aria-label="Quantity" title="Quantity">
+                                    <button type="button" class="btn btn-sm inst-material-set__remove js-mat-remove-book" aria-label="Remove item"><i class="fa-solid fa-xmark"></i></button>
+                                    <div class="inst-material-set__meta">
+                                        <input type="text" class="form-control form-control-sm" data-name="author" maxlength="255" placeholder="Author / brand" aria-label="Author or brand">
+                                        <input type="text" class="form-control form-control-sm" data-name="publisher" maxlength="255" placeholder="Publisher" aria-label="Publisher">
+                                        <input type="text" class="form-control form-control-sm" data-name="edition" maxlength="120" placeholder="Edition / details, e.g. 2026 or ruled" aria-label="Edition or details">
+                                    </div>
                                 </div>
                             </template>
                         </div>

@@ -41,6 +41,8 @@ class EduExchangeController extends Controller
             'price_min' => $this->amount($request->input('price_min')),
             'price_max' => $this->amount($request->input('price_max')),
             'class' => trim($request->string('class')->toString()),
+            // (the school a book seller's book / notebook / set is for, or a school's own items)
+            'school' => trim($request->string('school')->toString()),
             'board' => trim($request->string('board')->toString()),
             'sort' => $request->string('sort')->toString() === 'recent' ? 'recent' : '',
             'city' => $request->string('city')->toString(),
@@ -86,6 +88,7 @@ class EduExchangeController extends Controller
             'categoryOptions' => EduExchangeCategories::options(),
             'subcategoryOptions' => EduExchangeCategories::subcategories(),
             'conditionOptions' => array_diff_key(EduDonation::CONDITIONS, ['any' => true]),
+            ...$this->schoolAndClassOptions($seller),
             'savedKeys' => EduFavourite::keysFor($request->user()),
         ]);
     }
@@ -133,7 +136,18 @@ class EduExchangeController extends Controller
             $query->where(fn (Builder $price) => $this->priceRange($price, 'listing_type', 'sell', 'donate', 'price', $filters));
         }
         if ($filters['class'] !== '') {
-            $query->where('class_label', 'like', $this->like($filters['class']));
+            // (a class picked from the list: that class exactly, so "Class 1" is not also Class 10–12)
+            $query->where('class_label', $filters['class']);
+        }
+        if ($filters['school'] !== '') {
+            // The book seller's listings for that school, or the school's own
+            $query->where(fn (Builder $school) => $school
+                ->where('school_name', $filters['school'])
+                ->orWhere(fn (Builder $own) => $own
+                    ->whereNull('school_name')
+                    ->whereHas('institute', fn (Builder $institute) => $institute
+                        ->where('institution_name', $filters['school'])
+                        ->orWhere('display_name', $filters['school']))));
         }
         if ($filters['board'] !== '') {
             $query->where('board', 'like', $this->like($filters['board']));
@@ -146,6 +160,7 @@ class EduExchangeController extends Controller
             $query->where(function (Builder $search) use ($like): void {
                 $search->where('title', 'like', $like)
                     ->orWhere('class_label', 'like', $like)
+                    ->orWhere('school_name', 'like', $like)
                     ->orWhere('subject', 'like', $like)
                     ->orWhere('author', 'like', $like)
                     ->orWhere('publisher', 'like', $like)
@@ -171,7 +186,8 @@ class EduExchangeController extends Controller
     {
         $query = EduDonation::query()->offers()->publiclyVisible();
 
-        if ($filters['category'] === 'book_set') {
+        // (members' listings have no school; book sets are schools' and sellers' only)
+        if ($filters['category'] === 'book_set' || $filters['school'] !== '') {
             return null;
         }
         if (EduExchangeCategories::exists($filters['category'])) {
@@ -199,7 +215,7 @@ class EduExchangeController extends Controller
             $query->where(fn (Builder $price) => $this->priceRange($price, 'mode', 'sale', 'donate', 'price', $filters));
         }
         if ($filters['class'] !== '') {
-            $query->where('class_label', 'like', $this->like($filters['class']));
+            $query->where('class_label', $filters['class']);
         }
         if ($filters['board'] !== '') {
             $query->where('board', 'like', $this->like($filters['board']));
@@ -343,11 +359,15 @@ class EduExchangeController extends Controller
         ]);
     }
 
-    /** The donation / request form (EduDonationController::store): its State dropdown from the states table */
-    public function donateForm(): View
+    /**
+     * The donation / request form (EduDonationController::store): its State dropdown from the states
+     * table, and the campaign when opened from a campaign's "Donate to this campaign" (?campaign=id)
+     */
+    public function donateForm(Request $request): View
     {
         return view('frontend.edu-exchange.donate', [
             'stateGroups' => State::grouped(),
+            'campaign' => EduCampaignController::openCampaign($request->query('campaign', old('campaign_id'))),
         ]);
     }
 
@@ -386,6 +406,8 @@ class EduExchangeController extends Controller
             'email' => ['nullable', 'email', 'max:255'],
             'quantity' => ['nullable', 'integer', 'min:1', 'max:10000'],
             'message' => ['nullable', 'string', 'max:2000'],
+            // ("Buy full set" on a set's page)
+            'intent' => ['nullable', 'in:buy_set'],
         ], [
             'phone.required' => 'Please give a phone number the school can call you on.',
             'phone.regex' => 'Please give a valid phone number.',
@@ -394,6 +416,7 @@ class EduExchangeController extends Controller
         $institute = $material->institute;
         $quantity = $validated['quantity'] ?? null;
         $message = trim((string) ($validated['message'] ?? ''));
+        $buysSet = ($validated['intent'] ?? null) === 'buy_set' && $material->isSet() && ! $material->isDonation();
 
         $enquiry = InstituteEnquiry::create([
             'institute_id' => $institute->id,
@@ -402,11 +425,18 @@ class EduExchangeController extends Controller
             'name' => $validated['name'],
             'email' => $validated['email'] ?? auth()->user()?->email,
             'phone' => $validated['phone'],
-            'subject' => 'Interested in: '.$material->title,
+            'subject' => ($buysSet ? 'Order: full set – ' : 'Interested in: ').$material->title,
             'message' => collect([
-                $material->categoryLabel().($material->class_label ? ', '.$material->class_label : '').' · '.($material->priceLabel() ?? 'no price'),
-                $quantity ? 'Quantity wanted: '.$quantity : null,
-                $message !== '' ? $message : 'I am interested in this item. Please contact me.',
+                $material->categoryLabel()
+                    .($material->school_name ? ', '.$material->school_name : '')
+                    .($material->class_label ? ', '.$material->class_label : '')
+                    .' · '.($material->priceLabel() ?? 'no price'),
+                $buysSet
+                    ? 'Wants to buy the full set: '.($quantity ?: 1).' '.(($quantity ?: 1) === 1 ? 'set' : 'sets')
+                        .($material->price !== null ? ' (total '.InstituteMaterial::formatRupees((float) $material->price * ($quantity ?: 1)).')' : '')
+                    : ($quantity ? 'Quantity wanted: '.$quantity : null),
+                $buysSet && $material->setSummary() ? 'Set includes: '.$material->setSummary() : null,
+                $message !== '' ? $message : ($buysSet ? 'Please confirm the order, payment and pickup / delivery.' : 'I am interested in this item. Please contact me.'),
             ])->filter()->implode("\n"),
             'status' => 'new',
         ]);
@@ -414,8 +444,8 @@ class EduExchangeController extends Controller
         if ($institute->is_associate) {
             // An associate book seller has no login: the admins, who sell for them, get it
             PortalNotificationService::notifyAdmins(
-                'New enquiry about '.$material->title,
-                $enquiry->name.' is interested in '.$material->title.' ('.$institute->displayName().', associate seller).',
+                ($buysSet ? 'Full set order: ' : 'New enquiry about ').$material->title,
+                $enquiry->name.($buysSet ? ' wants to buy the full set '.$material->title.' ('.($quantity ?: 1).'×)' : ' is interested in '.$material->title).' ('.$institute->displayName().', associate seller).',
                 \App\Support\ManagedInstitute::adminRoute($institute, 'enquiries.index'),
                 'engagement'
             );
@@ -444,7 +474,9 @@ class EduExchangeController extends Controller
             }
         }
 
-        $reply = 'Your enquiry has been sent to '.$institute->displayName().'. They will contact you soon.';
+        $reply = $buysSet
+            ? 'Your order request for the full set has been sent to '.$institute->displayName().'. They will contact you to confirm it.'
+            : 'Your enquiry has been sent to '.$institute->displayName().'. They will contact you soon.';
 
         if ($request->expectsJson()) {
             return response()->json(['ok' => true, 'message' => $reply]);
@@ -476,6 +508,40 @@ class EduExchangeController extends Controller
     }
 
     /** Approved listings, not hidden, of approved schools, colleges and institutes */
+    /**
+     * The School and Class filters' choices: the schools that have listings (book sellers' "For
+     * school", and schools' own) and the classes listed, for one seller's page only theirs.
+     *
+     * @return array{schoolOptions: list<string>, classOptions: list<string>}
+     */
+    private function schoolAndClassOptions(?Institute $seller): array
+    {
+        return Cache::remember('edu_exchange.filter_options.'.($seller?->id ?? 'all'), now()->addMinutes(10), function () use ($seller): array {
+            $materials = fn () => $this->visibleListings()->setEagerLoads([])
+                ->when($seller, fn (Builder $query) => $query->where('institute_id', $seller->id));
+
+            $ownSchools = Institute::query()
+                ->where('status', 'approved')
+                ->whereHas('user', fn (Builder $user) => $user->where('role', 'school'))
+                ->whereHas('materials', fn (Builder $items) => $items->publiclyVisible()->whereNull('school_name'))
+                ->when($seller, fn (Builder $query) => $query->whereKey($seller->id))
+                ->pluck('institution_name');
+
+            $natural = fn ($values) => collect($values)
+                ->map(fn ($value) => trim((string) $value))
+                ->filter()
+                ->unique(fn ($value) => mb_strtolower($value))
+                ->sort(SORT_NATURAL | SORT_FLAG_CASE)
+                ->values();
+
+            return [
+                'schoolOptions' => $natural($materials()->whereNotNull('school_name')->distinct()->pluck('school_name')->merge($ownSchools))->all(),
+                'classOptions' => $natural($materials()->whereNotNull('class_label')->distinct()->pluck('class_label')
+                    ->merge($seller ? [] : EduDonation::query()->offers()->publiclyVisible()->whereNotNull('class_label')->distinct()->pluck('class_label')))->all(),
+            ];
+        });
+    }
+
     private function visibleListings(): Builder
     {
         return InstituteMaterial::query()

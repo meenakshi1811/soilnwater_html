@@ -26,7 +26,8 @@
         book: ['Book name', 'e.g. Mathematics Textbook for Class 5'],
         book_set: ['Set name', 'e.g. Class 5 complete book set (CBSE)'],
         uniform: ['Item name', 'e.g. Summer uniform shirt (boys)'],
-        stationery: ['Item name', 'e.g. Class 5 notebook pack (12 notebooks)'],
+        notebook: ['Notebook name', 'e.g. Long notebook, 200 pages (pack of 6)'],
+        stationery: ['Item name', 'e.g. Geometry box, colour pencils'],
         bag_shoes: ['Item name', 'e.g. School shoes (black)'],
         other: ['Item name', 'e.g. School diary 2026'],
     };
@@ -120,7 +121,11 @@
         var $row = $($('#matSetBookTemplate').html());
         $row.find('[data-name]').each(function () {
             var key = $(this).data('name');
-            $(this).val(values && values[key] ? values[key] : '');
+            var value = values && values[key] ? values[key] : '';
+            // (a new row: a book, one of it)
+            if (key === 'kind' && !value) value = 'book';
+            if (key === 'quantity' && !value) value = 1;
+            $(this).val(value);
         });
         $setBooks.append($row);
         renumberSetBooks();
@@ -134,7 +139,7 @@
                 $(this).attr('name', 'set_items[' + index + '][' + $(this).data('name') + ']');
             });
         });
-        $('.js-mat-set-count').text($rows.length + ($rows.length === 1 ? ' book' : ' books'));
+        $('.js-mat-set-count').text($rows.length + ($rows.length === 1 ? ' item' : ' items'));
     }
 
     // The previews: kept photos first, then the new ones; the first is the cover

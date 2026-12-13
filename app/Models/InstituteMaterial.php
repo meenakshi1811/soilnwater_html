@@ -20,9 +20,18 @@ class InstituteMaterial extends Model
     public const CATEGORIES = [
         'book' => ['Book', 'fa-book'],
         'book_set' => ['Book set', 'fa-book-open'],
+        'notebook' => ['Notebooks', 'fa-book-bookmark'],
         'uniform' => ['Uniform', 'fa-shirt'],
         'stationery' => ['Stationery', 'fa-pencil'],
         'bag_shoes' => ['Bags & shoes', 'fa-bag-shopping'],
+        'other' => ['Other', 'fa-box-open'],
+    ];
+
+    /** What a set can hold, e.g. a class's full set: books, notebooks, stationery and others */
+    public const SET_ITEM_KINDS = [
+        'book' => ['Book', 'fa-book'],
+        'notebook' => ['Notebook', 'fa-book-bookmark'],
+        'stationery' => ['Stationery', 'fa-pencil'],
         'other' => ['Other', 'fa-box-open'],
     ];
 
@@ -89,6 +98,7 @@ class InstituteMaterial extends Model
         'handover',
         'title',
         'class_label',
+        'school_name',
         'subject',
         'author',
         'publisher',
@@ -253,13 +263,19 @@ class InstituteMaterial extends Model
         return $this->photoUrls()[0] ?? null;
     }
 
-    /** @return list<array{name: string, author: ?string, publisher: ?string, edition: ?string}> */
+    /**
+     * What a set includes (older sets: books only, one of each).
+     *
+     * @return list<array{kind: string, name: string, quantity: int, author: ?string, publisher: ?string, edition: ?string}>
+     */
     public function setBooks(): array
     {
         return collect($this->set_items ?? [])
             ->filter(fn ($row) => is_array($row) && filled($row['name'] ?? null))
             ->map(fn (array $row) => [
+                'kind' => array_key_exists((string) ($row['kind'] ?? ''), self::SET_ITEM_KINDS) ? (string) $row['kind'] : 'book',
                 'name' => (string) $row['name'],
+                'quantity' => max(1, (int) ($row['quantity'] ?? 1)),
                 'author' => filled($row['author'] ?? null) ? (string) $row['author'] : null,
                 'publisher' => filled($row['publisher'] ?? null) ? (string) $row['publisher'] : null,
                 'edition' => filled($row['edition'] ?? null) ? (string) $row['edition'] : null,
@@ -268,14 +284,39 @@ class InstituteMaterial extends Model
             ->all();
     }
 
+    /** A set's contents in a few words, e.g. "8 books, 12 notebooks, 1 stationery" (by item count) */
+    public function setSummary(): ?string
+    {
+        $totals = [];
+        foreach ($this->setBooks() as $row) {
+            $totals[$row['kind']] = ($totals[$row['kind']] ?? 0) + $row['quantity'];
+        }
+        if ($totals === []) {
+            return null;
+        }
+
+        return collect(self::SET_ITEM_KINDS)
+            ->filter(fn ($kind, string $key) => isset($totals[$key]))
+            ->map(fn (array $kind, string $key) => $totals[$key].' '.($key === 'stationery' || $key === 'other'
+                ? strtolower($kind[0]).' '.\Illuminate\Support\Str::plural('item', $totals[$key])
+                : \Illuminate\Support\Str::plural(strtolower($kind[0]), $totals[$key])))
+            ->implode(', ');
+    }
+
+    /** Whether parents buy it as a whole set ("Buy full set") */
+    public function isSet(): bool
+    {
+        return $this->category === 'book_set';
+    }
+
     /** A short line under the title, e.g. "Class 5 · Mathematics · NCERT" or "Class 1–5 · Girls · Sizes 22–32" */
     public function summaryLine(): string
     {
         $parts = match ($this->category) {
-            'book' => [$this->class_label, $this->subject, $this->publisher, $this->edition],
-            'book_set' => [$this->class_label, $this->board, count($this->setBooks()) > 0 ? count($this->setBooks()).' '.\Illuminate\Support\Str::plural('book', count($this->setBooks())) : null],
-            'uniform' => [$this->class_label, $this->item_type, self::GENDERS[$this->gender] ?? null, filled($this->sizes) ? 'Sizes '.$this->sizes : null],
-            default => [$this->class_label, $this->brand],
+            'book' => [$this->school_name, $this->class_label, $this->subject, $this->publisher, $this->edition],
+            'book_set' => [$this->school_name, $this->class_label, $this->board, $this->setSummary()],
+            'uniform' => [$this->school_name, $this->class_label, $this->item_type, self::GENDERS[$this->gender] ?? null, filled($this->sizes) ? 'Sizes '.$this->sizes : null],
+            default => [$this->school_name, $this->class_label, $this->brand],
         };
 
         return collect($parts)->filter(fn ($part) => filled($part))->implode(' · ');
@@ -286,6 +327,7 @@ class InstituteMaterial extends Model
     {
         $rows = [
             'Category' => $this->categoryLabel(),
+            'School' => $this->school_name,
             'Class' => $this->class_label,
             'Subject' => $this->subject,
             'Author' => $this->author,
@@ -316,11 +358,11 @@ class InstituteMaterial extends Model
      */
     public function highlights(): array
     {
-        $books = count($this->setBooks());
         $facts = [
+            'School' => [$this->school_name, 'fa-school'],
             'Class' => [$this->class_label, 'fa-graduation-cap'],
             'Board' => [$this->board, 'fa-building-columns'],
-            'Books in set' => [$books > 0 ? (string) $books : null, 'fa-layer-group'],
+            'In this set' => [$this->setSummary(), 'fa-layer-group'],
             'Subject' => [$this->subject, 'fa-book'],
             'Publisher' => [$this->publisher, 'fa-print'],
             'Item' => [$this->item_type, 'fa-shirt'],
@@ -343,6 +385,7 @@ class InstituteMaterial extends Model
             'handover' => $this->handover,
             'title' => $this->title,
             'class_label' => $this->class_label,
+            'school_name' => $this->school_name,
             'subject' => $this->subject,
             'author' => $this->author,
             'publisher' => $this->publisher,
@@ -389,7 +432,7 @@ class InstituteMaterial extends Model
     /** "Class 5" and the like, after the category and condition on a card */
     public function cardExtra(): ?string
     {
-        return $this->class_label;
+        return collect([$this->class_label, $this->school_name])->filter(fn ($part) => filled($part))->implode(' · ') ?: null;
     }
 
     /** The card's badge: [label, class] */

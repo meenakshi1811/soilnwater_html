@@ -17,9 +17,11 @@
     $sellerCity = collect([$institute->city, $institute->state])->filter()->implode(', ');
     $sellerKind = strtolower($institute->roleLabel());
     $whatsAppText = 'Hello, I saw "'.$material->title.'" on SoilnWater Edu Exchange and I am interested. '.$material->publicUrl();
+    $isSet = $material->isSet();
     $chips = array_values(array_filter([
         [$material->categoryLabel(), $material->categoryIcon()],
         [$material->conditionLabel(), 'fa-certificate'],
+        $material->school_name ? [$material->school_name, 'fa-school'] : null,
         $material->class_label ? [$material->class_label, 'fa-graduation-cap'] : null,
         $material->board ? [$material->board, 'fa-building-columns'] : null,
     ]));
@@ -113,7 +115,12 @@
                 @endif
 
                 <div class="ex-pdp__actions">
-                    <a href="#enquire" class="ex-btn ex-btn--green ex-btn--lg ex-btn--block"><i class="fa-solid fa-hand-pointer"></i>I'm interested</a>
+                    @if($isSet && ! $material->isDonation())
+                        {{-- A set: parents buy it whole (the enquiry says so, with how many sets) --}}
+                        <a href="#enquire" class="ex-btn ex-btn--green ex-btn--lg ex-btn--block"><i class="fa-solid fa-cart-shopping"></i>Buy full set{{ $material->priceLabel() ? ' · '.$material->priceLabel() : '' }}</a>
+                    @else
+                        <a href="#enquire" class="ex-btn ex-btn--green ex-btn--lg ex-btn--block"><i class="fa-solid fa-hand-pointer"></i>I'm interested</a>
+                    @endif
                     @if($phone || $whatsapp)
                         <div class="ex-pdp__quick">
                             @if($phone)
@@ -169,16 +176,25 @@
 
                 @if($setBooks !== [])
                     <section class="ex-card ex-pdp__section">
-                        <h2 class="ex-pdp__heading"><i class="fa-solid fa-layer-group" aria-hidden="true"></i>Books in this set <span class="ex-pdp__count">{{ count($setBooks) }}</span></h2>
+                        <h2 class="ex-pdp__heading"><i class="fa-solid fa-layer-group" aria-hidden="true"></i>What's included in this set <span class="ex-pdp__count">{{ count($setBooks) }}</span></h2>
+                        @if($material->setSummary() || $material->school_name || $material->class_label)
+                            <p class="ex-set-intro">
+                                {{ collect([$material->school_name, $material->class_label])->filter()->implode(' · ') }}{{ ($material->school_name || $material->class_label) && $material->setSummary() ? ': ' : '' }}{{ $material->setSummary() }}{{ ! $material->isDonation() && $material->priceLabel() ? ', all for '.$material->priceLabel() : '' }}
+                            </p>
+                        @endif
                         <div class="ex-pdp__books">
                             @foreach($setBooks as $book)
                                 <div class="ex-pdp__book">
                                     <span class="ex-pdp__book-no">{{ $loop->iteration }}</span>
                                     <span class="ex-pdp__book-text">
                                         <strong>{{ $book['name'] }}</strong>
-                                        @php $bookMeta = collect([$book['author'] ?? null, $book['publisher'] ?? null, $book['edition'] ?? null])->filter()->implode(' · '); @endphp
-                                        @if($bookMeta !== '')<small>{{ $bookMeta }}</small>@endif
+                                        @php
+                                            $kind = \App\Models\InstituteMaterial::SET_ITEM_KINDS[$book['kind']] ?? \App\Models\InstituteMaterial::SET_ITEM_KINDS['book'];
+                                            $bookMeta = collect([$kind[0], $book['author'] ?? null, $book['publisher'] ?? null, $book['edition'] ?? null])->filter()->implode(' · ');
+                                        @endphp
+                                        <small><i class="fa-solid {{ $kind[1] }}" aria-hidden="true"></i> {{ $bookMeta }}</small>
                                     </span>
+                                    <span class="ex-set-qty" title="Quantity">× {{ $book['quantity'] }}</span>
                                 </div>
                             @endforeach
                         </div>
@@ -198,8 +214,8 @@
                 <div class="ex-pdp__enquiry-head">
                     <span class="ex-pdp__enquiry-icon"><i class="fa-solid fa-envelope-open-text" aria-hidden="true"></i></span>
                     <div>
-                        <h2>I'm interested</h2>
-                        <p>Send your details and the {{ $sellerKind }} will contact you.</p>
+                        <h2>{{ $isSet && ! $material->isDonation() ? 'Buy full set' : "I'm interested" }}</h2>
+                        <p>Send your details and the {{ $sellerKind }} will contact you{{ $isSet && ! $material->isDonation() ? ' to confirm your order, payment and pickup / delivery' : '' }}.</p>
                     </div>
                 </div>
                 @if(! $material->isAvailable())
@@ -223,7 +239,7 @@
                                 <input type="tel" class="form-control" id="enqPhone" name="phone" value="{{ old('phone', auth()->user()->phone_number ?? '') }}" required maxlength="20" inputmode="tel" placeholder="10-digit mobile">
                             </div>
                             <div class="ex-pdp__field ex-pdp__field--qty">
-                                <label for="enqQty">Quantity</label>
+                                <label for="enqQty">{{ $isSet ? 'Number of sets' : 'Quantity' }}</label>
                                 <input type="number" class="form-control" id="enqQty" name="quantity" value="{{ old('quantity', 1) }}" min="1" max="10000">
                             </div>
                         </div>
@@ -235,7 +251,12 @@
                             <label for="enqMessage">Message <small>(optional)</small></label>
                             <textarea class="form-control" id="enqMessage" name="message" rows="3" maxlength="2000" placeholder="e.g. Is it available for Class 5? When can I collect it?">{{ old('message') }}</textarea>
                         </div>
-                        <button type="submit" class="ex-btn ex-btn--green ex-btn--lg ex-btn--block"><i class="fa-solid fa-paper-plane"></i>Send enquiry</button>
+                        @if($isSet && ! $material->isDonation())
+                            <input type="hidden" name="intent" value="buy_set">
+                            <button type="submit" class="ex-btn ex-btn--green ex-btn--lg ex-btn--block"><i class="fa-solid fa-cart-shopping"></i>Send order request</button>
+                        @else
+                            <button type="submit" class="ex-btn ex-btn--green ex-btn--lg ex-btn--block"><i class="fa-solid fa-paper-plane"></i>Send enquiry</button>
+                        @endif
                         <p class="ex-pdp__privacy"><i class="fa-solid fa-lock" aria-hidden="true"></i>Only {{ $institute->displayName() }} sees your name and phone number.</p>
                     </form>
                 @else

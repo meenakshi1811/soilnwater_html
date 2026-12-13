@@ -48,10 +48,13 @@ final class EduListingFormFields
         $mode = $d->mode;
         $wanted = $mode === 'request';
         $contact = match ($d->contact_preference) {
-            'both' => ['Platform Enquiry / Chat', 'Call / WhatsApp'],
+            'both' => ['Platform Enquiry', 'Call / WhatsApp'],
             'phone' => ['Call / WhatsApp'],
-            default => ['Platform Enquiry / Chat'],
+            default => ['Platform Enquiry'],
         };
+        if ($d->allow_platform_chat) {
+            $contact[] = 'Platform Chat';
+        }
 
         $pricing = [self::text($wanted ? 'Quantity Needed' : 'Quantity', $d->quantity)];
         if ($mode === 'sale') {
@@ -80,7 +83,10 @@ final class EduListingFormFields
         $contactFields[] = self::text('Availability', $d->statusLabel());
         $contactFields[] = self::text($wanted
             ? 'I confirm that this request is genuine, that I need these items for educational use, and that the information provided is true and accurate. I agree to the Terms & Conditions.'
-            : 'I confirm that I own this item or have the authority to sell, donate or exchange it, and the information provided is true and accurate. I agree to the Terms & Conditions.', 'Yes (ticked)');
+            : ($mode === 'donate'
+                // (older Post a Listing donations, from before Donate moved to the Donate form)
+                ? 'I confirm that I own this item or have the authority to sell, donate or exchange it, and the information provided is true and accurate. I agree to the Terms & Conditions.'
+                : 'I confirm that I own this item or have the authority to sell or exchange it, and the information provided is true and accurate. I agree to the Terms & Conditions.'), 'Yes (ticked)');
 
         return [
             ['title' => '1. Choose Listing Type', 'fields' => [
@@ -94,7 +100,7 @@ final class EduListingFormFields
                 self::text('Brand / Publisher', $d->brand),
                 self::text('Class / Course', $d->class_label),
                 self::text('Board / University', $d->board),
-                ['label' => 'Description', 'value' => $d->description, 'type' => 'description'],
+                ['label' => 'Description', 'value' => EduRichText::render($d->description), 'type' => 'description'],
             ]],
             ['title' => '3. '.match ($mode) {
                 'donate' => 'Donation Details',
@@ -110,6 +116,7 @@ final class EduListingFormFields
                 self::text('City', $d->city),
                 self::text('PIN Code', $d->pincode),
                 self::text($wanted ? 'How will you get it?' : 'Delivery / Pickup Option', self::POST_DELIVERY[$d->handover][$wanted ? 1 : 0] ?? $d->handoverLabel()),
+                ...self::deliveryCharges($d),
             ]],
             ['title' => '6. Contact & Visibility', 'fields' => $contactFields],
         ];
@@ -127,9 +134,10 @@ final class EduListingFormFields
             self::text('PIN Code', $d->pincode),
             self::text('Contact Preference', match ($d->contact_preference) {
                 'phone' => 'Show Phone Number',
-                'chat' => 'Platform Enquiry / Chat',
+                'chat' => 'Platform Enquiry',
                 default => EduDonation::CONTACT[$d->contact_preference] ?? null,
             }),
+            self::text('Platform Chat', $d->allow_platform_chat ? 'Yes (members can chat in SoilnWater Chat; chats deleted after 30 days)' : 'No'),
         ];
         if ($d->contact_preference === 'phone') {
             $contactFields[] = self::text('Phone Number', $d->phone ? '+91 '.$d->phone : null);
@@ -138,14 +146,18 @@ final class EduListingFormFields
             ? 'I confirm that this request is genuine and the items will be used for educational purposes only. I agree to the Terms & Conditions.'
             : 'I confirm that the items listed are genuine and I am willing to donate them for educational use only. I agree to the Terms & Conditions.', 'Yes (ticked)');
 
+        $modeFields = [self::text('I want to', $request ? 'Request Educational Items' : 'Donate Educational Items')];
+        // (opened from a campaign's "Donate to this campaign": the form's campaign note)
+        if ($d->campaign_id) {
+            $modeFields[] = self::text('Donating to Campaign', $d->campaign?->title ?? 'A deleted campaign');
+        }
+
         return [
-            ['title' => 'Donate / Request', 'fields' => [
-                self::text('I want to', $request ? 'Request Educational Items' : 'Donate Educational Items'),
-            ]],
+            ['title' => 'Donate / Request', 'fields' => $modeFields],
             ['title' => '1. '.($request ? 'Request Details' : 'Donation Details'), 'fields' => [
                 self::text($request ? 'What do you need?' : 'What would you like to donate?', EduDonation::TYPES[$d->item_type][0] ?? EduExchangeCategories::label($d->item_type)),
                 self::text('Item Title', $d->title),
-                ['label' => 'Description', 'value' => $d->description, 'type' => 'description'],
+                ['label' => 'Description', 'value' => EduRichText::render($d->description), 'type' => 'description'],
                 self::text('Item Condition', EduDonation::CONDITIONS[$d->item_condition] ?? null),
                 self::text('Quantity', $d->quantity),
             ]],
@@ -158,6 +170,21 @@ final class EduListingFormFields
             ]],
             ['title' => '4. Your Location & Contact', 'fields' => $contactFields],
         ];
+    }
+
+    /** For Sale with Shipping / Both: the form's "Delivery Charges" (and the amount when the buyer pays) */
+    private static function deliveryCharges(EduDonation $d): array
+    {
+        if (! $d->hasDeliveryCharges()) {
+            return [];
+        }
+        $fields = [self::text('Delivery Charges', $d->delivery_paid_by === 'buyer' ? 'Buyer will pay' : 'I will pay (Free Delivery)')];
+        if ($d->delivery_paid_by === 'buyer') {
+            $fields[] = self::text('Delivery Charge Amount', self::rupees($d->delivery_charge));
+            $fields[] = self::text('Total with delivery', $d->totalWithDeliveryLabel());
+        }
+
+        return $fields;
     }
 
     private static function text(string $label, mixed $value): array

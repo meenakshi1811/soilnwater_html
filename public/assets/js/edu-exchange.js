@@ -41,6 +41,59 @@
   });
 
   // Quantity steppers
+  // Description toolbar: writes simple marks into the text (**bold**, *italic*, ++underline++,
+  // "- " / "1. " list lines, [text](https://link)); the listing page shows them as formatting
+  document.querySelectorAll('.ex-editor').forEach(function (editor) {
+    var area = editor.querySelector('textarea');
+    if (!area) return;
+    var replaceSelection = function (text, selectFrom, selectTo) {
+      var start = area.selectionStart;
+      var end = area.selectionEnd;
+      var max = parseInt(area.getAttribute('maxlength') || '0', 10);
+      var next = area.value.slice(0, start) + text + area.value.slice(end);
+      if (max && next.length > max) { showToast('The description is at its maximum length.'); return; }
+      area.value = next;
+      area.focus();
+      area.setSelectionRange(start + selectFrom, start + selectTo);
+      area.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    var wrap = function (mark, sample) {
+      var selected = area.value.slice(area.selectionStart, area.selectionEnd) || sample;
+      replaceSelection(mark + selected + mark, mark.length, mark.length + selected.length);
+    };
+    var list = function (numbered) {
+      var start = area.value.lastIndexOf('\n', area.selectionStart - 1) + 1;
+      var endBreak = area.value.indexOf('\n', area.selectionEnd);
+      var end = endBreak === -1 ? area.value.length : endBreak;
+      area.setSelectionRange(start, end);
+      var lines = (area.value.slice(start, end) || 'List item').split('\n').map(function (line, index) {
+        var bare = line.replace(/^\s*(?:[-*\u2022]|\d+[.)])\s+/, '');
+        return (numbered ? (index + 1) + '. ' : '- ') + bare;
+      });
+      var text = lines.join('\n');
+      replaceSelection(text, text.length, text.length);
+    };
+    editor.querySelectorAll('[data-ex-format]').forEach(function (button) {
+      button.addEventListener('mousedown', function (event) { event.preventDefault(); }); // (keep the selection)
+      button.addEventListener('click', function () {
+        switch (button.dataset.exFormat) {
+          case 'bold': wrap('**', 'bold text'); break;
+          case 'italic': wrap('*', 'italic text'); break;
+          case 'underline': wrap('++', 'underlined text'); break;
+          case 'ul': list(false); break;
+          case 'ol': list(true); break;
+          case 'link':
+            var url = window.prompt('Link address (https://...)', 'https://');
+            if (!url || url === 'https://') return;
+            if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+            var label = area.value.slice(area.selectionStart, area.selectionEnd) || 'link text';
+            replaceSelection('[' + label + '](' + url.replace(/[\s)]/g, '') + ')', 1, 1 + label.length);
+            break;
+        }
+      });
+    });
+  });
+
   document.querySelectorAll('.js-ex-qty').forEach(function (box) {
     var input = box.querySelector('input');
     box.querySelectorAll('button[data-step]').forEach(function (button) {
@@ -313,6 +366,40 @@
       form.dispatchEvent(new Event('ex:type-changed'));
     };
     radios.forEach(function (radio) { radio.addEventListener('change', apply); });
+    apply();
+  });
+
+  // Post a Listing, For Sale: "Delivery Charges" shows for Shipping / Both; the amount only when the
+  // buyer pays, with the total (selling price + delivery charge)
+  document.querySelectorAll('.js-ex-delivery-charges').forEach(function (box) {
+    var form = box.closest('form');
+    if (!form) return;
+    var amount = box.querySelector('.js-ex-delivery-amount');
+    var charge = box.querySelector('input[name="delivery_charge"]');
+    var total = box.querySelector('.js-ex-delivery-total');
+    var price = form.querySelector('input[name="price"]');
+    var rupees = function (n) { return '\u20b9' + Math.round(n).toLocaleString('en-IN'); };
+    var apply = function () {
+      var type = form.querySelector('input[name="listing_type"]:checked');
+      var delivery = form.querySelector('input[name="delivery"]:checked');
+      var show = type && type.value === 'sale' && delivery && delivery.value !== 'pickup';
+      box.classList.toggle('d-none', !show);
+      box.querySelectorAll('input').forEach(function (field) { field.disabled = !show; });
+      var paidBy = box.querySelector('input[name="delivery_paid_by"]:checked');
+      var buyerPays = show && paidBy && paidBy.value === 'buyer';
+      amount.classList.toggle('d-none', !buyerPays);
+      charge.disabled = !buyerPays;
+      charge.required = buyerPays;
+      var p = parseFloat(price && price.value), c = parseFloat(charge.value);
+      total.textContent = buyerPays && p >= 0 && c > 0
+        ? 'Buyer pays ' + rupees(p) + ' + ' + rupees(c) + ' delivery = ' + rupees(p + c)
+        : '';
+    };
+    form.addEventListener('change', apply);
+    form.addEventListener('input', function (event) {
+      if (event.target === charge || event.target === price) apply();
+    });
+    form.addEventListener('ex:type-changed', apply);
     apply();
   });
 
@@ -640,6 +727,39 @@
       });
     });
   }
+
+  // Platform Chat on a listing page: opens (or reopens) the member's private chat with the lister
+  // in the SoilnWater Chat widget; the chat's own page if the widget is not on this page
+  document.querySelectorAll('.js-ex-platform-chat-start').forEach(function (button) {
+    button.addEventListener('click', function () {
+      if (button.dataset.signedIn !== '1') {
+        var text = document.querySelector('#exSignInModal .ex-signin__text');
+        if (text && button.dataset.signinText) text.textContent = button.dataset.signinText;
+        askToSignIn();
+        return;
+      }
+      if (button.disabled) return;
+      button.disabled = true;
+      button.classList.add('is-busy');
+      postJson(button.dataset.url, new FormData())
+        .then(function (result) {
+          var payload = result.payload || {};
+          if (result.status === 401 || result.status === 419) { window.location.reload(); return; }
+          if (result.status >= 400 || !payload.topic_id) {
+            showToast(payload.message || 'Could not open the chat. Please try again.');
+            return;
+          }
+          var widget = window.soilnwaterDiscussionWidget;
+          if (widget && typeof widget.openTopic === 'function') {
+            widget.openTopic(payload.topic_id);
+          } else if (payload.url) {
+            window.location.href = payload.url;
+          }
+        })
+        .catch(function () { showToast('Could not reach the server. Please try again.'); })
+        .then(function () { button.disabled = false; button.classList.remove('is-busy'); });
+    });
+  });
 
   // A visitor who is not signed in: the "Please sign in first" popup (Bootstrap modal)
   function askToSignIn() {

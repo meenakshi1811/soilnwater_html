@@ -117,6 +117,7 @@ final class ModulePermissions
             'admin.edu-donations.' => 'edu_donations',
             'admin.edu-exchange-reports.' => 'edu_donations',
             'admin.edu-exchange-fee.' => 'edu_donations',
+            'admin.edu-campaigns.' => 'edu_donations',
             'admin.offers.' => 'offers',
             'admin.offer-prices.' => 'offers',
             'offers.' => 'offers',
@@ -188,6 +189,11 @@ final class ModulePermissions
             'admin.edu-donations.destroy' => 'delete',
             'admin.edu-exchange-reports.handle' => 'approve',
             'admin.edu-exchange-fee.update' => 'write',
+            'admin.edu-campaigns.create' => 'add',
+            'admin.edu-campaigns.store' => 'add',
+            'admin.edu-campaigns.edit' => 'write',
+            'admin.edu-campaigns.update' => 'write',
+            'admin.edu-campaigns.destroy' => 'delete',
 
             // Uploading study material from the employee portal: uploading and seeing your own
             // uploads needs "add", editing them "write", deleting them "delete"

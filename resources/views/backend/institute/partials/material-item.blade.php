@@ -24,6 +24,8 @@
             <div class="sch-manage-item__meta">
                 <span><i class="fa-solid {{ $material->categoryIcon() }} me-1" aria-hidden="true"></i>{{ $material->categoryLabel() }}</span>
                 @if($material->class_label)<span>{{ $material->class_label }}</span>@endif
+                @if($material->school_name)<span><i class="fa-solid fa-school me-1" aria-hidden="true"></i>{{ $material->school_name }}</span>@endif
+                @if($material->isSet() && $material->setSummary())<span>{{ $material->setSummary() }}</span>@endif
                 <span class="{{ $material->isDonation() ? 'text-danger' : '' }}">
                     {{ $material->priceLabel() ?? '—' }}
                     @if($material->mrpLabel())<s class="text-muted ms-1">{{ $material->mrpLabel() }}</s>@endif
