@@ -18,6 +18,13 @@ final class EduListingFormFields
     /** Post a Listing: step 1's choices */
     private const POST_TYPES = ['sale' => 'For Sale', 'donate' => 'Donate', 'exchange' => 'Exchange', 'request' => 'Wanted'];
 
+    /** The Request form's handover choices (said from the requester's side) */
+    private const REQUEST_HANDOVER = [
+        'pickup' => 'I Will Collect (From the donor)',
+        'deliver' => 'Deliver to Me (Within my city)',
+        'courier' => 'Courier / Shipping (By arrangement)',
+    ];
+
     /** Post a Listing's condition buttons */
     private const POST_CONDITIONS = ['any' => 'Any', 'new' => 'New', 'like_new' => 'Like New', 'good' => 'Good', 'fair' => 'Fair'];
 
@@ -152,21 +159,54 @@ final class EduListingFormFields
             $modeFields[] = self::text('Donating to Campaign', $d->campaign?->title ?? 'A deleted campaign');
         }
 
+        // The Request form's own fields, in its order
+        $detailFields = [
+            self::text($request ? 'What do you need?' : 'What would you like to donate?', EduDonation::TYPES[$d->item_type][0] ?? EduExchangeCategories::label($d->item_type)),
+            self::text($request ? 'Item Required' : 'Item Title', $d->title),
+        ];
+        if ($request) {
+            $detailFields[] = self::text('Class / Course', $d->class_label);
+            $detailFields[] = self::text('Board / University', $d->board);
+            $detailFields[] = self::text('Edition / Year', $d->edition);
+        }
+        $detailFields[] = ['label' => $request ? 'Item Details' : 'Description', 'value' => EduRichText::render($d->description), 'type' => 'description'];
+        $detailFields[] = self::text($request ? 'Acceptable Condition' : 'Item Condition', EduDonation::CONDITIONS[$d->item_condition] ?? null);
+        $detailFields[] = self::text($request ? 'Quantity Required' : 'Quantity', $d->quantity);
+        if ($request) {
+            $detailFields[] = self::text('Reason for Request', $d->request_reason);
+            $detailFields[] = self::text('Required By', $d->needed_by?->format('d M Y'));
+        }
+
+        $requesterFields = [];
+        if ($request) {
+            if (in_array($d->donation_for, ['school', 'ngo'], true)) {
+                $requesterFields[] = self::text($d->donation_for === 'ngo' ? 'Name of the NGO / Organisation' : 'Name of the School / College', $d->requester_name);
+            }
+            $requesterFields[] = [
+                'label' => 'Verification Documents',
+                'value' => collect($d->verificationDocuments())->map(fn ($doc, $i) => [
+                    'name' => $doc['name'],
+                    'url' => route('admin.edu-donations.document', ['donation' => $d->id, 'index' => $i]),
+                ])->all(),
+                'type' => 'files',
+            ];
+        }
+
         return [
             ['title' => 'Donate / Request', 'fields' => $modeFields],
-            ['title' => '1. '.($request ? 'Request Details' : 'Donation Details'), 'fields' => [
-                self::text($request ? 'What do you need?' : 'What would you like to donate?', EduDonation::TYPES[$d->item_type][0] ?? EduExchangeCategories::label($d->item_type)),
-                self::text('Item Title', $d->title),
-                ['label' => 'Description', 'value' => EduRichText::render($d->description), 'type' => 'description'],
-                self::text('Item Condition', EduDonation::CONDITIONS[$d->item_condition] ?? null),
-                self::text('Quantity', $d->quantity),
-            ]],
-            ['title' => '2. Photos', 'fields' => [
+            ['title' => '1. '.($request ? 'Request Details' : 'Donation Details'), 'fields' => $detailFields],
+            ['title' => '2. '.($request ? 'Reference Photos (optional)' : 'Photos'), 'fields' => [
                 ['label' => 'Photos', 'value' => $d->photoUrls(), 'type' => 'photos'],
             ]],
-            ['title' => '3. '.($request ? 'Request Preferences' : 'Donation Preferences'), 'fields' => [
-                self::text($request ? 'Requesting For' : 'Donation For', isset(EduDonation::DONATION_FOR[$d->donation_for]) ? EduDonation::DONATION_FOR[$d->donation_for].($d->donation_for === 'open' ? ' (Any verified need)' : '') : null),
-                self::text('Delivery / Handover Option', $handover ? $handover[0].' ('.$handover[1].')' : null),
+            ['title' => '3. '.($request ? 'Requester Details' : 'Donation Preferences'), 'fields' => [
+                self::text($request ? 'Requesting For' : 'Donation For', match (true) {
+                    $d->donation_for === 'other' => 'Other: '.(trim((string) $d->donation_note) ?: '-'),
+                    isset(EduDonation::DONATION_FOR[$d->donation_for]) => EduDonation::DONATION_FOR[$d->donation_for].($d->donation_for === 'open' ? ' (Any verified need)' : ''),
+                    default => null,
+                }),
+                ...$requesterFields,
+                self::text($request ? 'How should the items reach you?' : 'Delivery / Handover Option', $handover ? ($request ? self::REQUEST_HANDOVER[$d->handover] ?? $handover[0] : $handover[0].' ('.$handover[1].')') : null),
+                ...self::courierCharges($d, $request),
             ]],
             ['title' => '4. Your Location & Contact', 'fields' => $contactFields],
         ];
@@ -182,6 +222,23 @@ final class EduListingFormFields
         if ($d->delivery_paid_by === 'buyer') {
             $fields[] = self::text('Delivery Charge Amount', self::rupees($d->delivery_charge));
             $fields[] = self::text('Total with delivery', $d->totalWithDeliveryLabel());
+        }
+
+        return $fields;
+    }
+
+    /** The Donate form's Courier / Shipping charges ("seller" = the donor, "buyer" = the one receiving it) */
+    private static function courierCharges(EduDonation $d, bool $request): array
+    {
+        if (! $d->hasDeliveryCharges()) {
+            return [];
+        }
+        $receiverPays = $d->delivery_paid_by === 'buyer';
+        $fields = [self::text('Courier / Shipping Charges', $request
+            ? ($receiverPays ? 'I will pay' : 'Donor pays')
+            : ($receiverPays ? 'Recipient will pay' : 'I will pay (Free for the recipient)'))];
+        if ($receiverPays) {
+            $fields[] = self::text('Courier Charge Amount', self::rupees($d->delivery_charge));
         }
 
         return $fields;

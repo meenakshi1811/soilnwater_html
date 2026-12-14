@@ -22,8 +22,9 @@
     ];
 
     $requestOrg = fn ($item) => match ($item->donation_for) {
-        'school' => 'For a school / college',
-        'ngo' => 'For an NGO / organisation',
+        'school' => $item->requester_name ? 'For '.\Illuminate\Support\Str::limit($item->requester_name, 40) : 'For a school / college',
+        'ngo' => $item->requester_name ? 'For '.\Illuminate\Support\Str::limit($item->requester_name, 40) : 'For an NGO / organisation',
+        'other' => $item->donation_note ? 'For '.\Illuminate\Support\Str::limit($item->donation_note, 40) : 'For others',
         default => 'For a student / family',
     };
     $requestTone = ['book' => 'orange', 'uniform' => 'sky', 'stationery' => 'amber', 'equipment' => 'slate'];

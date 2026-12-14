@@ -352,7 +352,8 @@ class EduExchangeController extends Controller
         ]);
 
         return view('frontend.edu-exchange.give-back', [
-            'requests' => EduDonation::query()->requests()->publiclyVisible()->with('user')->latest()->limit(3)->get(),
+            // (donation requests only: Wanted listings looking to buy stay in Edu Exchange)
+            'requests' => EduDonation::query()->donationRequests()->publiclyVisible()->with('user')->latest()->limit(3)->get(),
             'story' => $completed()->with('user')->orderByDesc(DB::raw('coalesce(completed_at, updated_at)'))->first(),
             'storyCount' => $completed()->count(),
             'impact' => $impact,

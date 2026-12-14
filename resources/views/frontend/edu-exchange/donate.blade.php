@@ -20,28 +20,32 @@
     // (only this form's conditions: Post a Listing has its own set)
     $conditions = array_intersect_key(\App\Models\EduDonation::CONDITIONS, array_flip(\App\Models\EduDonation::DONATE_FORM_CONDITIONS));
 
+    // ("Open Donation": donations only)
     $donationFor = [
-        ['value' => 'individual', 'label' => 'Individual Student / Family', 'note' => null],
-        ['value' => 'school', 'label' => 'School / College', 'note' => null],
-        ['value' => 'ngo', 'label' => 'NGO / Organisation', 'note' => null],
-        ['value' => 'open', 'label' => 'Open Donation', 'note' => '(Any verified need)'],
+        ['value' => 'individual', 'label' => 'Individual Student / Family', 'note' => null, 'donateOnly' => false],
+        ['value' => 'school', 'label' => 'School / College', 'note' => null, 'donateOnly' => false],
+        ['value' => 'ngo', 'label' => 'NGO / Organisation', 'note' => null, 'donateOnly' => false],
+        ['value' => 'open', 'label' => 'Open Donation', 'note' => '(Any verified need)', 'donateOnly' => true],
+        ['value' => 'other', 'label' => 'Other', 'note' => null, 'donateOnly' => false],
     ];
 
+    // (a request says it from the requester's side)
     $handover = [
-        ['value' => 'pickup', 'title' => 'Pickup from Me', 'text' => '(Recipient can collect)', 'icon' => 'fa-person-walking'],
-        ['value' => 'deliver', 'title' => 'I Can Deliver', 'text' => '(Within my city)', 'icon' => 'fa-box-open'],
-        ['value' => 'courier', 'title' => 'Courier / Shipping', 'text' => '(By arrangement)', 'icon' => 'fa-truck-fast'],
+        ['value' => 'pickup', 'title' => 'Pickup from Me', 'text' => '(Recipient can collect)', 'rtitle' => 'I Will Collect', 'rtext' => '(From the donor)', 'icon' => 'fa-person-walking'],
+        ['value' => 'deliver', 'title' => 'I Can Deliver', 'text' => '(Within my city)', 'rtitle' => 'Deliver to Me', 'rtext' => '(Within my city)', 'icon' => 'fa-box-open'],
+        ['value' => 'courier', 'title' => 'Courier / Shipping', 'text' => '(By arrangement)', 'rtitle' => 'Courier / Shipping', 'rtext' => '(By arrangement)', 'icon' => 'fa-truck-fast'],
     ];
 
     // States: from the states table (EduExchangeController::donateForm); cities come from Google's suggestions
     $stateGroups = $stateGroups ?? collect();
 
+    // ('request': the same step for a request)
     $howItWorks = [
-        ['icon' => 'fa-regular fa-clipboard', 'text' => 'List your items to donate.'],
-        ['icon' => 'fa-regular fa-circle-check', 'text' => 'Our team reviews and publishes it.'],
-        ['icon' => 'fa-solid fa-users', 'text' => 'Interested students, schools or NGOs will contact you.'],
-        ['icon' => 'fa-solid fa-truck', 'text' => 'Coordinate pickup or delivery.'],
-        ['icon' => 'fa-regular fa-heart ex-ink--red', 'text' => 'Help someone continue their education!'],
+        ['icon' => 'fa-regular fa-clipboard', 'text' => 'List your items to donate.', 'request' => 'Tell us what you need and why.'],
+        ['icon' => 'fa-regular fa-circle-check', 'text' => 'Our team reviews and publishes it.', 'request' => 'Our team verifies and publishes your request.'],
+        ['icon' => 'fa-solid fa-users', 'text' => 'Interested students, schools or NGOs will contact you.', 'request' => 'Donors who can help will contact you.'],
+        ['icon' => 'fa-solid fa-truck', 'text' => 'Coordinate pickup or delivery.', 'request' => 'Coordinate pickup or delivery.'],
+        ['icon' => 'fa-regular fa-heart ex-ink--red', 'text' => 'Help someone continue their education!', 'request' => 'Confirm once you receive the items.'],
     ];
 
     $canDonate = [
@@ -57,11 +61,11 @@
     ];
 
     $guidelines = [
-        'Donate only items that are in usable and safe condition.',
-        'Provide clear and real photographs.',
-        'Mention relevant details (class, edition, quantity, etc.).',
-        'Do not list prohibited or commercial items.',
-        'All listings are subject to admin review and approval.',
+        ['Donate only items that are in usable and safe condition.', 'Request only what is genuinely needed for education.'],
+        ['Provide clear and real photographs.', 'Mention the class, board, edition and quantity needed.'],
+        ['Mention relevant details (class, edition, quantity, etc.).', 'Do not share children\'s names, phone numbers or addresses publicly.'],
+        ['Do not list prohibited or commercial items.', 'Verification documents are seen only by the SoilnWater team.'],
+        ['All listings are subject to admin review and approval.', 'All requests are subject to admin verification and approval.'],
     ];
 
     $startOnRequest = request('mode') === 'request';
@@ -130,16 +134,31 @@
                             @endforeach
                         </div>
                         <div class="mb-3">
-                            <label class="ex-label" for="exDonTitle">Item Title <span class="ex-req">*</span></label>
+                            <label class="ex-label" for="exDonTitle"><span data-donate="Item Title" data-request="Item Required">Item Title</span> <span class="ex-req">*</span></label>
                             <input type="text" id="exDonTitle" name="title" class="form-control" maxlength="255" required placeholder="e.g. Class 10 NCERT Books Set, School Uniform (Class 6–8)">
                         </div>
+                        {{-- Request: which class, board and edition --}}
+                        <div class="ex-row ex-row--3 mb-3 js-ex-request-only">
+                            <div>
+                                <label class="ex-label" for="exReqClass">Class / Course</label>
+                                <input type="text" id="exReqClass" name="class_label" class="form-control" maxlength="120" placeholder="e.g. Class 10, B.Sc. 1st year">
+                            </div>
+                            <div>
+                                <label class="ex-label" for="exReqBoard">Board / University</label>
+                                <input type="text" id="exReqBoard" name="board" class="form-control" maxlength="120" placeholder="e.g. CBSE, ICSE, UK Board">
+                            </div>
+                            <div>
+                                <label class="ex-label" for="exReqEdition">Edition / Year</label>
+                                <input type="text" id="exReqEdition" name="edition" class="form-control" maxlength="120" placeholder="e.g. 2025-26 edition">
+                            </div>
+                        </div>
                         <div class="mb-3">
-                            <label class="ex-label" for="exDonDescription">Description <span class="ex-req">*</span></label>
+                            <label class="ex-label" for="exDonDescription"><span data-donate="Description" data-request="Item Details">Description</span> <span class="ex-req">*</span></label>
                             @include('frontend.edu-exchange.partials.editor', ['id' => 'exDonDescription', 'name' => 'description', 'max' => 800, 'placeholder' => 'Mention details such as class, subject, edition, quantity, condition, etc.'])
                         </div>
                         <div class="ex-row mb-0" style="grid-template-columns: minmax(0, 1fr) auto; align-items: end;">
                             <div>
-                                <span class="ex-label">Item Condition <span class="ex-req">*</span></span>
+                                <span class="ex-label"><span data-donate="Item Condition" data-request="Acceptable Condition">Item Condition</span> <span class="ex-req">*</span></span>
                                 <div class="ex-radios" style="gap: 0.5rem;">
                                     @foreach ($conditions as $conditionKey => $condition)
                                         <label class="ex-radio-box"><input type="radio" name="item_condition" value="{{ $conditionKey }}" @checked($conditionKey === 'good')>{{ $condition }}</label>
@@ -147,7 +166,7 @@
                                 </div>
                             </div>
                             <div>
-                                <label class="ex-label" for="exDonQty">Quantity <span class="ex-req">*</span></label>
+                                <label class="ex-label" for="exDonQty"><span data-donate="Quantity" data-request="Quantity Required">Quantity</span> <span class="ex-req">*</span></label>
                                 <div class="ex-qty js-ex-qty">
                                     <button type="button" data-step="-1" aria-label="Decrease quantity"><i class="fa-solid fa-minus"></i></button>
                                     <input type="number" id="exDonQty" name="quantity" value="1" min="1" max="999">
@@ -155,37 +174,89 @@
                                 </div>
                             </div>
                         </div>
+                        {{-- Request: why it is needed, and by when --}}
+                        <div class="ex-row ex-req-why mt-3 mb-0 js-ex-request-only">
+                            <div>
+                                <label class="ex-label" for="exReqReason">Reason for Request <span class="ex-req">*</span></label>
+                                <textarea id="exReqReason" name="request_reason" class="form-control" rows="3" minlength="10" maxlength="1000" placeholder="e.g. My daughter has moved to Class 10 and we cannot afford the new set of books this year."></textarea>
+                                <p class="ex-hint mt-1 mb-0"><i class="fa-solid fa-circle-info" aria-hidden="true"></i>Shown on your request. Please do not include children's names, phone numbers or addresses.</p>
+                            </div>
+                            <div>
+                                <label class="ex-label" for="exReqNeededBy">Required By <small>(optional)</small></label>
+                                <input type="date" id="exReqNeededBy" name="needed_by" class="form-control" min="{{ now()->toDateString() }}">
+                            </div>
+                        </div>
                     </section>
 
                     {{-- 2. Photos --}}
                     <section class="ex-step">
-                        <h2 class="ex-step__title"><span class="ex-step__num">2</span>Photos</h2>
+                        <h2 class="ex-step__title"><span class="ex-step__num">2</span><span data-donate="Photos" data-request="Reference Photos (optional)">Photos</span></h2>
                         @include('frontend.edu-exchange.partials.photos', ['hint' => '(Up to 5 photos, JPG/PNG, Max 5 MB each)', 'samples' => false, 'max' => \App\Models\EduDonation::MAX_PHOTOS])
                     </section>
 
                     {{-- 3. Preferences --}}
                     <section class="ex-step">
-                        <h2 class="ex-step__title"><span class="ex-step__num">3</span><span data-donate="Donation Preferences" data-request="Request Preferences">Donation Preferences</span></h2>
+                        <h2 class="ex-step__title"><span class="ex-step__num">3</span><span data-donate="Donation Preferences" data-request="Requester Details">Donation Preferences</span></h2>
                         <span class="ex-label"><span data-donate="Donation For" data-request="Requesting For">Donation For</span> <span class="ex-req">*</span></span>
                         <div class="ex-radios mb-3">
                             @foreach ($donationFor as $option)
-                                <div class="form-check">
+                                <div class="form-check{{ $option['donateOnly'] ? ' js-ex-donate-only' : '' }}">
                                     <input class="form-check-input" type="radio" name="donation_for" id="exFor{{ $option['value'] }}" value="{{ $option['value'] }}" @checked($loop->first)>
                                     <label class="form-check-label" for="exFor{{ $option['value'] }}">{{ $option['label'] }}@if ($option['note'])<small>{{ $option['note'] }}</small>@endif</label>
                                 </div>
                             @endforeach
                         </div>
-                        <span class="ex-label">Delivery / Handover Option <span class="ex-req">*</span></span>
+                        {{-- "Other": who it is for (required when Other is chosen) --}}
+                        <div class="ex-for-other js-ex-for-other d-none">
+                            <label class="ex-label" for="exForOtherText">Please specify <span class="ex-req">*</span></label>
+                            <input type="text" id="exForOtherText" name="donation_for_other" class="form-control" maxlength="120" placeholder="e.g. Library, coaching centre, hostel or old-age home" disabled>
+                            <p class="ex-field-error js-ex-for-other-error d-none"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>Please say who it is for.</p>
+                        </div>
+                        {{-- Request from a school / NGO: its name (required) --}}
+                        <div class="ex-for-other js-ex-requester-name d-none">
+                            <label class="ex-label" for="exReqOrg"><span class="js-ex-requester-label">Name of the School / College</span> <span class="ex-req">*</span></label>
+                            <input type="text" id="exReqOrg" name="requester_name" class="form-control" maxlength="160" placeholder="e.g. Govt. Inter College, Sahaspur" disabled>
+                        </div>
+                        {{-- Request: verification documents (private: only the SoilnWater team sees them) --}}
+                        <div class="ex-req-docs mb-3 js-ex-request-only">
+                            <label class="ex-label" for="exReqDocs">Verification Documents <small>(optional, up to {{ \App\Models\EduDonation::MAX_DOCUMENTS }} files: JPG, PNG or PDF, max 5 MB each)</small></label>
+                            <input type="file" id="exReqDocs" name="verification_documents[]" class="form-control js-ex-req-docs" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" multiple>
+                            <p class="ex-hint mt-1 mb-0"><i class="fa-solid fa-lock" aria-hidden="true"></i>For example a school ID, fee receipt, or a letter on the school / NGO letterhead. Seen only by the SoilnWater team to verify your request, never shown publicly.</p>
+                            <p class="ex-field-error js-ex-req-docs-error d-none"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span></span></p>
+                        </div>
+                        <span class="ex-label"><span data-donate="Delivery / Handover Option" data-request="How should the items reach you?">Delivery / Handover Option</span> <span class="ex-req">*</span></span>
                         <div class="ex-choices ex-choices--3">
                             @foreach ($handover as $option)
                                 <label class="ex-choice">
                                     <input type="radio" name="handover" value="{{ $option['value'] }}" @checked($loop->first)>
                                     <span class="ex-choice__box">
                                         <i class="fa-solid {{ $option['icon'] }} ex-choice__icon ex-ink--green" aria-hidden="true"></i>
-                                        <span><strong>{{ $option['title'] }}</strong><small>{{ $option['text'] }}</small></span>
+                                        <span><strong data-donate="{{ $option['title'] }}" data-request="{{ $option['rtitle'] }}">{{ $option['title'] }}</strong><small data-donate="{{ $option['text'] }}" data-request="{{ $option['rtext'] }}">{{ $option['text'] }}</small></span>
                                     </span>
                                 </label>
                             @endforeach
+                        </div>
+                        {{-- Courier / Shipping: who pays the courier ("seller" = the donor, "buyer" = the one receiving it) --}}
+                        <div class="ex-delivery-charges js-ex-delivery-charges d-none" data-ex-courier>
+                            <span class="ex-label"><span data-donate="Courier / Shipping Charges" data-request="Courier / Shipping Charges">Courier / Shipping Charges</span> <span class="ex-req">*</span></span>
+                            <div class="ex-radios">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="delivery_paid_by" id="exDonPaidseller" value="seller" checked disabled>
+                                    <label class="form-check-label" for="exDonPaidseller"><span data-donate="I will pay (Free for the recipient)" data-request="Donor pays">I will pay (Free for the recipient)</span></label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="delivery_paid_by" id="exDonPaidbuyer" value="buyer" disabled>
+                                    <label class="form-check-label" for="exDonPaidbuyer"><span data-donate="Recipient will pay" data-request="I will pay">Recipient will pay</span></label>
+                                </div>
+                            </div>
+                            <div class="ex-delivery-charges__amount js-ex-delivery-amount d-none">
+                                <label class="ex-label" for="exDonCourierCharge">Courier Charge Amount <span class="ex-req">*</span></label>
+                                <div class="input-group ex-money">
+                                    <span class="input-group-text">₹</span>
+                                    <input type="number" id="exDonCourierCharge" name="delivery_charge" class="form-control" placeholder="e.g. 80" min="1" max="99999" step="1" disabled>
+                                </div>
+                            </div>
+                            <p class="ex-hint mb-0"><i class="fa-solid fa-circle-info"></i><span data-donate="Shown on your listing, so the recipient knows the courier cost before contacting you." data-request="Shown on your request, so donors know who pays for the courier.">Shown on your listing, so the recipient knows the courier cost before contacting you.</span></p>
                         </div>
                     </section>
 
@@ -264,7 +335,7 @@
                     <h2 class="ex-box__title"><i class="fa-solid fa-clipboard-list"></i>How It Works?</h2>
                     <ol class="ex-steps">
                         @foreach ($howItWorks as $step)
-                            <li><i class="{{ $step['icon'] }}" aria-hidden="true"></i><span>{{ $step['text'] }}</span></li>
+                            <li><i class="{{ $step['icon'] }}" aria-hidden="true"></i><span data-donate="{{ $step['text'] }}" data-request="{{ $step['request'] }}">{{ $step['text'] }}</span></li>
                         @endforeach
                     </ol>
                 </section>
@@ -286,7 +357,7 @@
                     <h2 class="ex-box__title"><i class="fa-solid fa-shield-halved"></i>Important Guidelines</h2>
                     <ul class="ex-checklist">
                         @foreach ($guidelines as $line)
-                            <li><i class="fa-solid fa-check"></i>{{ $line }}</li>
+                            <li><i class="fa-solid fa-check"></i><span data-donate="{{ $line[0] }}" data-request="{{ $line[1] }}">{{ $line[0] }}</span></li>
                         @endforeach
                     </ul>
                 </section>

@@ -29,13 +29,31 @@
                 <h1 class="ex-pdp__title mb-1"><i class="fa-solid fa-hand-holding-heart ex-ink--green" aria-hidden="true"></i> Wanted Items</h1>
                 <p class="text-secondary mb-0">Students, families, schools and NGOs asking for educational items. Have one to spare? Send them a message.</p>
             </div>
-            <a href="{{ route('edu-exchange.donate', ['mode' => 'request']) }}" class="ex-btn ex-btn--green"><i class="fa-solid fa-plus"></i>Request an Item</a>
+            <div class="ex-wanted-actions">
+                <a href="{{ route('edu-exchange.donate', ['mode' => 'request']) }}" class="ex-btn ex-btn--green"><i class="fa-solid fa-hand-holding-heart"></i>Request a Donation</a>
+                <a href="{{ route('edu-exchange.post', ['type' => 'wanted']) }}" class="ex-btn ex-btn--outline-green"><i class="fa-solid fa-magnifying-glass"></i>Post a Wanted Listing</a>
+            </div>
         </div>
+        {{-- The two kinds of request, side by side --}}
+        <p class="ex-wanted-legend">
+            <span class="ex-badge ex-badge--donate">{{ \App\Models\EduDonation::REQUEST_KINDS['donation'] }}</span> asking for a free donation
+            <span class="ex-wanted-legend__sep" aria-hidden="true">·</span>
+            <span class="ex-badge ex-badge--wanted">{{ \App\Models\EduDonation::REQUEST_KINDS['buy'] }}</span> willing to pay (budget shown)
+        </p>
 
         <form method="GET" action="{{ route('edu-exchange.wanted') }}" class="ex-card ex-wanted-filters" role="search">
             <div>
                 <label class="ex-label" for="wantedQ">Search</label>
                 <input type="search" id="wantedQ" name="q" value="{{ $filters['q'] }}" class="form-control" placeholder="e.g. Class 8 maths book, school shoes">
+            </div>
+            <div>
+                <label class="ex-label" for="wantedKind">Request Type</label>
+                <select id="wantedKind" name="kind" class="form-select">
+                    <option value="">All requests</option>
+                    @foreach(\App\Models\EduDonation::REQUEST_KINDS as $key => $label)
+                        <option value="{{ $key }}" @selected($filters['kind'] === $key)>{{ $label }}</option>
+                    @endforeach
+                </select>
             </div>
             <div>
                 <label class="ex-label" for="wantedType">Category</label>
@@ -75,7 +93,7 @@
                 @foreach($requests as $item)
                     <article class="ex-card ex-item">
                         <a href="{{ $item->publicUrl() }}" class="ex-item__media" aria-label="{{ $item->title }}">
-                            <span class="ex-badge ex-badge--sale">Wanted</span>
+                            <span class="ex-badge {{ $item->badge()[1] }}">{{ $item->badge()[0] }}</span>
                             @if($item->coverUrl())
                                 <img src="{{ $item->coverUrl() }}" alt="" class="ex-art__img" loading="lazy">
                             @else
@@ -84,8 +102,10 @@
                         </a>
                         <h3 class="ex-item__title" title="{{ $item->title }}"><a href="{{ $item->publicUrl() }}">{{ $item->title }}</a></h3>
                         <div class="ex-item__meta">{{ $item->categoryLabel() }}{{ $item->cardExtra() ? ' · '.$item->cardExtra() : '' }}</div>
-                        @if($item->budgetLabel())
-                            <div class="ex-item__price ex-item__price--wanted">{{ $item->budgetLabel() }}</div>
+                        @if($item->isWantedToBuy())
+                            <div class="ex-item__price ex-item__price--wanted">{{ $item->budgetLabel() ?? 'Willing to pay' }}</div>
+                        @else
+                            <div class="ex-item__price ex-item__price--need">Free donation needed</div>
                         @endif
                         <div class="ex-item__loc" title="{{ $item->listerLine() }}"><i class="fa-solid fa-user"></i>{{ $item->listerLine() }}</div>
                         <div class="ex-item__actions">

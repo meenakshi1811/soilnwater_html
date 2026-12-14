@@ -12,7 +12,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Admin > Education > Donations & Requests: what members send from /edu-exchange/donate. Each one
@@ -65,6 +67,17 @@ class EduDonationController extends Controller
             'canApprove' => $this->actorCan('approve'),
             'canDelete' => $this->actorCan('delete'),
         ]);
+    }
+
+    /** A request's verification document (private: kept outside public/, shown to admins only) */
+    public function document(EduDonation $donation, int $index): StreamedResponse
+    {
+        $doc = $donation->verificationDocuments()[$index] ?? null;
+        $disk = Storage::disk(EduDonation::DOCUMENTS_DISK);
+        abort_unless($doc && $disk->exists($doc['path']), 404);
+
+        // (images and PDFs open in the browser; nothing else is accepted on upload)
+        return $disk->response($doc['path'], $doc['name'], ['X-Content-Type-Options' => 'nosniff']);
     }
 
     public function approve(Request $request, EduDonation $donation): JsonResponse

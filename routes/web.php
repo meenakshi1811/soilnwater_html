@@ -1058,6 +1058,8 @@ Route::prefix('admin')->name('admin.')->middleware('admin.or.module')->group(fun
         Route::prefix('edu-donations')->name('edu-donations.')->group(function () {
             Route::get('/', [AdminEduDonationController::class, 'index'])->name('index');
             Route::get('/{donation}', [AdminEduDonationController::class, 'show'])->whereNumber('donation')->name('show');
+            // A request's verification documents (private files)
+            Route::get('/{donation}/documents/{index}', [AdminEduDonationController::class, 'document'])->whereNumber(['donation', 'index'])->name('document');
             Route::post('/{donation}/approve', [AdminEduDonationController::class, 'approve'])->whereNumber('donation')->name('approve');
             Route::post('/{donation}/decline', [AdminEduDonationController::class, 'decline'])->whereNumber('donation')->name('decline');
             Route::delete('/{donation}', [AdminEduDonationController::class, 'destroy'])->whereNumber('donation')->name('destroy');

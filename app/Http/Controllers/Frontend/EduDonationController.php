@@ -45,8 +45,23 @@ class EduDonationController extends Controller
             'description' => ['required', 'string', 'min:10', 'max:800'],
             'item_condition' => ['required', Rule::in(EduDonation::DONATE_FORM_CONDITIONS)],
             'quantity' => ['required', 'integer', 'min:1', 'max:999'],
-            'donation_for' => ['required', Rule::in(array_keys(EduDonation::DONATION_FOR))],
+            // (a request: no "Open Donation")
+            'donation_for' => ['required', Rule::in($request->input('mode') === 'request' ? ['individual', 'school', 'ngo', 'other'] : array_keys(EduDonation::DONATION_FOR))],
+            // The Request form's own fields
+            'class_label' => ['nullable', 'string', 'max:120'],
+            'board' => ['nullable', 'string', 'max:120'],
+            'edition' => ['nullable', 'string', 'max:120'],
+            'request_reason' => [$request->input('mode') === 'request' ? 'required' : 'nullable', 'string', 'min:10', 'max:1000'],
+            'needed_by' => ['nullable', 'date', 'after_or_equal:today'],
+            'requester_name' => [$request->input('mode') === 'request' && in_array($request->input('donation_for'), ['school', 'ngo'], true) ? 'required' : 'nullable', 'string', 'max:160'],
+            'verification_documents' => ['nullable', 'array', 'max:'.EduDonation::MAX_DOCUMENTS],
+            'verification_documents.*' => ['file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            // "Other": who it is for, in the member's words
+            'donation_for_other' => ['nullable', 'required_if:donation_for,other', 'string', 'max:120'],
             'handover' => ['required', Rule::in(array_keys(EduDonation::HANDOVER))],
+            // Courier / Shipping: who pays the courier, and how much when the one receiving it pays
+            'delivery_paid_by' => [$request->input('handover') === 'courier' ? 'required' : 'nullable', Rule::in(array_keys(EduDonation::DELIVERY_PAID_BY))],
+            'delivery_charge' => [$request->input('handover') === 'courier' && $request->input('delivery_paid_by') === 'buyer' ? 'required' : 'nullable', 'numeric', 'min:1', 'max:99999'],
             'state' => ['required', 'string', 'max:120'],
             'city' => ['required', 'string', 'max:120'],
             'pincode' => ['nullable', 'string', 'regex:/^[0-9]{6}$/'],
@@ -72,6 +87,16 @@ class EduDonationController extends Controller
             'state.required' => 'Please select your state.',
             'city.required' => 'Please enter your city.',
             'pincode.regex' => 'PIN code must be 6 digits.',
+            'donation_for_other.required_if' => 'Please say who it is for.',
+            'request_reason.required' => 'Please tell us why you need these items.',
+            'request_reason.min' => 'Please add a few more words about why you need these items (at least 10 characters).',
+            'needed_by.after_or_equal' => 'The required-by date cannot be in the past.',
+            'requester_name.required' => 'Please enter the name of the school, college or NGO.',
+            'verification_documents.max' => 'You can add up to '.EduDonation::MAX_DOCUMENTS.' documents.',
+            'verification_documents.*.mimes' => 'Documents must be JPG, PNG or PDF files.',
+            'verification_documents.*.max' => 'Each document must be 5 MB or smaller.',
+            'delivery_paid_by.required' => 'Please choose who pays the courier charges.',
+            'delivery_charge.required' => 'Please enter the courier charge amount.',
             'phone.required' => 'Please enter your phone number, or choose Platform Enquiry.',
             'phone.regex' => 'Please enter a valid 10-digit mobile number.',
             'confirm.accepted' => 'Please tick the confirmation box before submitting.',
@@ -91,6 +116,19 @@ class EduDonationController extends Controller
         }
 
         $isRequest = $validated['mode'] === 'request';
+
+        // A request's verification documents: private files, only admins can open them
+        $documents = [];
+        if ($isRequest) {
+            foreach (array_slice(array_values(array_filter((array) $request->file('verification_documents', []))), 0, EduDonation::MAX_DOCUMENTS) as $file) {
+                $documents[] = [
+                    'path' => $file->store('edu-request-documents', EduDonation::DOCUMENTS_DISK),
+                    'name' => mb_substr($file->getClientOriginalName(), 0, 150),
+                ];
+            }
+        }
+        $clean = fn (?string $value) => ($value = trim((string) $value)) === '' ? null : $value;
+
         $donation = EduDonation::query()->create([
             'user_id' => $user->id,
             'mode' => $validated['mode'],
@@ -99,11 +137,21 @@ class EduDonationController extends Controller
             'item_type' => $validated['item_type'],
             'title' => trim($validated['title']),
             'description' => trim($validated['description']),
+            'class_label' => $isRequest ? $clean($validated['class_label'] ?? null) : null,
+            'board' => $isRequest ? $clean($validated['board'] ?? null) : null,
+            'edition' => $isRequest ? $clean($validated['edition'] ?? null) : null,
+            'request_reason' => $isRequest ? $clean($validated['request_reason'] ?? null) : null,
+            'needed_by' => $isRequest ? ($validated['needed_by'] ?? null) : null,
+            'requester_name' => $isRequest && in_array($validated['donation_for'], ['school', 'ngo'], true) ? $clean($validated['requester_name'] ?? null) : null,
+            'verification_documents' => $documents ?: null,
             'item_condition' => $validated['item_condition'], // (a request: the condition that will do)
             'quantity' => $validated['quantity'],
             'photos' => $photos ?: null,
             'donation_for' => $validated['donation_for'],
+            'donation_note' => $validated['donation_for'] === 'other' ? trim((string) $validated['donation_for_other']) : null,
             'handover' => $validated['handover'],
+            'delivery_paid_by' => $validated['handover'] === 'courier' ? $validated['delivery_paid_by'] : null,
+            'delivery_charge' => $validated['handover'] === 'courier' && $validated['delivery_paid_by'] === 'buyer' ? $validated['delivery_charge'] : null,
             'state' => $validated['state'],
             'city' => trim($validated['city']),
             'pincode' => $validated['pincode'] ?? null,
@@ -230,9 +278,16 @@ class EduDonationController extends Controller
             'type' => $request->string('type')->toString(),
             'city' => $request->string('city')->toString(),
             'q' => trim($request->string('q')->toString()),
+            // "donation" (needs a donation) or "buy" (looking to buy)
+            'kind' => $request->string('kind')->toString(),
         ];
 
-        $query = EduDonation::query()->requests()->publiclyVisible()->with('user');
+        $query = match ($filters['kind']) {
+            'donation' => EduDonation::query()->donationRequests(),
+            'buy' => EduDonation::query()->wantedToBuy(),
+            default => EduDonation::query()->requests(),
+        };
+        $query->publiclyVisible()->with('user');
         if (\App\Support\EduExchangeCategories::exists($filters['type'])) {
             $query->where('item_type', $filters['type']);
         }

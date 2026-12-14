@@ -2295,7 +2295,7 @@ a.ex-item__media { display: block; }
 .ex-pdp-alert--warn i { color: var(--ex-amber); }
 
 /* Wanted Items (/edu-exchange/wanted): members' approved requests */
-.ex-wanted-filters { display: grid; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) auto; gap: 0.75rem; align-items: end; padding: 1rem; margin-top: 1.25rem; }
+.ex-wanted-filters { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)) auto; gap: 0.75rem; align-items: end; padding: 1rem; margin-top: 1.25rem; }
 .ex-wanted-filters .ex-label { margin-bottom: 0.3rem; }
 @media (max-width: 767.98px) { .ex-wanted-filters { grid-template-columns: 1fr; } }
 .ex-wanted-empty { padding: 2.5rem 1.25rem; margin-top: 1.25rem; text-align: center; }
@@ -2413,4 +2413,25 @@ a.ex-request:hover h3 { color: var(--ex-green-dark); }
 }
 .ex-chat-disclaimer i { margin-top: 0.15rem; color: #d97706; }
 .ex-chat-disclaimer--compact { margin: 0; font-size: 0.7rem; }
+
+/* Donate form: "Donation For: Other", the text box under the choices */
+.ex-for-other { max-width: 420px; margin: -0.35rem 0 1rem; }
+
+/* Donate / Request form: each mode's own fields (the other mode's are hidden) */
+.ex-form[data-mode="donate"] .js-ex-request-only,
+.ex-form[data-mode="request"] .js-ex-donate-only { display: none !important; }
+.ex-req-why { grid-template-columns: minmax(0, 1fr) 220px; align-items: start; }
+.ex-req-docs { max-width: 640px; }
+@media (max-width: 767.98px) {
+  .ex-req-why { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Requests: "Needs a donation" (free) and "Looking to buy" (Wanted, with a budget) */
+.ex-pdp__ribbon.is-wanted { background: var(--ex-amber); }
+.ex-pdp__price strong.is-wanted { color: var(--ex-amber); }
+.ex-item__price--need { color: var(--ex-red); font-size: 0.9rem; }
+.ex-wanted-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.ex-wanted-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.9rem 0 0; font-size: 0.8rem; color: var(--ex-muted); }
+.ex-wanted-legend .ex-badge { position: static; border-radius: 6px; }
+.ex-wanted-legend__sep { margin: 0 0.35rem; }
 

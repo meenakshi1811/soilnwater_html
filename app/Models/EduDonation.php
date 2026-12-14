@@ -66,6 +66,7 @@ class EduDonation extends Model
         'school' => 'School / College',
         'ngo' => 'NGO / Organisation',
         'open' => 'Open Donation',
+        'other' => 'Other',
     ];
 
     /** Handover: the Donate form's (pickup, deliver, courier) and Post a Listing's (pickup, shipping, both) */
@@ -82,6 +83,9 @@ class EduDonation extends Model
         'pickup' => 'I will collect it',
         'shipping' => 'Deliver / ship to me',
         'both' => 'Either way',
+        // (the Request form's)
+        'deliver' => 'Deliver to me (within my city)',
+        'courier' => 'Courier / shipping to me',
     ];
 
     public const CONTACT = [
@@ -116,16 +120,20 @@ class EduDonation extends Model
         'brand',
         'class_label',
         'board',
+        'edition',
         'title',
         'description',
+        'request_reason',
         'item_condition',
         'quantity',
         'price',
         'original_price',
         'negotiable',
         'photos',
+        'verification_documents',
         'donation_for',
         'donation_note',
+        'requester_name',
         'exchange_for',
         'exchange_category',
         'item_value',
@@ -155,6 +163,7 @@ class EduDonation extends Model
     {
         return [
             'photos' => 'array',
+            'verification_documents' => 'array',
             'quantity' => 'integer',
             'price' => 'decimal:2',
             'original_price' => 'decimal:2',
@@ -218,6 +227,47 @@ class EduDonation extends Model
     public function scopeRequests(Builder $query): Builder
     {
         return $query->where($this->qualifyColumn('mode'), 'request');
+    }
+
+    /**
+     * The two kinds of request: "donation" (Give Back's Request Educational Items form: asking for a
+     * free donation) and "buy" (Post a Listing's Wanted: looking to buy, with a budget)
+     */
+    public const REQUEST_KINDS = [
+        'donation' => 'Needs a donation',
+        'buy' => 'Looking to buy',
+    ];
+
+    /** Requests asking for a free donation (the Request Educational Items form) */
+    public function scopeDonationRequests(Builder $query): Builder
+    {
+        return $query->requests()->where(fn (Builder $q) => $q->where($this->qualifyColumn('source'), '!=', 'post_form')->orWhereNull($this->qualifyColumn('source')));
+    }
+
+    /** Wanted listings from Post a Listing: looking to buy */
+    public function scopeWantedToBuy(Builder $query): Builder
+    {
+        return $query->requests()->where($this->qualifyColumn('source'), 'post_form');
+    }
+
+    public function isWantedToBuy(): bool
+    {
+        return $this->isRequest() && $this->isFromPostListing();
+    }
+
+    public function isDonationRequest(): bool
+    {
+        return $this->isRequest() && ! $this->isFromPostListing();
+    }
+
+    /** "Needs a donation" / "Looking to buy" (null when not a request) */
+    public function requestKindLabel(): ?string
+    {
+        if (! $this->isRequest()) {
+            return null;
+        }
+
+        return self::REQUEST_KINDS[$this->isWantedToBuy() ? 'buy' : 'donation'];
     }
 
     /** What the Edu Exchange grid shows: for sale, donations and exchanges (requests have their own page) */
@@ -297,7 +347,7 @@ class EduDonation extends Model
         return match ($this->mode) {
             'donate' => ['Donate', 'ex-badge--donate'],
             'exchange' => ['Exchange', 'ex-badge--exchange'],
-            'request' => ['Wanted', 'ex-badge--wanted'],
+            'request' => $this->isWantedToBuy() ? [self::REQUEST_KINDS['buy'], 'ex-badge--wanted'] : [self::REQUEST_KINDS['donation'], 'ex-badge--donate'],
             default => ['For Sale', 'ex-badge--sale'],
         };
     }
@@ -331,6 +381,11 @@ class EduDonation extends Model
 
     public function donationForLabel(): ?string
     {
+        // "Other": what the member typed in (kept in donation_note)
+        if ($this->donation_for === 'other') {
+            return trim((string) $this->donation_note) ?: 'Other';
+        }
+
         return self::DONATION_FOR[$this->donation_for] ?? null;
     }
 
@@ -383,29 +438,57 @@ class EduDonation extends Model
         'buyer' => 'Buyer pays delivery charges',
     ];
 
-    /** Whether the item is sent (Shipping or Both) and the delivery charges question applies */
+    /**
+     * Whether the item is sent and the delivery charges question applies: a sale with Shipping or
+     * Both, or a donation / request by Courier / Shipping ("seller" is then the donor, "buyer" the
+     * one receiving it)
+     */
     public function hasDeliveryCharges(): bool
     {
-        return $this->isSale() && in_array($this->handover, ['shipping', 'both'], true) && $this->delivery_paid_by !== null;
+        if ($this->delivery_paid_by === null) {
+            return false;
+        }
+
+        return $this->isSale()
+            ? in_array($this->handover, ['shipping', 'both'], true)
+            : in_array($this->mode, ['donate', 'request'], true) && $this->handover === 'courier';
     }
 
-    /** "Free delivery" or "Delivery ₹60" (null when the item is not shipped) */
+    /** Whether the one receiving the item pays the delivery / courier charge */
+    public function receiverPaysDelivery(): bool
+    {
+        return $this->hasDeliveryCharges() && $this->delivery_paid_by === 'buyer' && (float) $this->delivery_charge > 0;
+    }
+
+    /**
+     * A sale: "Free delivery" or "Delivery ₹60". A donation / request: who pays the courier, e.g.
+     * "Courier ₹60 (recipient pays)". Null when the item is not sent.
+     */
     public function deliveryChargeLabel(): ?string
     {
         if (! $this->hasDeliveryCharges()) {
             return null;
         }
-        if ($this->delivery_paid_by === 'seller' || (float) $this->delivery_charge <= 0) {
+        $charge = InstituteMaterial::formatRupees($this->delivery_charge);
+
+        if (! $this->isSale()) {
+            if (! $this->receiverPaysDelivery()) {
+                return $this->isRequest() ? 'Courier charges paid by the donor' : 'Free courier (donor pays)';
+            }
+
+            return 'Courier '.$charge.($this->isRequest() ? ' (requester pays)' : ' (recipient pays)');
+        }
+        if (! $this->receiverPaysDelivery()) {
             return 'Free delivery';
         }
 
-        return 'Delivery '.InstituteMaterial::formatRupees($this->delivery_charge);
+        return 'Delivery '.$charge;
     }
 
     /** The price plus the delivery charge the buyer pays (null when there is none to add) */
     public function totalWithDeliveryLabel(): ?string
     {
-        if (! $this->hasDeliveryCharges() || $this->delivery_paid_by !== 'buyer' || (float) $this->delivery_charge <= 0 || $this->price === null) {
+        if (! $this->isSale() || ! $this->receiverPaysDelivery() || $this->price === null) {
             return null;
         }
 
@@ -436,6 +519,39 @@ class EduDonation extends Model
             'request' => [$this->budgetLabel() ?? 'Wanted', 'ex-item__price--wanted'],
             default => [$this->priceLabel() ?? 'Ask for price', ''],
         };
+    }
+
+    /** Where a request's verification documents are kept: private (not under public/), for admins only */
+    public const DOCUMENTS_DISK = 'local';
+
+    public const MAX_DOCUMENTS = 3;
+
+    /**
+     * A request's verification documents (only admins can open them)
+     *
+     * @return list<array{path: string, name: string}>
+     */
+    public function verificationDocuments(): array
+    {
+        return collect($this->verification_documents ?? [])
+            ->filter(fn ($doc) => is_array($doc) && filled($doc['path'] ?? null))
+            ->map(fn ($doc) => ['path' => (string) $doc['path'], 'name' => (string) ($doc['name'] ?? basename((string) $doc['path']))])
+            ->values()
+            ->all();
+    }
+
+    protected static function booted(): void
+    {
+        // (the verification documents go with the listing)
+        static::deleted(function (self $listing): void {
+            foreach ($listing->verificationDocuments() as $doc) {
+                try {
+                    \Illuminate\Support\Facades\Storage::disk(self::DOCUMENTS_DISK)->delete($doc['path']);
+                } catch (\Throwable) {
+                    // (a missing file: nothing to delete)
+                }
+            }
+        });
     }
 
     /** @return list<string> */
@@ -504,6 +620,7 @@ class EduDonation extends Model
             'Brand / Publisher' => $this->brand,
             'Class / Course' => $this->class_label,
             'Board / University' => $this->board,
+            'Edition / Year' => $this->edition,
             'Original price' => $this->isSale() ? InstituteMaterial::formatRupees($this->original_price) : null,
             'Price' => $this->isSale() ? ($this->priceLabel().($this->negotiable ? ' (negotiable)' : '')) : null,
             'Wants in exchange' => $this->isExchange() ? $this->exchange_for : null,
@@ -514,7 +631,8 @@ class EduDonation extends Model
             'Needed by' => $request ? $this->needed_by?->format('d M Y') : null,
             'Donated items welcome' => $request && $this->accept_donation ? 'Yes' : null,
             ($request ? 'Requesting for' : 'Donation for') => in_array($this->mode, ['donate', 'request'], true) ? $this->donationForLabel() : null,
-            'Recipient' => $this->isDonation() ? $this->donation_note : null,
+            'Recipient' => $this->isDonation() && $this->donation_for !== 'other' ? $this->donation_note : null,
+            ($this->donation_for === 'ngo' ? 'NGO / Organisation' : 'School / College') => $request ? $this->requester_name : null,
             ($request ? 'How they will get it' : 'Delivery / pickup') => $this->handoverLabel(),
             'Delivery charges' => $this->deliveryChargeLabel().($this->totalWithDeliveryLabel() ? ' (total with delivery '.$this->totalWithDeliveryLabel().')' : ''),
             'Location' => $this->locationLabel(),

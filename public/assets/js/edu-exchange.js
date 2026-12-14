@@ -188,9 +188,22 @@
       form.dataset.mode = mode;
       var modeInput = form.querySelector('.js-ex-mode');
       if (modeInput) modeInput.value = mode;
-      form.querySelectorAll('[data-donate][data-request]').forEach(function (el) {
+      // (the side boxes' wording too)
+      (bar.closest('.ex-formwrap') || form).querySelectorAll('[data-donate][data-request]').forEach(function (el) {
         el.textContent = el.dataset[mode];
       });
+      // Fields of the other mode: off, so they are not sent ("Open Donation" is for donations only)
+      var openFor = form.querySelector('input[name="donation_for"][value="open"]');
+      if (mode === 'request' && openFor && openFor.checked) {
+        var first = form.querySelector('input[name="donation_for"]');
+        if (first) first.checked = true;
+      }
+      form.querySelectorAll('.js-ex-request-only, .js-ex-donate-only').forEach(function (part) {
+        var off = part.classList.contains('js-ex-request-only') ? mode !== 'request' : mode === 'request';
+        part.querySelectorAll('input, select, textarea').forEach(function (field) { field.disabled = off; });
+      });
+      form.dispatchEvent(new CustomEvent('ex:mode-changed', { detail: { mode: mode } }));
+      form.dispatchEvent(new Event('change'));
     }
     bar.addEventListener('click', function (event) {
       var button = event.target.closest('.ex-switch__btn');
@@ -379,10 +392,18 @@
     var total = box.querySelector('.js-ex-delivery-total');
     var price = form.querySelector('input[name="price"]');
     var rupees = function (n) { return '\u20b9' + Math.round(n).toLocaleString('en-IN'); };
+    var courier = box.hasAttribute('data-ex-courier');
     var apply = function () {
-      var type = form.querySelector('input[name="listing_type"]:checked');
-      var delivery = form.querySelector('input[name="delivery"]:checked');
-      var show = type && type.value === 'sale' && delivery && delivery.value !== 'pickup';
+      var show;
+      if (courier) {
+        // Donate / Request form: for Courier / Shipping
+        var handover = form.querySelector('input[name="handover"]:checked');
+        show = !!handover && handover.value === 'courier';
+      } else {
+        var type = form.querySelector('input[name="listing_type"]:checked');
+        var delivery = form.querySelector('input[name="delivery"]:checked');
+        show = type && type.value === 'sale' && delivery && delivery.value !== 'pickup';
+      }
       box.classList.toggle('d-none', !show);
       box.querySelectorAll('input').forEach(function (field) { field.disabled = !show; });
       var paidBy = box.querySelector('input[name="delivery_paid_by"]:checked');
@@ -390,6 +411,7 @@
       amount.classList.toggle('d-none', !buyerPays);
       charge.disabled = !buyerPays;
       charge.required = buyerPays;
+      if (!total) return;
       var p = parseFloat(price && price.value), c = parseFloat(charge.value);
       total.textContent = buyerPays && p >= 0 && c > 0
         ? 'Buyer pays ' + rupees(p) + ' + ' + rupees(c) + ' delivery = ' + rupees(p + c)
@@ -551,13 +573,116 @@
       syncPhone();
     }
 
+    // "Donation For: Other": the text box (required) only while Other is chosen
+    var forOtherBox = form.querySelector('.js-ex-for-other');
+    var forOtherInput = forOtherBox ? forOtherBox.querySelector('input') : null;
+    var forOtherError = form.querySelector('.js-ex-for-other-error');
+    var forOtherMissing = function () {
+      var chosen = form.querySelector('input[name="donation_for"]:checked');
+      return !!forOtherInput && !!chosen && chosen.value === 'other' && forOtherInput.value.trim() === '';
+    };
+    if (forOtherBox && forOtherInput) {
+      var syncForOther = function (focus) {
+        var chosen = form.querySelector('input[name="donation_for"]:checked');
+        var show = !!chosen && chosen.value === 'other';
+        forOtherBox.classList.toggle('d-none', !show);
+        forOtherInput.disabled = !show;
+        forOtherInput.required = show;
+        if (!show && forOtherError) forOtherError.classList.add('d-none');
+        if (show && focus) forOtherInput.focus();
+      };
+      form.querySelectorAll('input[name="donation_for"]').forEach(function (radio) {
+        radio.addEventListener('change', function () { syncForOther(true); });
+      });
+      forOtherInput.addEventListener('input', function () {
+        forOtherInput.classList.remove('is-invalid');
+        if (forOtherError && forOtherInput.value.trim() !== '') forOtherError.classList.add('d-none');
+      });
+      syncForOther(false);
+    }
+
+    // Request from a school / NGO: its name (required)
+    var orgBox = form.querySelector('.js-ex-requester-name');
+    var orgInput = orgBox ? orgBox.querySelector('input') : null;
+    var orgNeeded = function () {
+      var chosen = form.querySelector('input[name="donation_for"]:checked');
+      return form.dataset.mode === 'request' && !!chosen && (chosen.value === 'school' || chosen.value === 'ngo');
+    };
+    if (orgBox && orgInput) {
+      var orgLabel = orgBox.querySelector('.js-ex-requester-label');
+      var syncOrg = function () {
+        var show = orgNeeded();
+        var chosen = form.querySelector('input[name="donation_for"]:checked');
+        orgBox.classList.toggle('d-none', !show);
+        orgInput.disabled = !show;
+        orgInput.required = show;
+        if (orgLabel && chosen) orgLabel.textContent = chosen.value === 'ngo' ? 'Name of the NGO / Organisation' : 'Name of the School / College';
+        orgInput.placeholder = chosen && chosen.value === 'ngo' ? 'e.g. Asha Foundation, Dehradun' : 'e.g. Govt. Inter College, Sahaspur';
+      };
+      form.addEventListener('change', syncOrg);
+      form.addEventListener('ex:mode-changed', syncOrg);
+      orgInput.addEventListener('input', function () { orgInput.classList.remove('is-invalid'); });
+      syncOrg();
+    }
+
+    // Request: verification documents (up to 3; JPG, PNG or PDF; 5 MB each)
+    var docsInput = form.querySelector('.js-ex-req-docs');
+    var docsError = form.querySelector('.js-ex-req-docs-error');
+    var docsProblem = function () {
+      if (!docsInput || docsInput.disabled || !docsInput.files) return '';
+      if (docsInput.files.length > 3) return 'You can add up to 3 documents.';
+      for (var i = 0; i < docsInput.files.length; i++) {
+        var file = docsInput.files[i];
+        if (!/\.(jpe?g|png|pdf)$/i.test(file.name)) return 'Documents must be JPG, PNG or PDF files.';
+        if (file.size > 5 * 1024 * 1024) return 'Each document must be 5 MB or smaller.';
+      }
+      return '';
+    };
+    var showDocsProblem = function () {
+      var problem = docsProblem();
+      if (docsError) {
+        docsError.classList.toggle('d-none', !problem);
+        docsError.querySelector('span').textContent = problem;
+      }
+      if (docsInput) docsInput.classList.toggle('is-invalid', !!problem);
+      return problem;
+    };
+    if (docsInput) docsInput.addEventListener('change', showDocsProblem);
+
+    // Request: the reason (required, at least 10 characters)
+    var reasonInput = form.querySelector('textarea[name="request_reason"]');
+    var reasonMissing = function () {
+      return !!reasonInput && !reasonInput.disabled && reasonInput.value.trim().length < 10;
+    };
+    if (reasonInput) reasonInput.addEventListener('input', function () { reasonInput.classList.remove('is-invalid'); });
+
     form.addEventListener('submit', function (event) {
       event.preventDefault();
       var firstProblem = null;
+      var problemText = '';
+      if (reasonMissing()) {
+        reasonInput.classList.add('is-invalid');
+        firstProblem = reasonInput;
+        problemText = 'Please tell us why you need these items (at least 10 characters).';
+      }
+      if (!firstProblem && orgInput && orgNeeded() && orgInput.value.trim() === '') {
+        orgInput.classList.add('is-invalid');
+        firstProblem = orgInput;
+        problemText = 'Please enter the name of the school, college or NGO.';
+      }
+      if (!firstProblem && showDocsProblem()) {
+        firstProblem = docsInput;
+        problemText = docsProblem();
+      }
+      if (forOtherMissing()) {
+        if (forOtherError) forOtherError.classList.remove('d-none');
+        forOtherInput.classList.add('is-invalid');
+        firstProblem = firstProblem || forOtherInput;
+      }
       if (phoneInput && wantsPhone() && !phoneValid()) {
         if (phoneError) phoneError.classList.remove('d-none');
         phoneInput.classList.add('is-invalid');
-        firstProblem = phoneInput;
+        firstProblem = firstProblem || phoneInput;
       }
       if (!contactChosen()) {
         if (contactError) contactError.classList.remove('d-none');
@@ -569,9 +694,10 @@
       }
       if (firstProblem) {
         firstProblem.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        showToast(firstProblem === confirmBox
+        showToast(problemText || (firstProblem === confirmBox
           ? 'Please tick the confirmation box before submitting.'
-          : (firstProblem === phoneInput ? 'Please enter a valid 10-digit mobile number.' : 'Choose at least one way to be contacted.'));
+          : (firstProblem === forOtherInput ? 'Please say who it is for.'
+            : (firstProblem === phoneInput ? 'Please enter a valid 10-digit mobile number.' : 'Choose at least one way to be contacted.'))));
         return;
       }
       if (form.hasAttribute('data-ex-submit')) {

@@ -18,7 +18,8 @@
     $ribbon = match ($mode) {
         'sale' => ['is-sale', 'fa-tag', 'For Sale – '.$donation->usageLabel()],
         'exchange' => ['is-exchange', 'fa-right-left', 'Exchange'],
-        'request' => ['is-sale', 'fa-hand-holding-heart', 'Wanted'],
+        // (a request: asking for a donation, or a Wanted listing looking to buy)
+        'request' => $donation->isWantedToBuy() ? ['is-wanted', 'fa-magnifying-glass', \App\Models\EduDonation::REQUEST_KINDS['buy']] : ['is-donate', 'fa-hand-holding-heart', \App\Models\EduDonation::REQUEST_KINDS['donation']],
         default => ['is-donate', 'fa-heart', 'Free (Donation)'],
     };
     $crumb = match ($mode) {
@@ -130,9 +131,12 @@
                 @endif
 
                 <div class="ex-pdp__price">
-                    @if($isRequest)
-                        <strong>Wanted</strong>
-                        <span class="ex-pdp__price-note">{{ $donation->budgetLabel() ? $donation->budgetLabel().' · ' : '' }}Requested by a member: can you help?</span>
+                    @if($isRequest && $donation->isWantedToBuy())
+                        <strong class="is-wanted">Looking to buy</strong>
+                        <span class="ex-pdp__price-note">{{ $donation->budgetLabel() ?? 'Willing to pay' }}{{ $donation->accept_donation ? ' · Donated items also welcome' : '' }} · Have one? Send your offer.</span>
+                    @elseif($isRequest)
+                        <strong class="is-free">Needs a donation</strong>
+                        <span class="ex-pdp__price-note">Asking for a free donation for education: can you help?</span>
                     @elseif($donation->isSale())
                         <strong>{{ $donation->priceLabel() ?? 'Ask for price' }}</strong>
                         @if($donation->mrpLabel())
@@ -157,6 +161,10 @@
                         <span class="ex-pdp__price-note">{{ $donation->exchange_for ? 'Wants: '.$donation->exchange_for : 'Open to offers' }}</span>
                     @else
                         <strong class="is-free">Free</strong>
+                        @if($donation->deliveryChargeLabel())
+                            {{-- (Courier / Shipping: who pays the courier) --}}
+                            <span class="ex-pdp__delivery"><i class="fa-solid fa-truck-fast" aria-hidden="true"></i> {{ $donation->deliveryChargeLabel() }}</span>
+                        @endif
                         <span class="ex-pdp__price-note">Donated by a member</span>
                     @endif
                 </div>
@@ -236,6 +244,14 @@
                     <h2 class="ex-pdp__heading"><i class="fa-solid fa-align-left" aria-hidden="true"></i>Description</h2>
                     <div class="ex-pdp__description ex-richtext">{{ \App\Support\EduRichText::render($donation->description) }}</div>
                 </section>
+
+                {{-- A request: why it is needed (from the Request form) --}}
+                @if($isRequest && filled($donation->request_reason))
+                    <section class="ex-card ex-pdp__section">
+                        <h2 class="ex-pdp__heading"><i class="fa-solid fa-hand-holding-heart" aria-hidden="true"></i>Why it is needed</h2>
+                        <p class="ex-pdp__description mb-0">{{ $donation->request_reason }}</p>
+                    </section>
+                @endif
             </div>
 
             {{-- I'm interested / I can help --}}

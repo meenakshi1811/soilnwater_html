@@ -72,6 +72,16 @@
                 @else
                   <p class="text-secondary mb-0 col-12">No photos added.</p>
                 @endif
+              @elseif ($field['type'] === 'files')
+                {{-- (private files: opened through the admin only) --}}
+                <dt class="col-sm-4">{{ $field['label'] }}</dt>
+                <dd class="col-sm-8">
+                  @forelse ($field['value'] as $file)
+                    <a href="{{ $file['url'] }}" target="_blank" rel="noopener" class="d-block"><i class="fa-solid fa-file-shield me-1"></i>{{ $file['name'] }}</a>
+                  @empty
+                    —
+                  @endforelse
+                </dd>
               @else
                 <dt class="col-sm-4">{{ $field['label'] }}</dt>
                 <dd class="col-sm-8{{ $field['type'] === 'description' ? ' edd-description' : '' }}">{{ filled($field['value']) ? $field['value'] : '—' }}</dd>
