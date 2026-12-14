@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * The Request Educational Items form's own fields (it has its own layout, on the same table): the
+ * The Request Donation form's own fields (it has its own layout, on the same table): the
  * edition / year needed, the reason for the request, the school / NGO asking, and verification
  * documents (private files, only admins can open them).
  */

@@ -66,10 +66,11 @@ class EduDonationController extends Controller
             'city' => ['required', 'string', 'max:120'],
             'pincode' => ['nullable', 'string', 'regex:/^[0-9]{6}$/'],
             'contact_preference' => ['required', Rule::in(array_keys(EduDonation::CONTACT))],
-            'allow_platform_chat' => ['nullable', 'boolean'],
             // "Show Phone Number": the number to show and to arrange pickup / delivery on
             'phone' => [Rule::requiredIf($request->input('contact_preference') === 'phone'), 'nullable', 'regex:/^[6-9][0-9]{9}$/'],
             'confirm' => ['accepted'],
+            // SoilnWater only connects members (every listing has Platform Chat)
+            'platform_terms' => ['accepted'],
             'photos' => ['nullable', 'array', 'max:'.EduDonation::MAX_PHOTOS],
             'photos.*' => ['nullable', 'image', new SafeUploadedImage(5120, ['jpg', 'jpeg', 'png', 'webp'])],
             // Donating to a campaign (from its page): it must still be open
@@ -100,6 +101,7 @@ class EduDonationController extends Controller
             'phone.required' => 'Please enter your phone number, or choose Platform Enquiry.',
             'phone.regex' => 'Please enter a valid 10-digit mobile number.',
             'confirm.accepted' => 'Please tick the confirmation box before submitting.',
+            'platform_terms.accepted' => 'Please accept that SoilnWater is only a platform connecting members.',
             'photos.max' => 'You can add up to '.EduDonation::MAX_PHOTOS.' photos.',
             'photos.*.image' => 'Each photo must be an image (JPG, PNG or WebP).',
         ]);
@@ -156,7 +158,8 @@ class EduDonationController extends Controller
             'city' => trim($validated['city']),
             'pincode' => $validated['pincode'] ?? null,
             'contact_preference' => $validated['contact_preference'],
-            'allow_platform_chat' => $request->boolean('allow_platform_chat'),
+            // (Platform Chat is on for everyone; this records the accepted "no responsibility" box)
+            'allow_platform_chat' => true,
             'phone' => $phone,
             'approval_status' => EduDonation::APPROVAL_PENDING,
             'status' => 'open',

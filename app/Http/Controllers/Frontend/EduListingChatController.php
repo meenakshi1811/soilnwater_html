@@ -10,7 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * "Chat on SoilnWater" on a member's listing (one where the lister turned on Platform Chat): opens
+ * "Chat on SoilnWater" on a member's listing (every shown listing has Platform Chat): opens
  * the member's private chat with the lister in the Community Chat widget (see EduListingChatService).
  */
 class EduListingChatController extends Controller
@@ -23,7 +23,7 @@ class EduListingChatController extends Controller
 
         $error = match (true) {
             $user->id === $donation->user_id => 'This is your own listing.',
-            ! $donation->canChat() => 'This member has not turned on Platform Chat for this listing.',
+            ! $donation->canChat() => 'This listing is not taking messages right now.',
             ! $donation->user || $donation->user->isChatBlocked() => 'This member cannot chat right now. Please send an enquiry instead.',
             default => null,
         };

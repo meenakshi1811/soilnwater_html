@@ -90,9 +90,11 @@ class EduListingController extends Controller
             'delivery_paid_by' => [$shipsForSale ? 'required' : 'nullable', Rule::in(array_keys(EduDonation::DELIVERY_PAID_BY))],
             'delivery_charge' => [$shipsForSale && $request->input('delivery_paid_by') === 'buyer' ? 'required' : 'nullable', 'numeric', 'min:1', 'max:99999'],
             'contact' => ['required', 'array', 'min:1'],
-            'contact.*' => [Rule::in(['chat', 'call', 'platform_chat'])],
+            'contact.*' => [Rule::in(['chat', 'call'])],
             'phone' => [$wantsCalls ? 'required' : 'nullable', 'regex:/^[6-9][0-9]{9}$/'],
             'confirm' => ['accepted'],
+            // SoilnWater only connects members (every listing has Platform Chat)
+            'platform_terms' => ['accepted'],
         ], [
             'title.required' => 'Please enter a listing title.',
             'category.required' => 'Please choose the main category.',
@@ -114,6 +116,7 @@ class EduListingController extends Controller
             'phone.required' => 'Please enter your phone number, or untick Call / WhatsApp.',
             'phone.regex' => 'Please enter a valid 10-digit mobile number.',
             'confirm.accepted' => 'Please tick the confirmation box before submitting.',
+            'platform_terms.accepted' => 'Please accept that SoilnWater is only a platform connecting members.',
             'photos.max' => 'You can add up to '.EduDonation::MAX_LISTING_PHOTOS.' photos.',
             'photos.*.image' => 'Each photo must be an image (JPG, PNG or WebP).',
         ]);
@@ -161,9 +164,9 @@ class EduListingController extends Controller
             'state' => $validated['state'],
             'city' => trim($validated['city']),
             'pincode' => $validated['pincode'] ?? null,
-            // (Platform Chat alone: the enquiry form stays on the page too)
             'contact_preference' => in_array('call', $contact, true) ? (in_array('chat', $contact, true) ? 'both' : 'phone') : 'chat',
-            'allow_platform_chat' => in_array('platform_chat', $contact, true),
+            // (Platform Chat is on for everyone; this records the accepted "no responsibility" box)
+            'allow_platform_chat' => true,
             // The number they gave for calls, else their account's (only admins see that one)
             'phone' => $validated['phone'] ?? ($user->phone_number ?: $user->whatsapp_number),
             'approval_status' => EduDonation::APPROVAL_PENDING,

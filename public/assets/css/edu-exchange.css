@@ -2435,3 +2435,7 @@ a.ex-request:hover h3 { color: var(--ex-green-dark); }
 .ex-wanted-legend .ex-badge { position: static; border-radius: 6px; }
 .ex-wanted-legend__sep { margin: 0 0.35rem; }
 
+/* The required "SoilnWater is only a platform…" box under Contact Preference */
+.ex-terms-check { margin-top: 0.75rem; padding: 0.6rem 0.75rem 0.6rem 2.1rem; border: 1px solid #fde68a; border-radius: 8px; background: #fffbeb; }
+.ex-terms-check .form-check-label { font-size: 0.76rem; line-height: 1.5; color: #78350f; }
+

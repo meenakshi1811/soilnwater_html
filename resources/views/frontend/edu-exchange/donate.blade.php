@@ -1,6 +1,6 @@
 @extends('frontend.layouts.app')
-@section('meta_title', 'Donate or Request Educational Items | SoilnWater')
-@section('meta_description', 'Donate or request books, uniforms, stationery and other educational items to support students, schools and institutions in need.')
+@section('meta_title', 'Donate Educational Items or Request a Donation | SoilnWater')
+@section('meta_description', 'Donate books, uniforms, stationery and other educational items, or request a donation, to support students, schools and institutions in need.')
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('assets/css/edu-exchange.css') }}?v={{ @filemtime(public_path('assets/css/edu-exchange.css')) }}">
@@ -80,7 +80,7 @@
                     <span class="ex-hands" aria-hidden="true"><img src="{{ asset('assets/images/edu-exchange/icon-give-hands.webp') }}" alt="" class="ex-pic"></span>
                     <div>
                         <h1 class="ex-hero__title">Give Back to Education</h1>
-                        <p class="ex-hero__text mb-0">Donate or Request educational items to support students, schools and institutions in need.</p>
+                        <p class="ex-hero__text mb-0">Donate educational items or request a donation to support students, schools and institutions in need.</p>
                     </div>
                 </div>
             </div>
@@ -99,7 +99,7 @@
                     </button>
                     <button type="button" class="ex-switch__btn {{ $startOnRequest ? 'is-active' : '' }}" role="tab" aria-selected="{{ $startOnRequest ? 'true' : 'false' }}" data-mode="request">
                         <i class="fa-solid fa-hand-holding-heart" aria-hidden="true"></i>
-                        <span><strong>Request Educational Items</strong><small>Ask for books, uniforms or learning materials</small></span>
+                        <span><strong>Request Donation</strong><small>Ask for free books, uniforms or learning materials</small></span>
                     </button>
                 </div>
 
@@ -291,13 +291,11 @@
                         </div>
                         <div class="ex-row--contact mb-0">
                             <div>
-                                <span class="ex-label">Contact Preference <span class="ex-req">*</span> <small>(Platform Chat can be added to either)</small></span>
+                                <span class="ex-label">Contact Preference <span class="ex-req">*</span></span>
                                 <div class="ex-radios" style="gap: 0.5rem;">
                                     <label class="ex-radio-box"><input type="radio" name="contact_preference" value="chat" checked>Platform Enquiry</label>
                                     <label class="ex-radio-box"><input type="radio" name="contact_preference" value="phone"><i class="fa-solid fa-phone text-secondary" aria-hidden="true"></i>Show Phone Number</label>
-                                    <label class="ex-radio-box"><input type="checkbox" name="allow_platform_chat" value="1"><i class="fa-solid fa-comment-dots text-secondary" aria-hidden="true"></i>Platform Chat</label>
                                 </div>
-                                <p class="ex-chat-disclaimer"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>{{ \App\Models\EduDonation::PLATFORM_CHAT_DISCLAIMER }}</p>
                             </div>
                         </div>
                         {{-- "Show Phone Number": the number (required), also the one used for pickup / delivery --}}
@@ -312,6 +310,12 @@
                             </div>
                             <p class="ex-hint mt-1"><i class="fa-solid fa-circle-info" aria-hidden="true"></i>Shown on your listing, and used to arrange pickup or delivery.</p>
                             <p class="ex-field-error js-ex-phone-error d-none"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>Please enter a valid 10-digit mobile number.</p>
+                        </div>
+                        {{-- (every listing has Platform Chat: the member accepts SoilnWater's role) --}}
+                        <div class="form-check ex-confirm ex-terms-check">
+                            <input class="form-check-input js-ex-terms" type="checkbox" id="exDonPlatformTerms" name="platform_terms" value="1" required>
+                            <label class="form-check-label" for="exDonPlatformTerms">{{ \App\Models\EduDonation::PLATFORM_TERMS }} <span class="ex-req">*</span></label>
+                            <p class="ex-field-error js-ex-terms-error d-none"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>Please tick this box to accept before submitting.</p>
                         </div>
                         <div class="form-check ex-confirm">
                             <input class="form-check-input js-ex-confirm" type="checkbox" id="exDonConfirm" name="confirm" value="1" required>

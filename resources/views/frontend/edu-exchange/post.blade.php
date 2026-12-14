@@ -318,7 +318,7 @@
                     <div class="ex-row ex-row--2">
                         <div>
                             {{-- (one or more: at least one is required) --}}
-                            <span class="ex-label">Contact Preference <span class="ex-req">*</span> <small>(choose one or more)</small></span>
+                            <span class="ex-label">Contact Preference <span class="ex-req">*</span> <small>(choose one or both)</small></span>
                             <div class="ex-contact-options js-ex-contact-options" role="group" aria-label="Contact preference">
                                 <label class="ex-contact-option">
                                     <input type="checkbox" name="contact[]" value="chat" checked>
@@ -334,15 +334,7 @@
                                         <span><strong>Call / WhatsApp</strong><small>Your phone number is shown</small></span>
                                     </span>
                                 </label>
-                                <label class="ex-contact-option ex-contact-option--wide">
-                                    <input type="checkbox" name="contact[]" value="platform_chat" class="js-ex-platform-chat">
-                                    <span>
-                                        <i class="fa-solid fa-comment-dots" aria-hidden="true"></i>
-                                        <span><strong>Platform Chat</strong><small>Members chat with you live in SoilnWater Chat (deleted after 30 days)</small></span>
-                                    </span>
-                                </label>
                             </div>
-                            <p class="ex-chat-disclaimer"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>{{ \App\Models\EduDonation::PLATFORM_CHAT_DISCLAIMER }}</p>
                             <p class="ex-field-error js-ex-contact-error d-none"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>Choose at least one way to be contacted.</p>
                             {{-- "Call / WhatsApp": the number (required), also the one used for pickup / delivery --}}
                             <div class="ex-don-phone js-ex-don-phone d-none">
@@ -353,6 +345,12 @@
                                 </div>
                                 <p class="ex-hint mt-1"><i class="fa-solid fa-circle-info" aria-hidden="true"></i>Shown on your listing for calls and WhatsApp.</p>
                                 <p class="ex-field-error js-ex-phone-error d-none"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>Please enter a valid 10-digit mobile number.</p>
+                            </div>
+                            {{-- (every listing has Platform Chat: the member accepts SoilnWater's role) --}}
+                            <div class="form-check ex-confirm ex-terms-check">
+                                <input class="form-check-input js-ex-terms" type="checkbox" id="exPlatformTerms" name="platform_terms" value="1" required>
+                                <label class="form-check-label" for="exPlatformTerms">{{ \App\Models\EduDonation::PLATFORM_TERMS }} <span class="ex-req">*</span></label>
+                                <p class="ex-field-error js-ex-terms-error d-none"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>Please tick this box to accept before submitting.</p>
                             </div>
                         </div>
                         <div>

@@ -539,6 +539,15 @@
       });
     }
 
+    // "SoilnWater is only a platform…": required too
+    var termsBox = form.querySelector('.js-ex-terms');
+    var termsError = form.querySelector('.js-ex-terms-error');
+    if (termsBox) {
+      termsBox.addEventListener('change', function () {
+        if (termsError && termsBox.checked) termsError.classList.add('d-none');
+      });
+    }
+
     // "Show Phone Number": the phone field, shown and required only then
     var phoneBox = form.querySelector('.js-ex-don-phone');
     var phoneInput = phoneBox ? phoneBox.querySelector('input') : null;
@@ -687,6 +696,11 @@
       if (!contactChosen()) {
         if (contactError) contactError.classList.remove('d-none');
         firstProblem = firstProblem || contactGroup;
+      }
+      if (termsBox && !termsBox.checked) {
+        if (termsError) termsError.classList.remove('d-none');
+        if (!firstProblem) problemText = 'Please accept that SoilnWater is only a platform connecting members.';
+        firstProblem = firstProblem || termsBox;
       }
       if (confirmBox && !confirmBox.checked) {
         if (confirmError) confirmError.classList.remove('d-none');

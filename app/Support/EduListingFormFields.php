@@ -59,9 +59,6 @@ final class EduListingFormFields
             'phone' => ['Call / WhatsApp'],
             default => ['Platform Enquiry'],
         };
-        if ($d->allow_platform_chat) {
-            $contact[] = 'Platform Chat';
-        }
 
         $pricing = [self::text($wanted ? 'Quantity Needed' : 'Quantity', $d->quantity)];
         if ($mode === 'sale') {
@@ -88,6 +85,8 @@ final class EduListingFormFields
             $contactFields[] = self::text('Phone Number', $d->phone ? '+91 '.$d->phone : null);
         }
         $contactFields[] = self::text('Availability', $d->statusLabel());
+        // (the "no responsibility" box: required since Platform Chat is on for every listing; older listings did not have it)
+        $contactFields[] = self::text(EduDonation::PLATFORM_TERMS, $d->allow_platform_chat ? 'Yes (ticked)' : null);
         $contactFields[] = self::text($wanted
             ? 'I confirm that this request is genuine, that I need these items for educational use, and that the information provided is true and accurate. I agree to the Terms & Conditions.'
             : ($mode === 'donate'
@@ -144,16 +143,17 @@ final class EduListingFormFields
                 'chat' => 'Platform Enquiry',
                 default => EduDonation::CONTACT[$d->contact_preference] ?? null,
             }),
-            self::text('Platform Chat', $d->allow_platform_chat ? 'Yes (members can chat in SoilnWater Chat; chats deleted after 30 days)' : 'No'),
         ];
         if ($d->contact_preference === 'phone') {
             $contactFields[] = self::text('Phone Number', $d->phone ? '+91 '.$d->phone : null);
         }
+        // (the "no responsibility" box: required since Platform Chat is on for every listing; older listings did not have it)
+        $contactFields[] = self::text(EduDonation::PLATFORM_TERMS, $d->allow_platform_chat ? 'Yes (ticked)' : null);
         $contactFields[] = self::text($request
             ? 'I confirm that this request is genuine and the items will be used for educational purposes only. I agree to the Terms & Conditions.'
             : 'I confirm that the items listed are genuine and I am willing to donate them for educational use only. I agree to the Terms & Conditions.', 'Yes (ticked)');
 
-        $modeFields = [self::text('I want to', $request ? 'Request Educational Items' : 'Donate Educational Items')];
+        $modeFields = [self::text('I want to', $request ? 'Request Donation' : 'Donate Educational Items')];
         // (opened from a campaign's "Donate to this campaign": the form's campaign note)
         if ($d->campaign_id) {
             $modeFields[] = self::text('Donating to Campaign', $d->campaign?->title ?? 'A deleted campaign');

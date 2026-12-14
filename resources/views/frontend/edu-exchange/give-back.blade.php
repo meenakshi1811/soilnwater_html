@@ -120,10 +120,10 @@
                         <div class="ex-request ex-request--empty">
                             <div>
                                 <h3>No requests right now</h3>
-                                <div class="ex-request__org">Need an educational item? Post a request and members who can help will contact you.</div>
+                                <div class="ex-request__org">Need an educational item? Request a donation and members who can help will contact you.</div>
                             </div>
                             <div class="ex-request__need">
-                                <a href="{{ route('edu-exchange.donate', ['mode' => 'request']) }}" class="ex-btn ex-btn--outline-green ex-btn--sm">Request an Item</a>
+                                <a href="{{ route('edu-exchange.donate', ['mode' => 'request']) }}" class="ex-btn ex-btn--outline-green ex-btn--sm">Request Donation</a>
                             </div>
                         </div>
                     @endforelse

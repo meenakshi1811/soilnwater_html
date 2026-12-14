@@ -30,7 +30,7 @@
                 <p class="text-secondary mb-0">Students, families, schools and NGOs asking for educational items. Have one to spare? Send them a message.</p>
             </div>
             <div class="ex-wanted-actions">
-                <a href="{{ route('edu-exchange.donate', ['mode' => 'request']) }}" class="ex-btn ex-btn--green"><i class="fa-solid fa-hand-holding-heart"></i>Request a Donation</a>
+                <a href="{{ route('edu-exchange.donate', ['mode' => 'request']) }}" class="ex-btn ex-btn--green"><i class="fa-solid fa-hand-holding-heart"></i>Request Donation</a>
                 <a href="{{ route('edu-exchange.post', ['type' => 'wanted']) }}" class="ex-btn ex-btn--outline-green"><i class="fa-solid fa-magnifying-glass"></i>Post a Wanted Listing</a>
             </div>
         </div>
@@ -86,7 +86,7 @@
                 <i class="fa-solid fa-hand-holding-heart" aria-hidden="true"></i>
                 <h3>{{ $hasFilters ? 'No requests match these filters' : 'No requests yet' }}</h3>
                 <p>{{ $hasFilters ? 'Try another category or city, or clear the filters.' : 'Need a book, uniform or stationery? Post a request and members who can help will contact you.' }}</p>
-                <a href="{{ $hasFilters ? route('edu-exchange.wanted') : route('edu-exchange.donate', ['mode' => 'request']) }}" class="ex-btn ex-btn--outline-green">{{ $hasFilters ? 'Clear filters' : 'Request an Item' }}</a>
+                <a href="{{ $hasFilters ? route('edu-exchange.wanted') : route('edu-exchange.donate', ['mode' => 'request']) }}" class="ex-btn ex-btn--outline-green">{{ $hasFilters ? 'Clear filters' : 'Request Donation' }}</a>
             </div>
         @else
             <div class="ex-listings ex-listings--four mt-3">

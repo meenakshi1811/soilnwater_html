@@ -94,7 +94,13 @@ class EduDonation extends Model
         'both' => 'Enquiry and Call / WhatsApp',
     ];
 
-    /** The disclaimer shown with "Platform Chat" (on the forms and the listing page) */
+    /**
+     * The forms' required "no responsibility" box (Post a Listing and Donate / Request): every
+     * listing has Platform Chat, so every member accepts this when posting
+     */
+    public const PLATFORM_TERMS = 'I understand that SoilnWater is only a platform that connects members. SoilnWater is not responsible for any fraud, loss, payment, item quality or handover between members, and I deal with other members at my own risk. Chats on SoilnWater are deleted automatically after 30 days.';
+
+    /** The note shown with "Chat on SoilnWater" on the listing page */
     public const PLATFORM_CHAT_DISCLAIMER = 'Platform Chat is provided only to help members connect. SoilnWater is not responsible for the conversations, deals, payments, items or handovers between members. Chats are deleted automatically 30 days after they start.';
 
     /** open: shown; reserved / closed (sold, given away, received): hidden */
@@ -186,10 +192,10 @@ class EduDonation extends Model
         return $this->belongsTo(User::class);
     }
 
-    /** Platform Chat: whether others can chat with the lister about it now (shown and chat allowed) */
+    /** Platform Chat: on for every listing; others can chat with the lister while it is shown */
     public function canChat(): bool
     {
-        return (bool) $this->allow_platform_chat && $this->isPubliclyVisible();
+        return $this->isPubliclyVisible();
     }
 
     public function enquiries(): HasMany
@@ -230,7 +236,7 @@ class EduDonation extends Model
     }
 
     /**
-     * The two kinds of request: "donation" (Give Back's Request Educational Items form: asking for a
+     * The two kinds of request: "donation" (Give Back's Request Donation form: asking for a
      * free donation) and "buy" (Post a Listing's Wanted: looking to buy, with a budget)
      */
     public const REQUEST_KINDS = [
@@ -238,7 +244,7 @@ class EduDonation extends Model
         'buy' => 'Looking to buy',
     ];
 
-    /** Requests asking for a free donation (the Request Educational Items form) */
+    /** Requests asking for a free donation (the Request Donation form) */
     public function scopeDonationRequests(Builder $query): Builder
     {
         return $query->requests()->where(fn (Builder $q) => $q->where($this->qualifyColumn('source'), '!=', 'post_form')->orWhereNull($this->qualifyColumn('source')));
