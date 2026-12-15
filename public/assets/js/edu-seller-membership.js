@@ -68,8 +68,18 @@
     var price = form.querySelector('[data-ex-fee-price]');
     var original = form.querySelector('[data-ex-fee-original]');
     var note = form.querySelector('.js-ex-fee-note');
+    var charges = form.querySelector('.js-ex-charges');
     if (!rules || rules.member || !rules.available || !price || !original || !note) return;
     var update = function () {
+      // The "Posting charges" box at the end of Pricing & Quantity: the high price charge and the total
+      if (charges) {
+        var listingQuote = quote(rules, price.value, original.value);
+        var markupLine = listingQuote.lines.filter(function (line) { return line.key === 'markup'; })[0];
+        var markupOut = charges.querySelector('.js-ex-charges-markup');
+        var totalOut = charges.querySelector('.js-ex-charges-total');
+        if (markupOut) markupOut.textContent = markupLine ? money(markupLine.amount) : 'Not applicable';
+        if (totalOut) totalOut.textContent = money(listingQuote.total);
+      }
       var markup = markupCharge(rules, parseFloat(price.value) || 0, parseFloat(original.value) || 0);
       note.hidden = !markup;
       if (!markup) return;

@@ -2192,6 +2192,16 @@ a.ex-item__media { display: block; }
 .ex-duration strong { display: block; }
 .ex-duration span { color: var(--ex-text); }
 
+/* Post a Listing, For Sale: the posting charges, before submitting */
+.ex-charges__body { flex: 1 1 auto; min-width: 0; }
+.ex-charges__list { margin: 0.45rem 0; padding: 0; list-style: none; }
+.ex-charges__list li { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; padding: 0.3rem 0; border-bottom: 1px dashed #fde68a; }
+.ex-charges__list li span small { display: block; color: var(--ex-muted); font-size: 0.74rem; }
+.ex-charges__list li b { white-space: nowrap; }
+.ex-charges__list .ex-charges__total { border-bottom: 0; font-weight: 700; }
+.ex-charges__list .ex-charges__total small { display: inline; font-weight: 400; }
+.ex-charges__total b { font-size: 0.95rem; color: var(--ex-green-deep, #14532d); }
+
 @media (max-width: 575.98px) {
   .ex-contact-options { grid-template-columns: minmax(0, 1fr); }
 }
