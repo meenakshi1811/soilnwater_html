@@ -118,6 +118,40 @@
           <p class="text-secondary mb-0">The account was deleted.</p>
         @endif
       </div>
+      {{-- For Sale without the seller membership: the payment for this listing (Approve confirms it, Decline declines it) --}}
+      @if ($listingPayment ?? null)
+        @php
+          $paymentBadge = ['pending' => ['warning text-dark', 'Waiting for verification'], 'approved' => ['success', 'Verified'], 'rejected' => ['danger', 'Declined']][$listingPayment->status] ?? ['secondary', ucfirst($listingPayment->status)];
+        @endphp
+        <div class="chart-card mb-4 border-warning">
+          <h5 class="mb-3"><i class="fa-solid fa-tag me-1 text-warning"></i>Listing payment</h5>
+          <dl class="row mb-2 small">
+            <dt class="col-5">Status</dt><dd class="col-7"><span class="badge bg-{{ $paymentBadge[0] }}">{{ $paymentBadge[1] }}</span></dd>
+            <dt class="col-5">Amount</dt><dd class="col-7 fw-semibold">{{ \App\Models\PremiumPrice::formatAmount($listingPayment->expected_amount) }}</dd>
+            @if (! empty($listingPayment->breakdown['lines']))
+              <dt class="col-5">Made of</dt><dd class="col-7">@include('backend.admin.partials.edu-listing-payment-lines', ['payment' => $listingPayment])</dd>
+            @endif
+            @if ($listingPayment->transaction_reference)
+              <dt class="col-5">Transaction ref.</dt><dd class="col-7">{{ $listingPayment->transaction_reference }}</dd>
+            @endif
+            @if ($listingPayment->user_note)
+              <dt class="col-5">Member's note</dt><dd class="col-7">{{ $listingPayment->user_note }}</dd>
+            @endif
+            <dt class="col-5">Submitted</dt><dd class="col-7">{{ $listingPayment->submitted_at?->format('d M Y, h:i A') ?? '—' }}</dd>
+            @if ($listingPayment->admin_note && ! $listingPayment->isPending())
+              <dt class="col-5">Admin note</dt><dd class="col-7">{{ $listingPayment->admin_note }}</dd>
+            @endif
+          </dl>
+          <a href="{{ $listingPayment->screenshotUrl() }}" target="_blank" rel="noopener" class="d-block mb-2">
+            <img src="{{ $listingPayment->screenshotUrl() }}" alt="Payment screenshot" class="img-fluid rounded border" style="max-height: 260px;">
+          </a>
+          @if ($listingPayment->isPending())
+            <p class="small text-secondary mb-2">Check the payment before approving: <strong>Approve</strong> also verifies it, <strong>Decline</strong> also declines it.</p>
+          @endif
+          <a href="{{ route('admin.premium-payments.show', $listingPayment) }}" class="small"><i class="fa-solid fa-receipt me-1"></i>Open in Premium Payments</a>
+        </div>
+      @endif
+
       <div class="chart-card">
         <h5 class="mb-3">Review</h5>
         <dl class="row mb-0 small">

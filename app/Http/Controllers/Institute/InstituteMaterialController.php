@@ -7,6 +7,8 @@ use App\Models\Institute;
 use App\Models\InstituteMaterial;
 use App\Rules\SafeUploadedImage;
 use App\Services\PortalNotificationService;
+use App\Support\EduListingFee;
+use App\Support\EduSellerFee;
 use App\Support\InstituteFileUploader;
 use App\Support\ManagedInstitute;
 use Illuminate\Http\JsonResponse;
@@ -52,6 +54,8 @@ class InstituteMaterialController extends Controller
             'statuses' => InstituteMaterial::STATUSES,
             'setItemKinds' => InstituteMaterial::SET_ITEM_KINDS,
             'byAdmin' => ManagedInstitute::fromAdmin() !== null,
+            // A book seller without the seller membership: the payment popup for For Sale items
+            'listingFee' => $this->chargesListingFee($institute) ? EduSellerFee::state($institute->user) : null,
             // A book seller: the "For school" suggestions (schools on SoilnWater, and the names used before)
             'schoolSuggestions' => $institute->isBookSellerProfile() ? $this->schoolSuggestions() : collect(),
         ]);
@@ -62,7 +66,18 @@ class InstituteMaterialController extends Controller
         $institute = ManagedInstitute::current();
         abort_unless($institute, 404);
 
-        $validated = $request->validate($this->rules($request), $this->messages());
+        // A book seller's For Sale item without the seller membership: paid for on its own (the fee
+        // per listing, and the high price charge when the price is far above the MRP)
+        $quote = $this->shopQuote($request, $institute, null);
+        $paysForListing = $quote !== null && $quote['total'] > 0;
+        if ($paysForListing && ($ask = $this->askForListingFee($request, $institute, $quote))) {
+            return $ask;
+        }
+
+        $validated = $request->validate(
+            [...$this->rules($request), ...($paysForListing ? EduListingFee::rules() : [])],
+            [...$this->messages(), ...EduListingFee::messages()]
+        );
         $data = $this->attributesFrom($validated);
         $photos = $this->storePhotos($request, []);
 
@@ -72,13 +87,18 @@ class InstituteMaterialController extends Controller
             'status' => $validated['status'] ?? 'available',
             ...$this->approvalAfterChange(),
         ]);
-        $this->askAdminsToReview($material, 'New');
+        if ($paysForListing) {
+            EduListingFee::record($institute->user, $material, $quote, $request->file('fee_screenshot'), $request->input('fee_reference'), $request->input('fee_note'));
+        }
+        $this->askAdminsToReview($material, 'New', $paysForListing ? $quote['formatted'] : null);
 
         return response()->json([
             'ok' => true,
-            'message' => $this->byAdmin()
-                ? 'Listing added and published.'
-                : 'Listing added. It will show to parents once an admin approves it.',
+            'message' => match (true) {
+                $this->byAdmin() => 'Listing added and published.',
+                $paysForListing => 'Listing and its payment of '.$quote['formatted'].' sent. It will show to parents once an admin verifies the payment and approves it.',
+                default => 'Listing added. It will show to parents once an admin approves it.',
+            },
             'html' => view('backend.institute.partials.material-item', compact('material'))->render(),
         ]);
     }
@@ -99,7 +119,20 @@ class InstituteMaterialController extends Controller
             ]);
         }
 
-        $validated = $request->validate($this->rules($request), $this->messages());
+        // A book seller without the seller membership: the fee per listing when it is made For Sale
+        // now (or its payment was declined), and the high price charge not paid yet, e.g. for a price
+        // raised far above the MRP (EduListingFee::quoteForShopItem)
+        $institute = ManagedInstitute::current();
+        $quote = $institute ? $this->shopQuote($request, $institute, $material) : null;
+        $paysForListing = $quote !== null && $quote['total'] > 0;
+        if ($paysForListing && ($ask = $this->askForListingFee($request, $institute, $quote))) {
+            return $ask;
+        }
+
+        $validated = $request->validate(
+            [...$this->rules($request), ...($paysForListing ? EduListingFee::rules() : [])],
+            [...$this->messages(), ...EduListingFee::messages()]
+        );
         $data = $this->attributesFrom($validated);
 
         // The photos it keeps (only its own), then the new ones; the removed ones are deleted
@@ -116,13 +149,18 @@ class InstituteMaterialController extends Controller
             'status' => $validated['status'] ?? $material->status,
             ...$this->approvalAfterChange(),
         ]);
-        $this->askAdminsToReview($material, 'Updated');
+        if ($paysForListing) {
+            EduListingFee::record($institute->user, $material, $quote, $request->file('fee_screenshot'), $request->input('fee_reference'), $request->input('fee_note'));
+        }
+        $this->askAdminsToReview($material, 'Updated', $paysForListing ? $quote['formatted'] : null);
 
         return response()->json([
             'ok' => true,
-            'message' => $this->byAdmin()
-                ? 'Listing updated.'
-                : 'Listing updated. The changes show to parents once an admin approves them.',
+            'message' => match (true) {
+                $this->byAdmin() => 'Listing updated.',
+                $paysForListing => 'Listing and its payment of '.$quote['formatted'].' sent. The changes show to parents once an admin verifies the payment and approves them.',
+                default => 'Listing updated. The changes show to parents once an admin approves them.',
+            },
             'html' => view('backend.institute.partials.material-item', ['material' => $material->loadCount('enquiries')])->render(),
         ]);
     }
@@ -337,7 +375,7 @@ class InstituteMaterialController extends Controller
     }
 
     /** Tells the admins a school's listing waits for approval (not for an admin's own change) */
-    private function askAdminsToReview(InstituteMaterial $material, string $what): void
+    private function askAdminsToReview(InstituteMaterial $material, string $what, ?string $paid = null): void
     {
         if ($this->byAdmin()) {
             return;
@@ -346,9 +384,59 @@ class InstituteMaterialController extends Controller
         $material->loadMissing('institute');
         PortalNotificationService::notifyAdminsOfApprovalRequest(
             $what.' '.strtolower($material->institute?->roleLabel() ?? 'school').' listing',
-            $material->title.' ('.($material->institute?->displayName() ?? 'school').')',
+            $material->title.' ('.($material->institute?->displayName() ?? 'school').')'
+                .($paid ? ' with a payment of '.$paid.' to verify' : ''),
             route('admin.approvals.index', ['module' => 'school-materials'])
         );
+    }
+
+    /**
+     * Does this shop pay for its For Sale items? A book seller's own portal, without the seller
+     * membership (not schools, not the admin managing a shop, not associate sellers; and not when only
+     * the membership is charged: book sellers are not limited without it)
+     */
+    private function chargesListingFee(Institute $institute): bool
+    {
+        return ! $this->byAdmin()
+            && $institute->isBookSellerProfile()
+            && ! $institute->isAssociateSeller()
+            && ! EduSellerFee::hasPaid($institute->user)
+            && EduListingFee::state()['available'];
+    }
+
+    /** What this For Sale item costs the shop (null: nothing charged here) */
+    private function shopQuote(Request $request, Institute $institute, ?InstituteMaterial $material): ?array
+    {
+        if ($request->input('listing_type') !== 'sell' || ! $this->chargesListingFee($institute) || ! $institute->user) {
+            return null;
+        }
+
+        return EduListingFee::quoteForShopItem($institute->user, $material, $request->input('price'), $request->input('mrp'));
+    }
+
+    /**
+     * Without the payment: the page shows the payment popup (pay for this item, or take the
+     * membership), with what is due; with one for an amount no longer due: the popup says so
+     */
+    private function askForListingFee(Request $request, Institute $institute, array $quote): ?JsonResponse
+    {
+        if (! $request->hasFile('fee_screenshot')) {
+            return response()->json([
+                'message' => 'Please pay '.$quote['formatted'].' for this item (or take the seller membership) to put it up For Sale.',
+                'fee_required' => true,
+                'fee_state' => EduSellerFee::state($institute->user)['mode'],
+                'fee_quote' => $quote,
+            ], 402);
+        }
+        if (EduListingFee::amountChanged($request->input('fee_total'), $quote)) {
+            return response()->json([
+                'message' => 'The amount to pay is now '.$quote['formatted'].'.',
+                'errors' => ['fee_total' => ['The amount to pay for this item is now '.$quote['formatted'].'. Please check it and pay that amount.']],
+                'fee_quote' => $quote,
+            ], 422);
+        }
+
+        return null;
     }
 
     private function byAdmin(): bool

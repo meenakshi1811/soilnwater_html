@@ -938,7 +938,9 @@
     if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
-  function sendForm(form) {
+  // fee (optional): the payment for this For Sale listing from the popup (edu-seller-membership.js):
+  // its fields, sent with the listing, and the popup's done / fail / close
+  function sendForm(form, fee) {
     if (form.dataset.exSignedIn !== '1') {
       askToSignIn();
       return;
@@ -946,11 +948,17 @@
     var button = form.querySelector('.js-ex-submit');
     if (button && button.disabled) return;
 
-    // For Sale needs the selling fee (paid and verified by an admin): the payment popup instead
+    // For Sale without the seller membership: the payment popup first (pay for this listing, or
+    // take the membership)
     var chosenType = form.querySelector('input[name="listing_type"]:checked');
-    if (chosenType && chosenType.value === 'sale' && form.dataset.exSellAccess && form.dataset.exSellAccess !== 'paid') {
-      askForSellingFee(form);
-      return;
+    if (!fee && chosenType && chosenType.value === 'sale' && form.dataset.exSellAccess && form.dataset.exSellAccess !== 'paid') {
+      // (what this listing costs: nothing at all, e.g. only the high price charge is on and the price
+      // is within the limit, then it is sent as it is)
+      var listingQuote = window.exSellingFee && window.exSellingFee.quoteFor ? window.exSellingFee.quoteFor(form) : null;
+      if (!listingQuote || !listingQuote.payPerPost || listingQuote.total > 0) {
+        askForSellingFee(form, listingQuote);
+        return;
+      }
     }
 
     var data = new FormData(form);
@@ -958,6 +966,11 @@
     form.querySelectorAll('.js-ex-thumb').forEach(function (thumb) {
       if (thumb.exFile) data.append('photos[]', thumb.exFile, thumb.exFile.name);
     });
+    if (fee) {
+      Object.keys(fee.fields).forEach(function (key) {
+        if (fee.fields[key]) data.append(key, fee.fields[key]);
+      });
+    }
     clearErrors(form);
     var sent = false;
     if (button) { button.disabled = true; button.classList.add('is-busy'); }
@@ -975,19 +988,33 @@
       })
       .then(function (result) {
         var payload = result.payload || {};
-        if (result.status === 401) { askToSignIn(); return; }
-        if (result.status === 419) { showToast('This page has expired. Please refresh it and try again.'); return; }
+        if (result.status === 401) { if (fee) fee.close(); askToSignIn(); return; }
+        if (result.status === 419) {
+          if (fee) fee.fail('This page has expired. Please refresh it and try again.');
+          else showToast('This page has expired. Please refresh it and try again.');
+          return;
+        }
+        if (payload.fee_quote && window.exSellingFee && window.exSellingFee.setQuote) window.exSellingFee.setQuote(payload.fee_quote);
         if (result.status === 402 && payload.fee_required) {
+          if (fee) { fee.fail(payload.message); return; }
           form.dataset.exSellAccess = payload.fee_state || 'can_submit';
-          askForSellingFee(form);
+          askForSellingFee(form, payload.fee_quote);
           return;
         }
         if (result.status === 422) {
-          showErrors(form, payload.errors || {});
+          var errors = payload.errors || {};
+          if (fee) {
+            // (the payment's own problems stay in the popup; the listing's go back to the form)
+            var feeKey = Object.keys(errors).filter(function (key) { return key.indexOf('fee_') === 0; })[0];
+            if (feeKey) { fee.fail(errors[feeKey][0]); return; }
+            fee.close();
+          }
+          showErrors(form, errors);
           showToast(payload.message || 'Please check the highlighted fields.');
           return;
         }
         if (result.status >= 200 && result.status < 300) {
+          if (fee) fee.done();
           showToast(payload.message || 'Thanks! Your listing was sent for review.');
           if (form.dataset.exDraft && window.localStorage) localStorage.removeItem('ex-draft:' + form.dataset.exDraft);
           if (payload.redirect) {
@@ -996,85 +1023,27 @@
           }
           return;
         }
-        showToast(payload.message || 'Something went wrong. Please try again.');
+        if (fee) fee.fail(payload.message);
+        else showToast(payload.message || 'Something went wrong. Please try again.');
       })
-      .catch(function () { showToast('Could not reach the server. Please check your connection and try again.'); })
+      .catch(function () {
+        if (fee) fee.fail('Could not reach the server. Please check your connection and try again.');
+        else showToast('Could not reach the server. Please check your connection and try again.');
+      })
       .then(function () { if (button && !sent) { button.disabled = false; button.classList.remove('is-busy'); } });
   }
 
-  // The selling fee popup (partials/selling-fee-modal): the listing is kept as a draft meanwhile
-  function askForSellingFee(form) {
+  // The For Sale payment popup (partials/selling-fee-modal, edu-seller-membership.js): pay for this
+  // listing (sent with it), or take the membership (the listing is kept as a draft meanwhile)
+  function askForSellingFee(form, listingQuote) {
     var draftButton = form.querySelector('.js-ex-draft');
     if (draftButton) draftButton.click();
-    var modal = document.getElementById('exSellingFeeModal');
-    if (modal && window.bootstrap && bootstrap.Modal) {
-      bootstrap.Modal.getOrCreateInstance(modal).show();
+    if (window.exSellingFee) {
+      window.exSellingFee.open(function (fields, popup) {
+        sendForm(form, { fields: fields, done: popup.done, fail: popup.fail, close: popup.close });
+      }, listingQuote);
     } else {
-      showToast('Please pay the one-time selling fee to post items For Sale. Please refresh the page and try again.');
+      showToast('Please pay for this listing to post it For Sale. Please refresh the page and try again.');
     }
   }
-
-  // The payment proof (screenshot): to an admin, like a premium payment
-  (function () {
-    var feeForm = document.getElementById('exSellingFeeForm');
-    if (!feeForm) return;
-    var input = document.getElementById('exSellingFeeScreenshot');
-    var previewWrap = document.getElementById('exSellingFeePreview');
-    var previewImage = document.getElementById('exSellingFeePreviewImage');
-    var fileName = document.getElementById('exSellingFeeFileName');
-    var alertBox = document.getElementById('exSellingFeeAlert');
-    var submit = document.getElementById('exSellingFeeSubmitBtn');
-    var submitHtml = submit ? submit.innerHTML : '';
-
-    var showAlert = function (message, type) {
-      if (!alertBox) return;
-      alertBox.textContent = message;
-      alertBox.className = 'alert alert-' + type;
-    };
-
-    if (input) {
-      input.addEventListener('change', function () {
-        var file = input.files && input.files[0];
-        if (!file) {
-          if (previewWrap) previewWrap.classList.add('d-none');
-          if (fileName) fileName.classList.add('d-none');
-          return;
-        }
-        if (previewImage) previewImage.src = URL.createObjectURL(file);
-        if (previewWrap) previewWrap.classList.remove('d-none');
-        if (fileName) { fileName.textContent = file.name; fileName.classList.remove('d-none'); }
-      });
-    }
-
-    feeForm.addEventListener('submit', function (event) {
-      event.preventDefault();
-      if (!input || !input.files || !input.files.length) {
-        showAlert('Please upload a payment screenshot.', 'danger');
-        return;
-      }
-      if (submit) {
-        submit.disabled = true;
-        submit.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Submitting...';
-      }
-      postJson(feeForm.action, new FormData(feeForm))
-        .then(function (result) {
-          var payload = result.payload || {};
-          if (result.status === 401) { askToSignIn(); throw new Error('Please sign in first.'); }
-          if (result.status < 200 || result.status >= 300) {
-            var firstError = payload.errors ? Object.keys(payload.errors).map(function (key) { return payload.errors[key][0]; })[0] : null;
-            throw new Error(firstError || payload.message || 'Unable to submit payment proof.');
-          }
-          var pending = document.createElement('div');
-          pending.className = 'alert alert-warning mb-0';
-          pending.innerHTML = '<i class="fa-solid fa-clock me-1"></i> ';
-          pending.appendChild(document.createTextNode(payload.message || 'Payment proof submitted. Admin will verify it shortly.'));
-          feeForm.replaceWith(pending);
-          document.querySelectorAll('form[data-ex-sell-access]').forEach(function (listingForm) { listingForm.dataset.exSellAccess = 'pending'; });
-        })
-        .catch(function (error) {
-          if (submit) { submit.disabled = false; submit.innerHTML = submitHtml; }
-          showAlert(error.message || 'Something went wrong. Please try again.', 'danger');
-        });
-    });
-  })();
 })();

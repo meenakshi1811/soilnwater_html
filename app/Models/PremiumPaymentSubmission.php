@@ -16,11 +16,20 @@ class PremiumPaymentSubmission extends Model
     /** Edu Exchange's selling fee: profile_id is the member's user id */
     public const TYPE_EDU_SELLER = 'edu_seller';
 
+    /** Edu Exchange's per-listing fee for a member's For Sale listing: profile_id is the edu_donations id */
+    public const TYPE_EDU_SELL_POST = 'edu_sell_post';
+
+    /** The per-listing fee for a book seller's For Sale shop item: profile_id is the institute_materials id */
+    public const TYPE_EDU_SHOP_POST = 'edu_shop_post';
+
+    public const LISTING_FEE_TYPES = [self::TYPE_EDU_SELL_POST, self::TYPE_EDU_SHOP_POST];
+
     protected $fillable = [
         'user_id',
         'profile_type',
         'profile_id',
         'expected_amount',
+        'breakdown',
         'screenshot_path',
         'transaction_reference',
         'user_note',
@@ -35,6 +44,8 @@ class PremiumPaymentSubmission extends Model
     {
         return [
             'expected_amount' => 'decimal:2',
+            // (an Edu Exchange listing's payment: what it is made of, EduListingFee::quote())
+            'breakdown' => 'array',
             'submitted_at' => 'datetime',
             'reviewed_at' => 'datetime',
         ];
@@ -60,6 +71,12 @@ class PremiumPaymentSubmission extends Model
         return $this->profile_type === self::TYPE_EDU_SELLER;
     }
 
+    /** A payment for one For Sale listing (reviewed together with the listing) */
+    public function isEduListingFee(): bool
+    {
+        return in_array($this->profile_type, self::LISTING_FEE_TYPES, true);
+    }
+
     public function profileTypeLabel(): string
     {
         return match ($this->profile_type) {
@@ -67,17 +84,21 @@ class PremiumPaymentSubmission extends Model
             'consultant' => 'Consultant',
             'service' => 'Service Provider',
             self::TYPE_EDU_SELLER => 'Edu Exchange Seller',
+            self::TYPE_EDU_SELL_POST => 'Edu Exchange Sale Listing',
+            self::TYPE_EDU_SHOP_POST => 'Book Seller Sale Item',
             default => ucfirst($this->profile_type),
         };
     }
 
-    public function resolveProfile(): Vendor|Consultant|ServiceProvider|User|null
+    public function resolveProfile(): Vendor|Consultant|ServiceProvider|User|EduDonation|InstituteMaterial|null
     {
         return match ($this->profile_type) {
             'vendor' => Vendor::query()->find($this->profile_id),
             'consultant' => Consultant::query()->find($this->profile_id),
             'service' => ServiceProvider::query()->find($this->profile_id),
             self::TYPE_EDU_SELLER => User::query()->find($this->profile_id),
+            self::TYPE_EDU_SELL_POST => EduDonation::query()->find($this->profile_id),
+            self::TYPE_EDU_SHOP_POST => InstituteMaterial::query()->with('institute')->find($this->profile_id),
             default => null,
         };
     }
@@ -88,6 +109,14 @@ class PremiumPaymentSubmission extends Model
 
         if (! $profile) {
             return 'Unknown profile';
+        }
+
+        if ($profile instanceof EduDonation) {
+            return '"'.$profile->title.'" (Edu Exchange listing #'.$profile->id.')';
+        }
+
+        if ($profile instanceof InstituteMaterial) {
+            return '"'.$profile->title.'" ('.($profile->institute?->displayName() ?: 'Book seller').' shop item)';
         }
 
         if ($profile instanceof User) {

@@ -31,9 +31,20 @@ class PremiumPaymentReviewService
             'reviewed_by' => $admin->id,
         ]);
 
+        // The payment for one For Sale listing: the listing still waits for its own approval
+        if ($submission->isEduListingFee()) {
+            \App\Support\EduListingFee::afterPaymentReview($submission, true, $adminNote);
+
+            return;
+        }
+
         // (Edu Exchange's selling fee: the approved payment itself is what lets them sell)
         if (! $submission->isEduSellerFee()) {
             $profile->update(['is_premium' => true]);
+        } else {
+            // The seller membership: the member's listings are no longer limited to 30 days
+            \App\Models\EduDonation::query()->where('user_id', $submission->user_id)->whereNotNull('expires_at')->update(['expires_at' => null]);
+            \App\Http\Controllers\Frontend\EduDonationController::forgetStats();
         }
 
         PortalNotificationService::notifyUser(
@@ -59,6 +70,13 @@ class PremiumPaymentReviewService
             'reviewed_at' => now(),
             'reviewed_by' => $admin->id,
         ]);
+
+        // The payment for one For Sale listing: the listing is declined with it
+        if ($submission->isEduListingFee()) {
+            \App\Support\EduListingFee::afterPaymentReview($submission, false, $adminNote);
+
+            return;
+        }
 
         PortalNotificationService::notifyUser(
             $submission->user,
@@ -102,6 +120,9 @@ class PremiumPaymentReviewService
             'consultant' => route('consultant.dashboard'),
             'service' => route('service_provider.dashboard'),
             \App\Models\PremiumPaymentSubmission::TYPE_EDU_SELLER => route('edu-exchange.post', ['type' => 'sale']),
+            \App\Models\PremiumPaymentSubmission::TYPE_EDU_SELL_POST, \App\Models\PremiumPaymentSubmission::TYPE_EDU_SHOP_POST => ($listing = $submission->resolveProfile()) instanceof \App\Models\EduDonation || $listing instanceof \App\Models\InstituteMaterial
+                ? \App\Support\EduListingFee::ownerUrl($listing)
+                : route('edu-exchange.index'),
             default => route('frontend.premium.show', $submission->profile_type),
         };
     }

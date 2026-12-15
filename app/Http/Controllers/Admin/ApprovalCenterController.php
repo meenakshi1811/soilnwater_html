@@ -183,11 +183,14 @@ class ApprovalCenterController extends Controller
     /** Books, uniforms and other items schools, colleges and institutes sell or donate */
     private function pendingInstituteMaterials(): Collection
     {
-        return InstituteMaterial::query()
+        $materials = InstituteMaterial::query()
             ->with('institute.user')
             ->where('approval_status', InstituteMaterial::APPROVAL_PENDING)
             ->get()
-            ->filter(fn (InstituteMaterial $material): bool => $material->institute !== null)
+            ->filter(fn (InstituteMaterial $material): bool => $material->institute !== null);
+        $payments = $this->pendingListingFees(PremiumPaymentSubmission::TYPE_EDU_SHOP_POST, $materials->pluck('id'));
+
+        return $materials
             ->map(fn (InstituteMaterial $material): array => $this->makeItem(
                 'institute_material',
                 'school-materials',
@@ -196,20 +199,58 @@ class ApprovalCenterController extends Controller
                 $material->id,
                 $material->title,
                 $material->institute->displayName(),
-                $material->categoryLabel().' · '.($material->isDonation() ? 'Free (donation)' : ($material->priceLabel() ?? 'No price')).($material->class_label ? ' · '.$material->class_label : ''),
+                $material->categoryLabel().' · '.($material->isDonation() ? 'Free (donation)' : ($material->priceLabel() ?? 'No price')).($material->class_label ? ' · '.$material->class_label : '')
+                    .$this->listingFeeNote($payments->get($material->id)),
                 $material->updated_at,
-                ManagedInstitute::adminRoute($material->institute, 'materials.index')
+                // (paid for on its own: the payment page, with its screenshot and a link to the shop)
+                $payments->has($material->id)
+                    ? route('admin.premium-payments.show', $payments->get($material->id))
+                    : ManagedInstitute::adminRoute($material->institute, 'materials.index')
             ))
             ->values();
+    }
+
+    /**
+     * The waiting per-listing payments (For Sale without the seller membership) of these listings, by
+     * listing id: they are reviewed with the listing, not as items of their own
+     *
+     * @return Collection<int, PremiumPaymentSubmission>
+     */
+    private function pendingListingFees(string $type, Collection $ids): Collection
+    {
+        if ($ids->isEmpty()) {
+            return collect();
+        }
+
+        return PremiumPaymentSubmission::query()
+            ->where('profile_type', $type)
+            ->whereIn('profile_id', $ids)
+            ->where('status', PremiumPaymentSubmission::STATUS_PENDING)
+            ->orderBy('id')
+            ->get()
+            ->keyBy('profile_id');
+    }
+
+    private function listingFeeNote(?PremiumPaymentSubmission $payment): string
+    {
+        if (! $payment) {
+            return '';
+        }
+        $parts = collect($payment->breakdown['lines'] ?? [])->map(fn (array $line) => $line['key'] === 'markup' ? 'high price charge' : 'listing fee')->implode(' + ');
+
+        return ' · Paid '.\App\Models\PremiumPrice::formatAmount($payment->expected_amount).($parts !== '' ? ' ('.$parts.')' : '').': check the payment (approving verifies it)';
     }
 
     /** Members' donations and requests from /edu-exchange/donate */
     private function pendingEduDonations(): Collection
     {
-        return EduDonation::query()
+        $donations = EduDonation::query()
             ->with('user')
             ->where('approval_status', EduDonation::APPROVAL_PENDING)
-            ->get()
+            ->get();
+        $payments = $this->pendingListingFees(PremiumPaymentSubmission::TYPE_EDU_SELL_POST, $donations->pluck('id'));
+
+        return $donations
             ->map(fn (EduDonation $donation): array => $this->makeItem(
                 'edu_donation',
                 'edu-donations',
@@ -218,7 +259,8 @@ class ApprovalCenterController extends Controller
                 $donation->id,
                 $donation->title,
                 $donation->user?->full_name ?: $donation->user?->name ?: 'Member',
-                $donation->modeLabel().' · '.$donation->categoryLabel().($donation->isSale() && $donation->priceLabel() ? ' · '.$donation->priceLabel() : '').' · Qty '.$donation->quantity.' · '.$donation->city,
+                $donation->modeLabel().' · '.$donation->categoryLabel().($donation->isSale() && $donation->priceLabel() ? ' · '.$donation->priceLabel() : '').' · Qty '.$donation->quantity.' · '.$donation->city
+                    .$this->listingFeeNote($payments->get($donation->id)),
                 $donation->created_at,
                 route('admin.edu-donations.show', $donation)
             ))
@@ -371,6 +413,8 @@ class ApprovalCenterController extends Controller
         return PremiumPaymentSubmission::query()
             ->with('user:id,name,full_name')
             ->where('status', PremiumPaymentSubmission::STATUS_PENDING)
+            // (a payment for one listing is reviewed with that listing)
+            ->whereNotIn('profile_type', PremiumPaymentSubmission::LISTING_FEE_TYPES)
             ->get()
             ->map(fn (PremiumPaymentSubmission $submission): array => $this->makeItem(
                 'premium_payment',
@@ -536,6 +580,13 @@ class ApprovalCenterController extends Controller
     {
         $reviewer = $request->user();
         $note = trim((string) $request->input('review_note', ''));
+
+        // A book seller's For Sale item paid for on its own: approving it confirms its payment,
+        // declining it declines the payment too (a declined payment cannot be approved)
+        $paymentProblem = \App\Support\EduListingFee::reviewWithListing($material, $approved, $reviewer instanceof \App\Models\User ? $reviewer : null, $note ?: null);
+        if ($paymentProblem) {
+            return response()->json(['message' => $paymentProblem], 422);
+        }
 
         $material->update([
             'approval_status' => $approved ? InstituteMaterial::APPROVAL_APPROVED : InstituteMaterial::APPROVAL_DECLINED,

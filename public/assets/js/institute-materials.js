@@ -257,11 +257,23 @@
 
     $form.on('submit', function (event) {
         event.preventDefault();
+        send(null);
+    });
+
+    // fee (optional): a book seller's payment for this For Sale item, from the payment popup
+    // (selling-fee-modal, edu-seller-membership.js): its fields and the popup's done / fail / close.
+    // Without the seller membership the server asks for it first (402).
+    function send(fee) {
         var $btn = $form.find('.js-material-submit');
         var data = new FormData($form[0]);
         newPhotos.forEach(function (photo) {
             data.append('photos[]', photo.file, photo.file.name);
         });
+        if (fee) {
+            Object.keys(fee.fields).forEach(function (key) {
+                if (fee.fields[key]) data.append(key, fee.fields[key]);
+            });
+        }
         // (the fields of other categories are sent empty and cleared by the server)
         if (editing) {
             data.append('_method', 'PUT');
@@ -279,6 +291,7 @@
             headers: { Accept: 'application/json' },
         })
             .done(function (response) {
+                if (fee) fee.done();
                 notify('success', response.message || 'Saved.');
                 if (editing) {
                     $('.inst-material-item[data-update-url="' + editing + '"]').replaceWith(response.html || '');
@@ -289,11 +302,32 @@
                 resetForm();
                 $('html, body').animate({ scrollTop: $('#instMaterialsList').offset().top - 120 }, 250);
             })
-            .fail(showErrors)
+            .fail(function (xhr) {
+                var response = xhr.responseJSON || {};
+                // (what this item costs, worked out by the server: the popup shows each part)
+                if (response.fee_quote && window.exSellingFee && window.exSellingFee.setQuote) window.exSellingFee.setQuote(response.fee_quote);
+                if (xhr.status === 402 && response.fee_required) {
+                    if (fee) { fee.fail(response.message); return; }
+                    if (window.exSellingFee) {
+                        window.exSellingFee.open(function (fields, popup) { send({ fields: fields, done: popup.done, fail: popup.fail, close: popup.close }); }, response.fee_quote);
+                    } else {
+                        notify('warning', response.message || 'Please pay for this listing to post it For Sale.');
+                    }
+                    return;
+                }
+                if (fee) {
+                    // (the payment's own problems stay in the popup; the item's go back to the form)
+                    var feeKey = Object.keys(response.errors || {}).filter(function (key) { return key.indexOf('fee_') === 0; })[0];
+                    if (feeKey) { fee.fail(response.errors[feeKey][0]); return; }
+                    if (xhr.status === 419) { fee.fail('This page has expired. Please refresh it and try again.'); return; }
+                    fee.close();
+                }
+                showErrors(xhr);
+            })
             .always(function () {
                 setSubmitting($btn, false);
             });
-    });
+    }
 
     // Edit: its details into the form
     $(document).on('click', '.js-material-edit', function () {

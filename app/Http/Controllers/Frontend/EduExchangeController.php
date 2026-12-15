@@ -327,7 +327,7 @@ class EduExchangeController extends Controller
             'stateGroups' => State::grouped(),
             'categoryOptions' => EduExchangeCategories::options(),
             'subcategoryOptions' => EduExchangeCategories::subcategories(),
-            // For Sale needs the selling fee (paid and verified): the payment (QR) popup's state
+            // For Sale without the seller membership: the payment (QR) popup's state (pay for the listing, or take the membership)
             'sellerFee' => \App\Support\EduSellerFee::state(auth()->user()),
         ]);
     }

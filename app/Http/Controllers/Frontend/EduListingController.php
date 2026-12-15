@@ -10,6 +10,7 @@ use App\Models\InstituteMaterial;
 use App\Rules\SafeUploadedImage;
 use App\Services\PortalNotificationService;
 use App\Support\EduExchangeCategories;
+use App\Support\EduListingFee;
 use App\Support\EduSellerFee;
 use App\Support\InstituteFileUploader;
 use Illuminate\Database\Eloquent\Model;
@@ -41,18 +42,39 @@ class EduListingController extends Controller
     {
         $type = (string) $request->input('listing_type');
 
-        // For Sale: only members who paid the selling fee (verified by an admin); the page shows the
-        // payment (QR) popup instead
-        if ($type === 'sale' && ! EduSellerFee::hasAccess($request->user())) {
+        // For Sale without the seller membership: pay for this listing (the fee per listing, and the high
+        // price charge when the selling price is far above the original price; the payment screenshot
+        // comes with it, from the page's payment popup, and the admin confirms it while approving the
+        // listing), or, when only the membership is charged, take the membership first
+        $paysForListing = false;
+        $quote = null;
+        if ($type === 'sale' && ! EduListingFee::sellsFree($request->user())) {
             $state = EduSellerFee::state($request->user());
+            $quote = EduListingFee::payPerPost() ? EduListingFee::quote($request->user(), $request->input('price'), $request->input('original_price')) : null;
 
-            return response()->json([
-                'message' => $state['mode'] === 'pending'
-                    ? 'Your selling fee payment is being verified. You can post items For Sale once an admin confirms it.'
-                    : 'Please pay the one-time selling fee of '.$state['formatted'].' to post items For Sale.',
-                'fee_required' => true,
-                'fee_state' => $state['mode'],
-            ], 402);
+            if ($quote && $quote['total'] > 0 && $request->hasFile('fee_screenshot')) {
+                // (the amount in the popup must still be the amount due)
+                if (EduListingFee::amountChanged($request->input('fee_total'), $quote)) {
+                    return response()->json([
+                        'message' => 'The amount to pay is now '.$quote['formatted'].'.',
+                        'errors' => ['fee_total' => ['The amount to pay for this listing is now '.$quote['formatted'].'. Please check it and pay that amount.']],
+                        'fee_quote' => $quote,
+                    ], 422);
+                }
+                $paysForListing = true;
+            } elseif (! $quote || $quote['total'] > 0) {
+                return response()->json([
+                    'message' => match (true) {
+                        $quote !== null => 'Please pay '.$quote['formatted'].' for this listing (or take the seller membership) to post it For Sale.',
+                        $state['mode'] === 'pending' => 'Your selling fee payment is being verified. You can post items For Sale once an admin confirms it.',
+                        default => 'Please pay the one-time selling fee of '.$state['formatted'].' to post items For Sale.',
+                    },
+                    'fee_required' => true,
+                    'fee_state' => $state['mode'],
+                    'fee_quote' => $quote,
+                ], 402);
+            }
+            // (else: nothing to pay for this one, e.g. only the high price charge is on and the price is within the limit)
         }
 
         $this->normalisePhone($request);
@@ -95,7 +117,10 @@ class EduListingController extends Controller
             'confirm' => ['accepted'],
             // SoilnWater only connects members (every listing has Platform Chat)
             'platform_terms' => ['accepted'],
+            // The payment for this listing (For Sale without the membership)
+            ...($paysForListing ? EduListingFee::rules() : []),
         ], [
+            ...EduListingFee::messages(),
             'title.required' => 'Please enter a listing title.',
             'category.required' => 'Please choose the main category.',
             'subcategory_other.required_if' => 'Please write the subcategory.',
@@ -133,8 +158,8 @@ class EduListingController extends Controller
             $photos[] = InstituteFileUploader::storeImage($file, 'edu-listings');
         }
 
-        // Only the fields of its listing type are kept
-        $listing = EduDonation::query()->create([
+        // Only the fields of its listing type are kept (with its payment, if it pays for itself)
+        $listing = DB::transaction(fn () => tap(EduDonation::query()->create([
             'user_id' => $user->id,
             'mode' => $mode,
             'source' => 'post_form',
@@ -171,17 +196,25 @@ class EduListingController extends Controller
             'phone' => $validated['phone'] ?? ($user->phone_number ?: $user->whatsapp_number),
             'approval_status' => EduDonation::APPROVAL_PENDING,
             'status' => 'open',
-        ]);
+        ]), function (EduDonation $listing) use ($paysForListing, $quote, $user, $request) {
+            if ($paysForListing) {
+                EduListingFee::record($user, $listing, $quote, $request->file('fee_screenshot'), $request->input('fee_reference'), $request->input('fee_note'));
+            }
+        }));
 
+        $feeLabel = $paysForListing ? $quote['formatted'] : null;
         PortalNotificationService::notifyAdminsOfApprovalRequest(
             'Edu Exchange '.$listing->kindNoun(),
-            $listing->title.' ('.($user->full_name ?: $user->name).')',
+            $listing->title.' ('.($user->full_name ?: $user->name).')'.($feeLabel ? ' with a payment of '.$feeLabel.' to verify' : ''),
             route('admin.edu-donations.show', $listing)
         );
 
-        $message = $mode === 'request'
-            ? 'Thank you! Your wanted request has been sent for review. It will show under Wanted Items once approved.'
-            : 'Thank you! Your listing has been sent for review. It will show in Edu Exchange for '.EduDonation::SHOWN_FOR_DAYS.' days once approved.';
+        $message = match (true) {
+            $mode === 'request' => 'Thank you! Your wanted request has been sent for review. It will show under Wanted Items once approved.',
+            $paysForListing => 'Thank you! Your listing and its payment of '.$feeLabel.' have been sent for review. You will be notified once the admin verifies the payment and approves the listing.',
+            EduSellerFee::hasPaid($user) => 'Thank you! Your listing has been sent for review. It will show in Edu Exchange once approved.',
+            default => 'Thank you! Your listing has been sent for review. It will show in Edu Exchange for '.EduDonation::SHOWN_FOR_DAYS.' days once approved.',
+        };
 
         if ($request->expectsJson()) {
             return response()->json(['message' => $message, 'redirect' => route('user.edu-donations.index')]);

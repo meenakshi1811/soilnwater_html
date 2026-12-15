@@ -24,6 +24,8 @@ class EduDonationController extends Controller
         $user = $request->user();
 
         return view('backend.edu-donations.index', [
+            // (the seller membership: listings are not limited to 30 days)
+            'sellerMember' => \App\Support\EduSellerFee::hasPaid($user),
             'donations' => EduDonation::query()
                 ->where('user_id', $user->id)
                 ->with('enquiries')
@@ -58,16 +60,16 @@ class EduDonationController extends Controller
         });
     }
 
-    /** Shown for another 30 days */
+    /** Shown for another 30 days (no limit with the seller membership) */
     public function renew(Request $request, EduDonation $donation): RedirectResponse
     {
         $this->authorizeOwner($request, $donation);
         abort_unless($donation->approval_status === EduDonation::APPROVAL_APPROVED, 403);
 
-        $donation->update(['expires_at' => now()->addDays(EduDonation::SHOWN_FOR_DAYS)]);
+        $donation->update(['expires_at' => EduDonation::shownUntilFor($request->user())]);
         FrontendEduDonationController::forgetStats();
 
-        return back()->with('status', '"'.$donation->title.'" is shown again until '.$donation->expires_at->format('d M Y').'.');
+        return back()->with('status', '"'.$donation->title.'" is shown again'.($donation->expires_at ? ' until '.$donation->expires_at->format('d M Y') : '').'.');
     }
 
     public function destroy(Request $request, EduDonation $donation): RedirectResponse

@@ -8,7 +8,11 @@
         <div>
             <p class="ems-kicker mb-1">Admin Portal</p>
             <h2 class="admin-title mb-1">Premium Payment Review</h2>
-            <p class="text-muted mb-0">{{ $submission->isEduSellerFee() ? 'Verify the payment screenshot and let this member post items For Sale in Edu Exchange.' : 'Verify the payment screenshot and activate premium for this profile.' }}</p>
+            <p class="text-muted mb-0">{{ match (true) {
+                $submission->isEduSellerFee() => 'Verify the payment screenshot and let this member post items For Sale in Edu Exchange.',
+                $submission->isEduListingFee() => 'Verify the payment for this one For Sale listing. (Approving or declining the listing itself also confirms or declines this payment.)',
+                default => 'Verify the payment screenshot and activate premium for this profile.',
+            } }}</p>
         </div>
         <div>
             <a href="{{ route('admin.premium-payments.index') }}" class="btn btn-outline-secondary">
@@ -43,8 +47,18 @@
                             : \App\Models\PremiumPrice::formatAmount(\App\Models\PremiumPrice::amountFor($submission->profile_type)) }}
                     </dd>
 
-                    <dt class="col-sm-4">Profile name</dt>
-                    <dd class="col-sm-8">{{ $submission->profileDisplayName() }}</dd>
+                    @if($submission->isEduListingFee() && ! empty($submission->breakdown['lines']))
+                        <dt class="col-sm-4">Made of</dt>
+                        <dd class="col-sm-8">@include('backend.admin.partials.edu-listing-payment-lines', ['payment' => $submission])</dd>
+                    @endif
+
+                    <dt class="col-sm-4">{{ $submission->isEduListingFee() ? 'Listing' : 'Profile name' }}</dt>
+                    <dd class="col-sm-8">
+                        {{ $submission->profileDisplayName() }}
+                        @if($submission->isEduListingFee() && ($listingUrl = \App\Support\EduListingFee::adminUrl($submission)))
+                            <br><a href="{{ $listingUrl }}"><i class="fa-solid fa-arrow-up-right-from-square me-1"></i>Open the listing</a>
+                        @endif
+                    </dd>
 
                     <dt class="col-sm-4">User</dt>
                     <dd class="col-sm-8">
@@ -89,7 +103,7 @@
                     </div>
                     <div class="d-flex flex-wrap gap-2">
                         <button type="button" class="btn btn-success js-premium-payment-review" data-action="approve">
-                            <i class="fa-solid fa-check me-1"></i> {{ $submission->isEduSellerFee() ? 'Verify & Allow Selling' : 'Verify & Activate Premium' }}
+                            <i class="fa-solid fa-check me-1"></i> {{ $submission->isEduSellerFee() ? 'Verify & Allow Selling' : ($submission->isEduListingFee() ? 'Verify Payment' : 'Verify & Activate Premium') }}
                         </button>
                         <button type="button" class="btn btn-outline-danger js-premium-payment-review" data-action="reject">
                             <i class="fa-solid fa-xmark me-1"></i> Decline
@@ -132,6 +146,7 @@
     const approveUrl = @json(route('admin.premium-payments.approve', $submission));
     const rejectUrl = @json(route('admin.premium-payments.reject', $submission));
     const isSellingFee = @json($submission->isEduSellerFee());
+    const isListingFee = @json($submission->isEduListingFee());
 
     reviewButtons.forEach((button) => {
         button.addEventListener('click', async () => {
@@ -139,10 +154,10 @@
             const adminNote = document.getElementById('adminNote')?.value || '';
 
             const result = await Swal.fire({
-                title: action === 'approve' ? (isSellingFee ? 'Verify the selling fee?' : 'Activate premium membership?') : 'Decline this payment proof?',
+                title: action === 'approve' ? (isSellingFee ? 'Verify the selling fee?' : (isListingFee ? 'Verify this listing payment?' : 'Activate premium membership?')) : 'Decline this payment proof?',
                 text: action === 'approve'
-                    ? (isSellingFee ? 'The member can post items For Sale in Edu Exchange right away.' : 'This will mark the profile as premium immediately.')
-                    : 'The user can submit a new screenshot after declining.',
+                    ? (isSellingFee ? 'The member can post items For Sale in Edu Exchange right away.' : (isListingFee ? 'The listing still needs its own approval to go live.' : 'This will mark the profile as premium immediately.'))
+                    : (isListingFee ? 'The listing waiting for approval is declined too; the user can post it again with a valid payment.' : 'The user can submit a new screenshot after declining.'),
                 icon: 'question',
                 showCancelButton: true,
                 confirmButtonText: action === 'approve' ? (isSellingFee ? 'Yes, verify' : 'Yes, activate premium') : 'Yes, decline',

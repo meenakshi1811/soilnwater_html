@@ -27,6 +27,15 @@ class EduDonation extends Model
     /** How long an approved listing is shown (it can be renewed) */
     public const SHOWN_FOR_DAYS = 30;
 
+    /**
+     * Until when a listing approved now is shown: 30 days, or no limit (null) for a member who took
+     * the seller membership (EduSellerFee::hasPaid)
+     */
+    public static function shownUntilFor(?User $owner): ?\Illuminate\Support\Carbon
+    {
+        return \App\Support\EduSellerFee::hasPaid($owner) ? null : now()->addDays(self::SHOWN_FOR_DAYS);
+    }
+
     /** The listing type: key => label */
     public const MODES = [
         'sale' => 'For Sale',

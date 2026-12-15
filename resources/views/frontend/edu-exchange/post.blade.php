@@ -76,7 +76,8 @@
         <div class="ex-formwrap">
             <form class="ex-card ex-form js-ex-form" novalidate method="POST" action="{{ route('edu-exchange.post.store') }}" enctype="multipart/form-data"
                   data-ex-submit data-ex-draft="edu-exchange-post" data-ex-signed-in="{{ auth()->check() ? '1' : '0' }}"
-                  data-ex-sell-access="{{ $sellerFee['mode'] ?? 'paid' }}">
+                  data-ex-sell-access="{{ $sellerFee['mode'] ?? 'paid' }}"
+                  @if (($sellerFee['mode'] ?? 'paid') !== 'paid') data-ex-fee-rules="{{ json_encode(($sellerFee['post'] ?? []) + ['member' => $sellerFee['member'] ?? false]) }}" @endif>
                 @csrf
                 {{-- 1. Type --}}
                 <section class="ex-step">
@@ -182,15 +183,17 @@
                             <label class="ex-label" for="exOriginal">Original Price <small>(Optional)</small></label>
                             <div class="input-group ex-money">
                                 <span class="input-group-text">₹</span>
-                                <input type="number" id="exOriginal" name="original_price" class="form-control js-ex-preview-mrp" placeholder="e.g. 1,500" min="0">
+                                <input type="number" id="exOriginal" name="original_price" class="form-control js-ex-preview-mrp" placeholder="e.g. 1,500" min="0" data-ex-fee-original>
                             </div>
                         </div>
                         <div data-ex-show-for="sale">
                             <label class="ex-label" for="exPrice">Selling Price <span class="ex-req">*</span></label>
                             <div class="input-group ex-money ex-money--accent">
                                 <span class="input-group-text">₹</span>
-                                <input type="number" id="exPrice" name="price" class="form-control js-ex-preview-price" placeholder="e.g. 800" min="0">
+                                <input type="number" id="exPrice" name="price" class="form-control js-ex-preview-price" placeholder="e.g. 800" min="0" data-ex-fee-price>
                             </div>
+                            {{-- (without the membership: the high price charge, when the price is far above the original; edu-seller-membership.js) --}}
+                            <div class="small mt-1 text-warning-emphasis js-ex-fee-note" hidden></div>
                         </div>
                         <label class="ex-check-tag" data-ex-show-for="sale"><input type="checkbox" name="negotiable" checked>Negotiable</label>
                     </div>
@@ -346,12 +349,6 @@
                                 <p class="ex-hint mt-1"><i class="fa-solid fa-circle-info" aria-hidden="true"></i>Shown on your listing for calls and WhatsApp.</p>
                                 <p class="ex-field-error js-ex-phone-error d-none"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>Please enter a valid 10-digit mobile number.</p>
                             </div>
-                            {{-- (every listing has Platform Chat: the member accepts SoilnWater's role) --}}
-                            <div class="form-check ex-confirm ex-terms-check">
-                                <input class="form-check-input js-ex-terms" type="checkbox" id="exPlatformTerms" name="platform_terms" value="1" required>
-                                <label class="form-check-label" for="exPlatformTerms">{{ \App\Models\EduDonation::PLATFORM_TERMS }} <span class="ex-req">*</span></label>
-                                <p class="ex-field-error js-ex-terms-error d-none"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>Please tick this box to accept before submitting.</p>
-                            </div>
                         </div>
                         <div>
                             {{-- (always Available when posting; Reserved / Sold / Given Away come later, and hide it) --}}
@@ -363,14 +360,22 @@
                             <p class="ex-hint mt-2 mb-0"><i class="fa-solid fa-circle-info"></i>New listings are always Available. Later you can mark one Reserved or Sold / Given Away: it is then hidden from everyone.</p>
                         </div>
                     </div>
-                    {{-- (how long it is shown) --}}
-                    <div class="ex-duration">
-                        <i class="fa-regular fa-calendar-check" aria-hidden="true"></i>
-                        <div>
-                            <strong>Shown for 30 days</strong>
-                            <span>Your listing stays visible for 30 days after it is approved (until about {{ now()->addDays(30)->format('j M Y') }}). After that it is no longer shown; you can renew it from My Listings.</span>
-                        </div>
+                    {{-- (every listing has Platform Chat: the member accepts SoilnWater's role) --}}
+                    <div class="form-check ex-confirm ex-terms-check">
+                        <input class="form-check-input js-ex-terms" type="checkbox" id="exPlatformTerms" name="platform_terms" value="1" required>
+                        <label class="form-check-label" for="exPlatformTerms">{{ \App\Models\EduDonation::PLATFORM_TERMS }} <span class="ex-req">*</span></label>
+                        <p class="ex-field-error js-ex-terms-error d-none"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>Please tick this box to accept before submitting.</p>
                     </div>
+                    {{-- (how long it is shown: 30 days, unless the member took the seller membership) --}}
+                    @unless($sellerFee['member'] ?? false)
+                        <div class="ex-duration">
+                            <i class="fa-regular fa-calendar-check" aria-hidden="true"></i>
+                            <div>
+                                <strong>Shown for 30 days</strong>
+                                <span>Your listing stays visible for 30 days after it is approved (until about {{ now()->addDays(30)->format('j M Y') }}). After that it is no longer shown; you can renew it from My Listings.</span>
+                            </div>
+                        </div>
+                    @endunless
                     <div class="form-check ex-confirm">
                         <input class="form-check-input js-ex-confirm" type="checkbox" id="exConfirm" name="confirm" value="1" required>
                         <label class="form-check-label" for="exConfirm"><span data-ex-text data-text-wanted="I confirm that this request is genuine, that I need these items for educational use, and that the information provided is true and accurate.">I confirm that I own this item or have the authority to sell or exchange it, and the information provided is true and accurate.</span> I agree to the <a href="{{ route('frontend.terms.show', ['moduleKey' => 'edu_exchange']) }}" target="_blank" rel="noopener" class="ex-terms-link">Terms &amp; Conditions</a>. <span class="ex-req">*</span></label>
@@ -387,7 +392,7 @@
             {{-- A visitor who is not signed in: submitting asks them to sign in first --}}
             @include('frontend.edu-exchange.partials.signin-modal', ['text' => 'Sign in to your SoilnWater account to post your listing. You will come back to this page after signing in.'])
 
-            {{-- For Sale without the selling fee paid: the payment (QR) popup --}}
+            {{-- For Sale without the seller membership: the payment (QR) popup (pay for this listing, or take the membership) --}}
             @auth
                 @if (($sellerFee['mode'] ?? 'paid') !== 'paid')
                     @include('frontend.edu-exchange.partials.selling-fee-modal', ['fee' => $sellerFee])
@@ -449,4 +454,9 @@
 
 @push('scripts')
 <script src="{{ asset('assets/js/edu-exchange.js') }}?v={{ @filemtime(public_path('assets/js/edu-exchange.js')) }}" defer></script>
+@auth
+    @if (($sellerFee['mode'] ?? 'paid') !== 'paid')
+        <script src="{{ asset('assets/js/edu-seller-membership.js') }}?v={{ @filemtime(public_path('assets/js/edu-seller-membership.js')) }}" defer></script>
+    @endif
+@endauth
 @endpush

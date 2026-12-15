@@ -44,6 +44,7 @@ class PremiumPaymentSubmissionController extends Controller
                     'consultant' => 'fa-user-tie',
                     'service' => 'fa-screwdriver-wrench',
                     PremiumPaymentSubmission::TYPE_EDU_SELLER => 'fa-graduation-cap',
+                    PremiumPaymentSubmission::TYPE_EDU_SELL_POST, PremiumPaymentSubmission::TYPE_EDU_SHOP_POST => 'fa-tag',
                     default => 'fa-building',
                 };
 
@@ -134,9 +135,11 @@ class PremiumPaymentSubmissionController extends Controller
         }
 
         return response()->json([
-            'message' => $submission->isEduSellerFee()
-                ? 'Payment verified. The member can now post items For Sale in Edu Exchange.'
-                : 'Payment verified and profile marked as premium.',
+            'message' => match (true) {
+                $submission->isEduSellerFee() => 'Payment verified. The member can now post items For Sale in Edu Exchange.',
+                $submission->isEduListingFee() => 'Payment verified. Approve the listing itself to publish it.',
+                default => 'Payment verified and profile marked as premium.',
+            },
         ]);
     }
 
@@ -156,7 +159,7 @@ class PremiumPaymentSubmissionController extends Controller
         }
 
         return response()->json([
-            'message' => 'Payment proof declined.',
+            'message' => $submission->isEduListingFee() ? 'Payment proof declined, and the listing with it.' : 'Payment proof declined.',
         ]);
     }
 }

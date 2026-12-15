@@ -4,6 +4,9 @@
 
 @push('styles')
 <link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/institute-portal.css') }}">
+@if ($listingFee ?? null)
+<link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/premium-page.css') }}">
+@endif
 @endpush
 
 @section('content')
@@ -53,7 +56,7 @@
                     </button>
                 </div>
 
-                <form id="instMaterialForm" class="inst-mat-form" enctype="multipart/form-data" novalidate>
+                <form id="instMaterialForm" class="inst-mat-form" enctype="multipart/form-data" novalidate @if ($listingFee ?? null) data-ex-fee-rules="{{ json_encode(($listingFee['post'] ?? []) + ['member' => false]) }}" @endif>
                     @csrf
 
                     {{-- 1. Category, sell or donate --}}
@@ -244,16 +247,18 @@
                                 <label class="form-label" for="mat_mrp">Original price (MRP)</label>
                                 <div class="input-group">
                                     <span class="input-group-text">₹</span>
-                                    <input type="number" class="form-control" id="mat_mrp" name="mrp" min="0" step="0.01" placeholder="e.g. 750">
+                                    <input type="number" class="form-control" id="mat_mrp" name="mrp" min="0" step="0.01" placeholder="e.g. 750" data-ex-fee-original>
                                 </div>
                             </div>
                             <div class="col-md-4 js-mat-price-wrap">
                                 <label class="form-label" for="mat_price">Selling price <span class="text-danger">*</span></label>
                                 <div class="input-group inst-mat-price">
                                     <span class="input-group-text">₹</span>
-                                    <input type="number" class="form-control" id="mat_price" name="price" min="0" step="0.01" placeholder="e.g. 450">
+                                    <input type="number" class="form-control" id="mat_price" name="price" min="0" step="0.01" placeholder="e.g. 450" data-ex-fee-price>
                                 </div>
                                 <div class="inst-mat-off js-mat-off d-none"></div>
+                                {{-- (without the membership: the high price charge, when the price is far above the MRP; edu-seller-membership.js) --}}
+                                <div class="small mt-1 text-warning-emphasis js-ex-fee-note" hidden></div>
                             </div>
                             <div class="col-md-4 d-none js-mat-free-note">
                                 <span class="form-label d-block">Price</span>
@@ -379,4 +384,9 @@ window.instMaterialRoutes = {
 };
 </script>
 <script src="{{ \App\Support\AssetVersion::url('assets/js/institute-materials.js') }}"></script>
+{{-- A book seller without the seller membership: For Sale items are paid for one by one (the payment popup) --}}
+@if ($listingFee ?? null)
+    @include('frontend.edu-exchange.partials.selling-fee-modal', ['fee' => $listingFee, 'context' => 'listing'])
+    <script src="{{ \App\Support\AssetVersion::url('assets/js/edu-seller-membership.js') }}"></script>
+@endif
 @endpush

@@ -25,8 +25,21 @@ class BookSellerDashboardController extends Controller
         $newEnquiries = $institute->enquiries()->reorder()->where('status', 'new')->count();
         $totalEnquiries = $institute->enquiries()->reorder()->count();
 
+        // The Edu Exchange seller membership (the selling fee): offered in a popup once per login
+        // to a book seller who has not taken it (no restriction without it)
+        $user = $request->user();
+        $membership = null;
+        if ($user && $user->isBookSeller() && \App\Support\EduSellerFee::isRequired()) {
+            $membership = \App\Support\EduSellerFee::state($user);
+            $membership['popup'] = $membership['mode'] === 'can_submit' && ! $request->session()->get('edu_seller_popup_seen');
+            if ($membership['popup']) {
+                $request->session()->put('edu_seller_popup_seen', true);
+            }
+        }
+
         return view('backend.institute.book-seller.dashboard', [
             'institute' => $institute,
+            'membership' => $membership,
             'stats' => [
                 [
                     'label' => 'Live listings',

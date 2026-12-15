@@ -64,6 +64,8 @@ class EduDonationController extends Controller
             'donation' => $donation,
             'reviewer' => $donation->reviewed_by ? User::query()->find($donation->reviewed_by) : null,
             'openReports' => $donation->reports()->where('status', 'open')->count(),
+            // (a For Sale listing paid for on its own: its payment, confirmed with the listing)
+            'listingPayment' => $donation->mode === 'sale' ? \App\Support\EduListingFee::paymentFor($donation) : null,
             'canApprove' => $this->actorCan('approve'),
             'canDelete' => $this->actorCan('delete'),
         ]);
@@ -107,10 +109,17 @@ class EduDonationController extends Controller
         $note = trim((string) ($request->input('review_note') ?? $request->input('reason') ?? ''));
         $reviewer = $request->user();
 
+        // A For Sale listing paid for on its own: approving it confirms its payment, declining it
+        // declines the payment too (a declined payment cannot be approved)
+        $paymentProblem = \App\Support\EduListingFee::reviewWithListing($donation, $approved, $reviewer instanceof User ? $reviewer : null, $note ?: null);
+        if ($paymentProblem) {
+            return response()->json(['message' => $paymentProblem], 422);
+        }
+
         $donation->update([
             'approval_status' => $approved ? EduDonation::APPROVAL_APPROVED : EduDonation::APPROVAL_DECLINED,
-            // Shown for 30 days from approval (the member can renew it)
-            'expires_at' => $approved ? now()->addDays(EduDonation::SHOWN_FOR_DAYS) : $donation->expires_at,
+            // Shown for 30 days from approval (the member can renew it); no limit with the seller membership
+            'expires_at' => $approved ? EduDonation::shownUntilFor($donation->user) : $donation->expires_at,
             'reviewed_at' => now(),
             // (an employee reviewing is not in the users table)
             'reviewed_by' => $reviewer instanceof User ? $reviewer->id : null,

@@ -18,6 +18,26 @@
         </div>
     </div>
 
+    {{-- The Edu Exchange seller membership (the selling fee): only when it is charged --}}
+    @if($membership && ($membership['mode'] ?? '') !== 'paid')
+        <div class="chart-card mb-4 border-warning js-ex-membership-card">
+            @if($membership['mode'] === 'pending')
+                <div class="d-flex align-items-center gap-2"><i class="fa-solid fa-clock text-warning"></i><span>Your seller membership payment is under review. You will be notified once it is verified.</span></div>
+            @else
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                    <div class="d-flex align-items-start gap-3">
+                        <span class="text-warning fs-4"><i class="fa-solid fa-crown"></i></span>
+                        <div>
+                            <h5 class="mb-1">Edu Exchange Seller Membership</h5>
+                            <p class="mb-0 text-secondary small">One-time {{ $membership['formatted'] }}: post items For Sale on Edu Exchange with no 30-day limit on your listings.</p>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-warning js-ex-membership-open"><i class="fa-solid fa-crown me-1"></i> Take membership</button>
+                </div>
+            @endif
+        </div>
+    @endif
+
     <div class="row g-3 mb-4">
         @foreach($stats as $stat)
             <div class="col-md-6 col-xl-3">
@@ -82,3 +102,13 @@
     </div>
 </div>
 @endsection
+
+@if($membership && in_array($membership['mode'] ?? '', ['can_submit', 'pending'], true))
+    @push('styles')
+        <link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/premium-page.css') }}">
+    @endpush
+    @push('scripts')
+        @include('frontend.edu-exchange.partials.selling-fee-modal', ['fee' => $membership, 'context' => 'book_seller'])
+        <script src="{{ \App\Support\AssetVersion::url('assets/js/edu-seller-membership.js') }}" defer></script>
+    @endpush
+@endif

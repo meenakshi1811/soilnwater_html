@@ -7,10 +7,20 @@ use Illuminate\Support\Collection;
 
 class PremiumPrice extends Model
 {
-    public const TYPES = ['vendor', 'service', 'consultant', 'edu_seller'];
+    public const TYPES = ['vendor', 'service', 'consultant', 'edu_seller', 'edu_sell_post'];
 
     /** The first price of a type (the admin changes it under Premium Prices) */
-    private const DEFAULT_AMOUNTS = ['edu_seller' => 99.00];
+    private const DEFAULT_AMOUNTS = [
+        'edu_seller' => 99.00,
+        'edu_sell_post' => 29.00,
+        // (not prices: Edu Exchange's high price charge, a percentage of the selling price, and how far
+        // above the original price a selling price may go before it applies, in %; see EduListingFee)
+        'edu_sell_markup' => 5.00,
+        'edu_sell_markup_limit' => 60.00,
+    ];
+
+    /** Payment types priced by another type (a book seller's shop item: the per-listing price) */
+    private const PRICED_AS = ['edu_shop_post' => 'edu_sell_post'];
 
     protected $fillable = [
         'profile_type',
@@ -60,6 +70,13 @@ class PremiumPrice extends Model
                 'color' => 'green',
                 'description' => 'One-time platform fee a member pays before posting items For Sale in Edu Exchange (inactive: selling is free)',
             ],
+            'edu_sell_post' => [
+                'label' => 'Edu Exchange Sale Listing',
+                'singular' => 'Edu Exchange Sale Listing',
+                'icon' => 'fa-tag',
+                'color' => 'orange',
+                'description' => 'Fee per For Sale listing for members and book sellers without the seller membership (inactive: no per-listing fee)',
+            ],
             default => [
                 'label' => ucfirst($type),
                 'singular' => ucfirst($type),
@@ -95,6 +112,7 @@ class PremiumPrice extends Model
 
     public static function amountFor(string $type): float
     {
+        $type = self::PRICED_AS[$type] ?? $type;
         $price = self::query()->where('profile_type', $type)->first();
 
         if (! $price) {
