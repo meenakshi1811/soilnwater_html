@@ -9,20 +9,6 @@
   $dashboardUrl = $isEmployeeViewer ? $user->dashboardUrl() : \App\Support\UserDashboard::url($user);
   $logoutUrl = $isEmployeeViewer ? route('employee.logout') : route('logout');
   $isHomepage = request()->routeIs('frontend.index');
-  // Edu Exchange pages (a divider goes before the third link, between buying/selling and donating)
-  $eduExchangeLinks = [
-    ['label' => 'Browse Listings', 'route' => 'edu-exchange.index', 'icon' => 'fa-store'],
-    ['label' => 'Post a Listing', 'route' => 'edu-exchange.post', 'icon' => 'fa-plus'],
-    ['label' => 'Give Back to Education', 'route' => 'edu-exchange.give-back', 'icon' => 'fa-hand-holding-heart'],
-    ['label' => 'Donate an Item', 'route' => 'edu-exchange.donate', 'icon' => 'fa-heart'],
-  ];
-  // Shops and sellers of books, uniforms and stationery: sign up, or (a book seller) their portal
-  $bookSellerLink = null;
-  if (! $isSignedIn) {
-    $bookSellerLink = ['label' => 'Sell as a Book Seller', 'url' => route('register', ['role' => 'book_seller']), 'icon' => 'fa-store'];
-  } elseif ($user instanceof \App\Models\User && $user->isBookSeller()) {
-    $bookSellerLink = ['label' => 'My Book Seller Portal', 'url' => $dashboardUrl, 'icon' => 'fa-store'];
-  }
 @endphp
 
 <header class="header{{ $isHomepage ? ' header--homepage' : '' }}" id="frontendHeader">
@@ -31,23 +17,6 @@
     <img class="logo-icon" src="{{ asset('assets/images/logo_soilnwater.webp') }}" alt="">
     <span class="logo-wordmark"><span class="logo-wordmark__soil">Soil</span>n<span class="logo-wordmark__water">Water</span></span>
   </a>
-
-  {{-- Edu Exchange menu (on phones and tablets the same links are in the mobile menu below) --}}
-  <nav class="header-main-nav header-main-nav--edu" aria-label="Edu Exchange">
-    <div class="dropdown header-nav-dropdown">
-      <button class="header-nav-link dropdown-toggle{{ request()->routeIs('edu-exchange.*') ? ' is-active' : '' }}" type="button" id="navEduExchange" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">Edu Exchange</button>
-      <ul class="dropdown-menu" aria-labelledby="navEduExchange">
-        @foreach ($eduExchangeLinks as $link)
-          @if ($loop->index === 2)<li><hr class="dropdown-divider"></li>@endif
-          <li><a class="dropdown-item{{ request()->routeIs($link['route']) ? ' active' : '' }}" href="{{ route($link['route']) }}"><i class="fa-solid {{ $link['icon'] }} fa-fw me-2" aria-hidden="true"></i>{{ $link['label'] }}</a></li>
-        @endforeach
-        @if ($bookSellerLink)
-          <li><hr class="dropdown-divider"></li>
-          <li><a class="dropdown-item" href="{{ $bookSellerLink['url'] }}"><i class="fa-solid {{ $bookSellerLink['icon'] }} fa-fw me-2" aria-hidden="true"></i>{{ $bookSellerLink['label'] }}</a></li>
-        @endif
-      </ul>
-    </div>
-  </nav>
 
   <div class="header-right-cluster">
     <div class="header-actions header-actions-desktop">
@@ -104,15 +73,6 @@
       <button class="header-menu-close" type="button" data-bs-toggle="collapse" data-bs-target="#mobileHeaderMenu" aria-controls="mobileHeaderMenu" aria-expanded="true" aria-label="Close header menu">
         <i class="fa-solid fa-xmark"></i>
       </button>
-    </div>
-    <div class="header-mobile-group" role="group" aria-label="Edu Exchange">
-      <span class="header-mobile-group__title">Edu Exchange</span>
-      @foreach ($eduExchangeLinks as $link)
-        <a class="header-mobile-group__link{{ request()->routeIs($link['route']) ? ' is-active' : '' }}" href="{{ route($link['route']) }}"><i class="fa-solid {{ $link['icon'] }} fa-fw" aria-hidden="true"></i>{{ $link['label'] }}</a>
-      @endforeach
-      @if ($bookSellerLink)
-        <a class="header-mobile-group__link" href="{{ $bookSellerLink['url'] }}"><i class="fa-solid {{ $bookSellerLink['icon'] }} fa-fw" aria-hidden="true"></i>{{ $bookSellerLink['label'] }}</a>
-      @endif
     </div>
     @if($isSignedIn)
       <a class="btn-login" href="{{ $dashboardUrl }}">My Account</a>

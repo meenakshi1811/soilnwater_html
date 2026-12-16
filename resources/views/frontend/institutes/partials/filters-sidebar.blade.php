@@ -2,7 +2,7 @@
   <div class="vendors-sidebar__head">
     <div>
       <h2>Filters</h2>
-      <p class="vendors-sidebar__lead">Refine your school search.</p>
+      <p class="vendors-sidebar__lead">{{ ($allKinds ?? false) ? 'Refine your institution search.' : 'Refine your school search.' }}</p>
     </div>
     <button type="button" class="vendors-sidebar__reset" id="institutesMarketResetFilters">Reset All</button>
   </div>
@@ -12,7 +12,7 @@
       <label for="institutesMarketFilterSearch">Search</label>
       <div class="vendors-filter-search-wrap">
         <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-        <input id="institutesMarketFilterSearch" class="form-control" placeholder="{{ ($usesUniversity ?? false) ? 'Name, university or city...' : 'School name, board or city...' }}" value="{{ request('search', request('q')) }}">
+        <input id="institutesMarketFilterSearch" class="form-control" placeholder="{{ ($allKinds ?? false) ? 'Name, board, university or city...' : (($usesUniversity ?? false) ? 'Name, university or city...' : 'School name, board or city...') }}" value="{{ request('search', request('q')) }}">
       </div>
     </div>
 
@@ -37,9 +37,9 @@
     </div>
 
     <div class="vendors-filter-group">
-      <label for="institutesMarketFilterBoard">{{ ($usesUniversity ?? false) ? 'University' : 'Board' }}</label>
+      <label for="institutesMarketFilterBoard">{{ ($allKinds ?? false) ? 'Board / University' : (($usesUniversity ?? false) ? 'University' : 'Board') }}</label>
       <select id="institutesMarketFilterBoard" class="form-select">
-        <option value="">{{ ($usesUniversity ?? false) ? 'All universities' : 'All boards' }}</option>
+        <option value="">{{ ($allKinds ?? false) ? 'All boards & universities' : (($usesUniversity ?? false) ? 'All universities' : 'All boards') }}</option>
         @foreach ($boards as $board)
           <option value="{{ $board }}" @selected((string) request('board') === (string) $board)>{{ $board }}</option>
         @endforeach

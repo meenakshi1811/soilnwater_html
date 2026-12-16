@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
+use App\Models\EduDonation;
 use App\Models\Educator;
 use App\Models\EducatorNotice;
 use App\Models\Institute;
 use App\Models\InstituteJob;
+use App\Models\InstituteMaterial;
 use App\Models\InstituteNotice;
 use App\Models\InstituteScholarship;
 use App\Models\StudyMaterial;
@@ -18,6 +20,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -74,7 +77,7 @@ class EducationHubController extends Controller
             'stats' => [
                 ['label' => 'Study Materials', 'count' => (clone $publicMaterials)->count(), 'icon' => 'fa-book-open', 'tone' => 'blue', 'url' => route('study-materials.notes')],
                 ['label' => 'Teachers & Tutors', 'count' => Educator::query()->approved()->count(), 'icon' => 'fa-users', 'tone' => 'green', 'url' => route('educator.index')],
-                ['label' => 'Institutions', 'count' => Institute::query()->approved()->educational()->count(), 'icon' => 'fa-building-columns', 'tone' => 'purple', 'url' => route('schools.index')],
+                ['label' => 'Institutions', 'count' => Institute::query()->approved()->educational()->count(), 'icon' => 'fa-building-columns', 'tone' => 'purple', 'url' => route('institutions.index')],
                 ['label' => 'Jobs & Opportunities', 'count' => $this->openJobsQuery()->count(), 'icon' => 'fa-briefcase', 'tone' => 'orange', 'url' => route('education.jobs')],
             ],
             'trendingTabs' => $this->trendingTabs($publicMaterials, 10),
@@ -83,7 +86,30 @@ class EducationHubController extends Controller
             // (all active ones, newest first, moving upward in the box)
             'announcements' => $this->announcements()->take(50)->values(),
             'openJobsCount' => $this->openJobsQuery()->count(),
+            'eduExchangeStats' => $this->eduExchangeStats(),
         ]);
+    }
+
+    /**
+     * The Edu Exchange box's numbers, counted like the Edu Exchange page: the items listed (schools',
+     * shops' and members' listings for sale, donation or exchange), the free ones among them, and
+     * the requests (Wanted Items). Counted at most every 10 minutes.
+     *
+     * @return array{listings: int, donations: int, wanted: int}
+     */
+    private function eduExchangeStats(): array
+    {
+        return Cache::remember('education_hub.edu_exchange_stats', now()->addMinutes(10), function (): array {
+            $shopItems = fn () => InstituteMaterial::query()
+                ->publiclyVisible()
+                ->whereHas('institute', fn (Builder $institute) => $institute->where('status', 'approved'));
+
+            return [
+                'listings' => $shopItems()->count() + EduDonation::query()->offers()->publiclyVisible()->count(),
+                'donations' => $shopItems()->where('listing_type', 'donate')->count() + EduDonation::query()->donations()->publiclyVisible()->count(),
+                'wanted' => EduDonation::query()->requests()->publiclyVisible()->count(),
+            ];
+        });
     }
 
     /**

@@ -11,7 +11,7 @@
     $categories = [
         ['label' => 'School Education', 'icon' => 'fa-book-open', 'tone' => 'blue', 'url' => route('schools.index')],
         ['label' => 'College & University', 'icon' => 'fa-graduation-cap', 'tone' => 'green', 'url' => route('colleges.index')],
-        ['label' => 'Competitive Exams', 'icon' => 'fa-bullseye', 'tone' => 'purple', 'url' => route('institutes.index', ['type' => 'coaching'])],
+        ['label' => 'Institutes', 'icon' => 'fa-building-columns', 'tone' => 'purple', 'url' => route('institutes.index')],
         ['label' => 'Skill Development', 'icon' => 'fa-screwdriver-wrench', 'tone' => 'orange', 'url' => route('institutes.index', ['search' => 'skill'])],
         ['label' => 'Subjects', 'icon' => 'fa-atom', 'tone' => 'sky', 'url' => route('study-materials.library')],
         ['label' => 'Courses & Online Learning', 'icon' => 'fa-laptop', 'badge' => 'fa-play', 'tone' => 'rose', 'url' => route('institutes.index')],
@@ -60,7 +60,7 @@
     $heroChips = [
         ['label' => 'Study Materials', 'icon' => 'fa-book-open', 'tone' => 'blue', 'url' => route('study-materials.notes')],
         ['label' => 'Find Teachers', 'icon' => 'fa-users', 'tone' => 'purple', 'url' => route('educator.index')],
-        ['label' => 'Find Institutions', 'icon' => 'fa-building-columns', 'tone' => 'indigo', 'url' => route('schools.index')],
+        ['label' => 'Find Institutions', 'icon' => 'fa-building-columns', 'tone' => 'indigo', 'url' => route('institutions.index')],
         ['label' => 'Ask a Question', 'icon' => 'fa-circle-question', 'tone' => 'orange', 'url' => route('discussions.index')],
     ];
 
@@ -170,6 +170,45 @@
     </section>
 
     <div class="eh-container">
+        {{-- Edu Exchange: the books & uniforms marketplace (its listings, posting, donating, wanted items) --}}
+        @php
+            $exchangeStats = $eduExchangeStats ?? ['listings' => 0, 'donations' => 0, 'wanted' => 0];
+            $exchangeNumbers = [
+                ['count' => $exchangeStats['listings'], 'label' => 'Items Listed', 'icon' => 'fa-box-open', 'tone' => 'green'],
+                ['count' => $exchangeStats['donations'], 'label' => 'Free Donations', 'icon' => 'fa-hand-holding-heart', 'tone' => 'red'],
+                ['count' => $exchangeStats['wanted'], 'label' => 'Wanted Requests', 'icon' => 'fa-magnifying-glass', 'tone' => 'blue'],
+            ];
+        @endphp
+        <section class="eh-section eh-exchange" aria-labelledby="ehExchangeTitle">
+            <div class="eh-exchange__copy">
+                <span class="eh-exchange__eyebrow"><i class="fa-solid fa-arrow-right-arrow-left" aria-hidden="true"></i> Edu Exchange</span>
+                <h2 class="eh-exchange__title" id="ehExchangeTitle">Books, Uniforms, Stationery &amp; More</h2>
+                <p class="eh-exchange__text">Buy, sell, donate or exchange educational items with students, parents, teachers and institutions &mdash; <strong>New or Used.</strong></p>
+
+                {{-- (only once something is listed: no row of zeros on a new site) --}}
+                @if($exchangeStats['listings'] > 0)
+                    <ul class="eh-exchange__stats" aria-label="On Edu Exchange">
+                        @foreach($exchangeNumbers as $number)
+                            <li class="eh-exchange__stat">
+                                <span class="eh-exchange__stat-icon eh-exchange__stat-icon--{{ $number['tone'] }}" aria-hidden="true"><i class="fa-solid {{ $number['icon'] }}"></i></span>
+                                <span><strong>{{ $statCount($number['count']) }}</strong> {{ $number['label'] }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+
+                <div class="eh-exchange__actions">
+                    <a href="{{ route('edu-exchange.index') }}#ex-listings" class="eh-exbtn eh-exbtn--primary"><i class="fa-solid fa-store" aria-hidden="true"></i> Explore Edu Exchange Listings <i class="fa-solid fa-arrow-right eh-exbtn__arrow" aria-hidden="true"></i></a>
+                    <a href="{{ route('edu-exchange.post') }}" class="eh-exbtn eh-exbtn--green"><i class="fa-solid fa-plus" aria-hidden="true"></i> Post a Listing</a>
+                    <a href="{{ route('edu-exchange.give-back') }}" class="eh-exbtn eh-exbtn--red"><i class="fa-solid fa-heart" aria-hidden="true"></i> Donate Items</a>
+                    <a href="{{ route('edu-exchange.wanted') }}" class="eh-exbtn eh-exbtn--gray"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Wanted Items</a>
+                </div>
+            </div>
+            <div class="eh-exchange__media" aria-hidden="true">
+                <img src="{{ asset('assets/images/edu-exchange/hero-marketplace.webp') }}" alt="" loading="lazy" decoding="async">
+            </div>
+        </section>
+
         {{-- Explore by Category --}}
         <section class="eh-section" aria-labelledby="ehCategoriesTitle">
             <div class="eh-section__head">
@@ -280,7 +319,7 @@
             <section class="eh-card eh-panel" aria-labelledby="ehInstitutionsTitle">
                 <div class="eh-panel__head">
                     <h2 class="eh-panel__title" id="ehInstitutionsTitle"><i class="fa-solid fa-building-columns" aria-hidden="true"></i> Educational Institutions</h2>
-                    <a href="{{ route('schools.index') }}" class="eh-panel__more">View All <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                    <a href="{{ route('institutions.index') }}" class="eh-panel__more">View All <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
                 </div>
                 <ul class="eh-places">
                     @foreach($institutionRows as $row)

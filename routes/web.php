@@ -231,6 +231,8 @@ Route::post('/consultant/{slug}/enquiry', [ConsultantStoreController::class, 'se
 Route::post('/service/{slug}/services/{service}/enquiry', [ServiceProviderStoreController::class, 'sendServiceInquiry'])->name('service_provider.services.enquiry');
 Route::post('/service/{slug}/enquiry', [ServiceProviderStoreController::class, 'sendGeneralInquiry'])->name('service_provider.enquiry');
 
+// Every educational institution together (schools, colleges and institutes): the Education Hub's "View All"
+Route::get('/educational-institutions', [InstituteListingController::class, 'allIndex'])->name('institutions.index');
 Route::get('/schools', [InstituteListingController::class, 'schoolIndex'])->name('schools.index');
 Route::get('/schools/listings', [InstituteListingController::class, 'schoolListings'])->name('schools.listings');
 // (before /schools/{slug}, which would take "compare" for a school's address)

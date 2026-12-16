@@ -14,6 +14,15 @@ use Illuminate\View\View;
 
 class InstituteListingController extends Controller
 {
+    /** The "owner role" of the page listing every educational institution (schools, colleges and institutes) */
+    public const ALL = 'all';
+
+    /** /educational-institutions: every approved school, college and institute together */
+    public function allIndex(Request $request): View|JsonResponse
+    {
+        return $this->index($request, self::ALL);
+    }
+
     public function schoolIndex(Request $request): View|JsonResponse
     {
         return $this->index($request, 'school');
@@ -70,7 +79,7 @@ class InstituteListingController extends Controller
     {
         return array_merge($listingData, [
             'ownerRole' => $ownerRole,
-            'listingContext' => SchoolInstituteHelper::listingContext($ownerRole),
+            'listingContext' => $ownerRole === self::ALL ? 'institutions' : SchoolInstituteHelper::listingContext($ownerRole),
             'instituteStats' => $this->listingStats($ownerRole),
         ]);
     }
@@ -135,9 +144,7 @@ class InstituteListingController extends Controller
         // ("board" filter: the university for colleges and institutes, the board for schools)
         $affiliationColumn = $this->affiliationColumn($ownerRole);
 
-        $query = Institute::query()
-            ->approved()
-            ->forOwnerRole($ownerRole)
+        $query = $this->approvedFor($ownerRole)
             ->with(['user:id,name,profile_image,role']);
 
         // With the visitor's location (picked in the header, or the logged-in user's): each school's
@@ -173,7 +180,13 @@ class InstituteListingController extends Controller
         }
 
         if ($board !== '') {
-            $query->where($affiliationColumn, 'like', '%'.$board.'%');
+            if ($ownerRole === self::ALL) {
+                // (every kind: a school's board or a college's / institute's university)
+                $query->where(fn (Builder $q) => $q->where('board_affiliation', 'like', '%'.$board.'%')
+                    ->orWhere('university_affiliation', 'like', '%'.$board.'%'));
+            } else {
+                $query->where($affiliationColumn, 'like', '%'.$board.'%');
+            }
         }
 
         return match ($sort) {
@@ -191,7 +204,7 @@ class InstituteListingController extends Controller
      */
     private function listingStats(string $ownerRole = 'school'): array
     {
-        $approved = Institute::query()->approved()->forOwnerRole($ownerRole);
+        $approved = $this->approvedFor($ownerRole);
 
         return [
             'total' => (clone $approved)->count(),
@@ -204,9 +217,7 @@ class InstituteListingController extends Controller
      */
     private function availableCities(string $ownerRole = 'school'): Collection
     {
-        return Institute::query()
-            ->approved()
-            ->forOwnerRole($ownerRole)
+        return $this->approvedFor($ownerRole)
             ->whereNotNull('city')
             ->where('city', '!=', '')
             ->distinct()
@@ -221,9 +232,7 @@ class InstituteListingController extends Controller
      */
     private function availableTypes(string $ownerRole = 'school'): Collection
     {
-        return Institute::query()
-            ->approved()
-            ->forOwnerRole($ownerRole)
+        return $this->approvedFor($ownerRole)
             ->whereNotNull('institution_type')
             ->where('institution_type', '!=', '')
             ->distinct()
@@ -238,11 +247,19 @@ class InstituteListingController extends Controller
      */
     private function availableBoards(string $ownerRole = 'school'): Collection
     {
+        if ($ownerRole === self::ALL) {
+            // (every kind: the schools' boards and the colleges' / institutes' universities)
+            return $this->availableBoards('school')
+                ->merge($this->availableBoards('college'))
+                ->merge($this->availableBoards('institute'))
+                ->unique(fn (string $board) => mb_strtolower($board))
+                ->sort(SORT_NATURAL | SORT_FLAG_CASE)
+                ->values();
+        }
+
         $column = $this->affiliationColumn($ownerRole);
 
-        return Institute::query()
-            ->approved()
-            ->forOwnerRole($ownerRole)
+        return $this->approvedFor($ownerRole)
             ->whereNotNull($column)
             ->where($column, '!=', '')
             ->distinct()
@@ -250,6 +267,16 @@ class InstituteListingController extends Controller
             ->pluck($column)
             ->filter()
             ->values();
+    }
+
+    /** The approved listings of a kind (school, college or institute), or of every educational kind (ALL) */
+    private function approvedFor(string $ownerRole): Builder
+    {
+        $query = Institute::query()->approved();
+
+        return $ownerRole === self::ALL
+            ? $query->educational()
+            : $query->forOwnerRole($ownerRole);
     }
 
     /** Colleges and institutes are filtered by university, schools by board */

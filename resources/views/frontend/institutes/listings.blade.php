@@ -2,7 +2,9 @@
 
 @php
   $listingContext = $listingContext ?? 'schools';
-  $pageTitle = \App\Support\SchoolInstituteHelper::pluralForListing($listingContext);
+  // ("institutions": every school, college and institute together)
+  $allKinds = $listingContext === 'institutions';
+  $pageTitle = $allKinds ? 'Educational Institutions' : \App\Support\SchoolInstituteHelper::pluralForListing($listingContext);
 @endphp
 
 @section('meta_title', 'All '.$pageTitle.' | SoilnWater')
@@ -27,7 +29,7 @@
   data-preview-listing="0"
 >
   <div class="vendors-page__layout">
-    @include('frontend.institutes.partials.filters-sidebar', compact('cities', 'boards', 'hasLocation', 'locationDisplay') + ['usesUniversity' => \App\Models\Institute::roleUsesUniversity(\App\Support\SchoolInstituteHelper::roleForListing($listingContext))])
+    @include('frontend.institutes.partials.filters-sidebar', compact('cities', 'boards', 'hasLocation', 'locationDisplay', 'allKinds') + ['usesUniversity' => ! $allKinds && \App\Models\Institute::roleUsesUniversity(\App\Support\SchoolInstituteHelper::roleForListing($listingContext))])
 
     <main class="vendors-main">
       <section class="vendors-hero vendors-hero--compact">
@@ -37,7 +39,7 @@
             {{ $pageTitle }} Marketplace
           </span>
           <h1>All {{ $pageTitle }}</h1>
-          <p>Browse every approved {{ strtolower($pageTitle) }} listing on SoilnWater.</p>
+          <p>{{ $allKinds ? 'Browse every approved school, college and institute on SoilnWater.' : 'Browse every approved '.strtolower($pageTitle).' listing on SoilnWater.' }}</p>
         </div>
       </section>
 

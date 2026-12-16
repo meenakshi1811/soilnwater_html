@@ -70,7 +70,6 @@
                 <p class="ex-hero__subtitle">Books, Uniforms, Stationery, Dresses &amp; More</p>
                 <p class="ex-hero__text">A community marketplace for students, parents, teachers and institutions to share educational items — <strong>New or Used.</strong></p>
                 <div class="ex-hero__actions">
-                    <a href="#ex-listings" class="ex-btn ex-btn--green"><i class="fa-solid fa-store"></i>Browse Listings</a>
                     <a href="{{ route('edu-exchange.post') }}" class="ex-btn ex-btn--outline-green"><i class="fa-solid fa-plus"></i>Post a Listing</a>
                     <a href="{{ route('edu-exchange.give-back') }}" class="ex-btn ex-btn--outline-red"><i class="fa-solid fa-heart"></i>Donate Items</a>
                     <a href="{{ route('edu-exchange.wanted') }}" class="ex-btn ex-btn--outline-gray"><i class="fa-solid fa-magnifying-glass"></i>Wanted Items</a>
