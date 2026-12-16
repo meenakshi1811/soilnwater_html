@@ -171,6 +171,31 @@ class InstituteMaterial extends Model
         return $this->approval_status === self::APPROVAL_APPROVED && $this->status !== 'hidden';
     }
 
+    /**
+     * Platform Chat with the school or book seller while it is shown (not an associate seller's: the
+     * admin keeps that shop, with no login of its own to reply from)
+     */
+    public function canChat(): bool
+    {
+        $owner = $this->chatLister();
+
+        return $this->isPubliclyVisible() && $owner !== null && ! $this->institute->isAssociateSeller();
+    }
+
+    /** Who others chat with about it: the school's or book seller's account */
+    public function chatLister(): ?User
+    {
+        $this->loadMissing('institute.user');
+
+        return $this->institute?->user;
+    }
+
+    /** Where "Chat" starts a chat with the school or seller (null: no chat for it now) */
+    public function chatUrl(): ?string
+    {
+        return $this->canChat() ? route('edu-exchange.items.chat', $this) : null;
+    }
+
     public function isDonation(): bool
     {
         return $this->listing_type === 'donate';

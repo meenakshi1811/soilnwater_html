@@ -570,6 +570,9 @@
 }
 
 .ex-item__fav.is-on { color: var(--ex-red); }
+/* A card's chat icon (Platform Chat with the lister): under the Save icon */
+.ex-item__fav.ex-item__chat { color: var(--ex-green-dark, #15803d); }
+.ex-item__chat.is-busy { opacity: 0.6; pointer-events: none; }
 
 .ex-item__title {
   margin: 0.55rem 0 0.1rem;
@@ -2342,6 +2345,7 @@ a.ex-item__media { display: block; }
 
 .ex-item { position: relative; }
 .ex-item > .ex-item__fav { top: calc(0.55rem + 6px); right: calc(0.55rem + 6px); z-index: 2; }
+.ex-item > .ex-item__fav.ex-item__chat { top: calc(0.55rem + 40px); }
 .ex-item__fav:disabled { opacity: 0.6; }
 
 /* Save / Share / Report on an item's page */

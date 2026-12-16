@@ -340,6 +340,8 @@ Route::get('/education-hub/search', [EducationHubController::class, 'search'])->
 Route::get('/edu-exchange', [EduExchangeController::class, 'index'])->name('edu-exchange.index');
 Route::get('/edu-exchange/items/{material}', [EduExchangeController::class, 'show'])->whereNumber('material')->name('edu-exchange.items.show');
 Route::post('/edu-exchange/items/{material}/enquiry', [EduExchangeController::class, 'enquiry'])->whereNumber('material')->middleware(['auth', 'throttle:10,1'])->name('edu-exchange.items.enquiry');
+// Platform Chat with the school or book seller about an item
+Route::post('/edu-exchange/items/{material}/chat', [EduListingChatController::class, 'startForMaterial'])->whereNumber('material')->middleware(['auth', 'verified', 'chat.not_blocked', 'throttle:20,1'])->name('edu-exchange.items.chat');
 Route::get('/edu-exchange/give-back', [EduExchangeController::class, 'giveBack'])->name('edu-exchange.give-back');
 Route::get('/edu-exchange/post-listing', [EduExchangeController::class, 'postListing'])->name('edu-exchange.post');
 // Members' listings from Post a Listing (Sell, Donate, Exchange, Wanted): signed in, reviewed by an admin

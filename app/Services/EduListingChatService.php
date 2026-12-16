@@ -6,6 +6,7 @@ use App\Events\Discussion\TopicCreated;
 use App\Models\DiscussionTopic;
 use App\Models\EduDonation;
 use App\Models\EduListingChat;
+use App\Models\InstituteMaterial;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -25,15 +26,18 @@ class EduListingChatService
      * The buyer's chat about the listing: the one already open, or a new one. Returns the
      * conversation (topic) to open in the widget.
      */
-    public function open(EduDonation $listing, User $buyer): DiscussionTopic
+    public function open(EduDonation|InstituteMaterial $listing, User $buyer): DiscussionTopic
     {
+        // (a member's listing, or a school's / book seller's item)
+        $column = $listing instanceof EduDonation ? 'edu_donation_id' : 'institute_material_id';
+
         // (now and then, so expired chats go even where the daily task is not set up)
         if (random_int(1, 20) === 1) {
             $this->purgeExpired(25);
         }
 
         $existing = EduListingChat::query()
-            ->where('edu_donation_id', $listing->id)
+            ->where($column, $listing->id)
             ->where('buyer_id', $buyer->id)
             ->where('expires_at', '>', now())
             ->latest('id')
@@ -42,13 +46,12 @@ class EduListingChatService
             return $topic;
         }
 
-        $listing->loadMissing('user');
-        $lister = $listing->user;
+        $lister = $listing->chatLister();
         abort_unless($lister, 404);
         $expiresAt = now()->addDays(EduListingChat::CHAT_DAYS);
         $buyerName = $buyer->full_name ?: $buyer->name ?: 'A member';
 
-        [$group, $topic] = DB::transaction(function () use ($listing, $buyer, $lister, $expiresAt): array {
+        [$group, $topic] = DB::transaction(function () use ($listing, $column, $buyer, $lister, $expiresAt): array {
             // The private group: the buyer and the lister only (added directly: the lister chose
             // Platform Chat, so no invitation to accept)
             $group = DiscussionTopic::query()->create([
@@ -70,7 +73,7 @@ class EduListingChatService
             ]);
 
             EduListingChat::query()->create([
-                'edu_donation_id' => $listing->id,
+                $column => $listing->id,
                 'buyer_id' => $buyer->id,
                 'lister_id' => $lister->id,
                 'group_topic_id' => $group->id,

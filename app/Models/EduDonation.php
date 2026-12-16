@@ -207,6 +207,18 @@ class EduDonation extends Model
         return $this->isPubliclyVisible();
     }
 
+    /** Who others chat with about it */
+    public function chatLister(): ?User
+    {
+        return $this->user;
+    }
+
+    /** Where "Chat" starts a chat with the lister (null: no chat for it now) */
+    public function chatUrl(): ?string
+    {
+        return $this->canChat() ? route('edu-exchange.listings.chat', $this) : null;
+    }
+
     public function enquiries(): HasMany
     {
         return $this->hasMany(EduDonationEnquiry::class)->latest();

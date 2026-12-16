@@ -19,6 +19,12 @@ class PremiumPrice extends Model
         'edu_sell_markup_limit' => 60.00,
     ];
 
+    /**
+     * Off until an admin turns them on (Admin > Edu Exchange > Selling Fee): Edu Exchange's seller
+     * membership, fee per listing and high price charge; selling is free meanwhile
+     */
+    public const OFF_BY_DEFAULT = ['edu_seller', 'edu_sell_post', 'edu_sell_markup'];
+
     /** Payment types priced by another type (a book seller's shop item: the per-listing price) */
     private const PRICED_AS = ['edu_shop_post' => 'edu_sell_post'];
 
@@ -97,7 +103,7 @@ class PremiumPrice extends Model
         foreach (self::TYPES as $type) {
             self::query()->firstOrCreate(
                 ['profile_type' => $type],
-                ['amount' => self::DEFAULT_AMOUNTS[$type] ?? 999.00, 'is_active' => true]
+                ['amount' => self::DEFAULT_AMOUNTS[$type] ?? 999.00, 'is_active' => ! in_array($type, self::OFF_BY_DEFAULT, true)]
             );
         }
 
@@ -118,7 +124,7 @@ class PremiumPrice extends Model
         if (! $price) {
             $price = self::query()->firstOrCreate(
                 ['profile_type' => $type],
-                ['amount' => self::DEFAULT_AMOUNTS[$type] ?? 999.00, 'is_active' => true]
+                ['amount' => self::DEFAULT_AMOUNTS[$type] ?? 999.00, 'is_active' => ! in_array($type, self::OFF_BY_DEFAULT, true)]
             );
         }
 

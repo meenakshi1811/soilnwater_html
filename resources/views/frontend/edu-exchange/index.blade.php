@@ -230,11 +230,22 @@
                                 [$priceText, $priceClass] = $item->cardPrice();
                                 $saveKey = \App\Models\EduFavourite::kindOf($item).':'.$item->getKey();
                                 $isSaved = isset($savedKeys[$saveKey]);
+                                // Platform Chat with the lister (not on one's own items)
+                                $chatUrl = $item->chatUrl();
+                                if ($chatUrl && auth()->check() && $item->chatLister()?->id === auth()->id()) {
+                                    $chatUrl = null;
+                                }
                             @endphp
                             <article class="ex-card ex-item">
                                 <button type="button" class="ex-item__fav{{ $isSaved ? ' is-on' : '' }}" data-ex-save="{{ $saveKey }}" data-ex-url="{{ route('edu-exchange.saved.toggle') }}" data-ex-signed-in="{{ auth()->check() ? '1' : '0' }}" aria-pressed="{{ $isSaved ? 'true' : 'false' }}" aria-label="Save {{ $item->title }}" title="Save">
                                     <i class="{{ $isSaved ? 'fa-solid' : 'fa-regular' }} fa-bookmark" aria-hidden="true"></i>
                                 </button>
+                                @if ($chatUrl)
+                                    {{-- Chat with the lister: a private chat in SoilnWater Chat (edu-exchange.js), under the Save icon --}}
+                                    <button type="button" class="ex-item__fav ex-item__chat js-ex-platform-chat-start" data-url="{{ $chatUrl }}" data-signed-in="{{ auth()->check() ? '1' : '0' }}" data-signin-text="Please sign in first to chat with the {{ $item instanceof \App\Models\EduDonation ? 'member' : 'seller' }} on SoilnWater." title="Chat with the {{ $item instanceof \App\Models\EduDonation ? 'member' : 'seller' }}" aria-label="Chat about {{ $item->title }}">
+                                        <i class="fa-solid fa-comment-dots" aria-hidden="true"></i>
+                                    </button>
+                                @endif
                                 <a href="{{ $item->publicUrl() }}" class="ex-item__media" aria-label="{{ $item->title }}">
                                     <span class="ex-badge {{ $badgeClass }}">{{ $badgeText }}</span>
                                     @if ($item->coverUrl())

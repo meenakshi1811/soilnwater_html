@@ -121,6 +121,13 @@
                     @else
                         <a href="#enquire" class="ex-btn ex-btn--green ex-btn--lg ex-btn--block"><i class="fa-solid fa-hand-pointer"></i>I'm interested</a>
                     @endif
+                    {{-- Platform Chat with the school or book seller: a private chat in SoilnWater Chat, deleted after 30 days --}}
+                    @if($material->chatUrl() && ! (auth()->check() && $material->chatLister()?->id === auth()->id()))
+                        <button type="button" class="ex-btn ex-btn--outline-green ex-btn--block js-ex-platform-chat-start" data-url="{{ $material->chatUrl() }}" data-signed-in="{{ auth()->check() ? '1' : '0' }}" data-signin-text="Please sign in first to chat with this {{ strtolower($sellerKind) }} on SoilnWater.">
+                            <i class="fa-solid fa-comment-dots" aria-hidden="true"></i>Chat on SoilnWater
+                        </button>
+                        <p class="ex-chat-disclaimer ex-chat-disclaimer--compact"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>{{ \App\Models\EduDonation::PLATFORM_CHAT_DISCLAIMER }}</p>
+                    @endif
                     @if($phone || $whatsapp)
                         <div class="ex-pdp__quick">
                             @if($phone)
