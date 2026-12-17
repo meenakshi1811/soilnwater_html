@@ -70,12 +70,14 @@ class BookSellerController extends InstituteController
             : null;
 
         $institute = DB::transaction(function () use ($validated, $logo): Institute {
-            // The account behind it, which never signs in: a made-up email (the users table needs one)
-            // and an unknown random password; the shop's own email and phone go on the seller profile
+            // The account behind it, which never signs in (an unknown random password). It gets the
+            // shop's email and phone when no other account has them; otherwise a made-up email (the
+            // users table needs one) and no phone. The seller profile always keeps the shop's own.
             $user = User::query()->create([
                 'name' => $validated['institution_name'],
                 'full_name' => $validated['institution_name'],
-                'email' => 'associate-seller-'.Str::lower(Str::random(16)).'@associate.soilnwater.invalid',
+                'email' => User::associateSellerEmail($validated['email'] ?? null),
+                'phone_number' => User::freePhoneNumber($validated['phone']),
                 'password' => Hash::make(Str::random(48)),
                 'role' => 'book_seller',
                 'whatsapp_number' => $validated['whatsapp'] ?? null,

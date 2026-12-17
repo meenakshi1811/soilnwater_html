@@ -4,6 +4,7 @@ namespace App\Http\Controllers\BookSeller;
 
 use App\Http\Controllers\Controller;
 use App\Models\Institute;
+use App\Models\User;
 use App\Support\InstituteFileUploader;
 use App\Support\ManagedInstitute;
 use App\Support\ProfilePhoneNumbers;
@@ -11,6 +12,7 @@ use App\Support\SchoolInstituteHelper;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -97,7 +99,8 @@ class BookSellerProfileController extends Controller
             'phone' => ProfilePhoneNumbers::primary($phones),
             'phone_numbers' => $phones,
             'whatsapp' => $validated['whatsapp_number'] ?? null,
-            'email' => $validated['email'] ?? $user?->email,
+            // (never an associate account's made-up email)
+            'email' => $validated['email'] ?? (User::isPlaceholderEmail($user?->email) ? null : $user?->email),
             'website_url' => $validated['website_url'] ?? null,
             'address' => $validated['address'],
             'city' => $validated['city'],
@@ -109,8 +112,8 @@ class BookSellerProfileController extends Controller
         ]);
 
         if ($user) {
-            // (an associate seller's account never signs in: its phone stays on the shop only, as
-            // the number may be another account's)
+            // (an associate seller's account never signs in: it takes the shop's phone and email
+            // only when no other account has them, else the phone stays on the shop only)
             $phoneChanged = $institute->is_associate ? false : ProfilePhoneNumbers::applyToUser($user, $phones);
             $userUpdate = [
                 'name' => $validated['institution_name'],
@@ -120,6 +123,19 @@ class BookSellerProfileController extends Controller
                 'city' => $validated['city'],
                 'pincode' => $validated['pincode'],
             ];
+            if ($institute->is_associate) {
+                $freePhone = User::freePhoneNumber($validated['phone'], $user->id);
+                if ($freePhone !== null) {
+                    $userUpdate['phone_number'] = $freePhone;
+                }
+                if (filled($validated['email'] ?? null)
+                    && Str::lower($validated['email']) !== Str::lower((string) $user->email)) {
+                    $email = User::associateSellerEmail($validated['email'], $user->id);
+                    if (! User::isPlaceholderEmail($email)) {
+                        $userUpdate['email'] = $email;
+                    }
+                }
+            }
             if ($phoneChanged && ! $byAdmin) {
                 $userUpdate['phone_verified_at'] = null;
             }

@@ -279,6 +279,45 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->isBookSeller() && (bool) $this->institute?->is_associate;
     }
 
+    /** The made-up email an associate seller's account gets when the shop's own email is not free */
+    public static function isPlaceholderEmail(?string $email): bool
+    {
+        return $email !== null && Str::endsWith(Str::lower($email), '@associate.soilnwater.invalid');
+    }
+
+    /**
+     * The email for an associate seller's account: the shop's email when given and no other account
+     * has it, else a made-up one (the users table needs an email, and emails are unique).
+     */
+    public static function associateSellerEmail(?string $email, ?int $ignoreUserId = null): string
+    {
+        $email = Str::lower(trim((string) $email));
+        if ($email !== '' && ! static::isPlaceholderEmail($email) && ! static::query()
+            ->whereRaw('LOWER(email) = ?', [$email])
+            ->when($ignoreUserId, fn ($query) => $query->whereKeyNot($ignoreUserId))
+            ->exists()) {
+            return $email;
+        }
+
+        return 'associate-seller-'.Str::lower(Str::random(16)).'@associate.soilnwater.invalid';
+    }
+
+    /** The phone number when no other account has it, else null */
+    public static function freePhoneNumber(?string $phone, ?int $ignoreUserId = null): ?string
+    {
+        $phone = trim((string) $phone);
+        if ($phone === '') {
+            return null;
+        }
+
+        $taken = static::query()
+            ->where('phone_number', $phone)
+            ->when($ignoreUserId, fn ($query) => $query->whereKeyNot($ignoreUserId))
+            ->exists();
+
+        return $taken ? null : $phone;
+    }
+
     /** A school, college or institute (not a book seller) */
     public function isEducationalInstitution(): bool
     {
