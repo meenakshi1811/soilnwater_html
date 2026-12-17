@@ -4,6 +4,7 @@
 
 @section('content')
 <div class="container py-5">
+    <div class="snw-back-line">@include('frontend.partials.back-button', ['fallback' => route($listingContext.'.index')])</div>
     <h1 class="h3 fw-bold mb-2">{{ 'Compare '.strtolower(\App\Support\SchoolInstituteHelper::pluralForListing($listingContext)) }}</h1>
     <p class="text-secondary mb-4">Side-by-side view of profiles you added from the compare button (up to 3).</p>
 

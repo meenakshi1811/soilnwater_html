@@ -33,7 +33,7 @@
   data-has-location="{{ $hasLocation ? '1' : '0' }}"
   data-preview-listing="0"
 >
-  @include('frontend.marketplace.partials.breadcrumb', ['module' => 'educators', 'current' => 'All Listings'])
+  @include('frontend.marketplace.partials.breadcrumb', ['module' => 'educators', 'current' => 'All Listings', 'backFallback' => route('education.hub')])
 
   <div class="vendors-page__layout">
     <aside class="vendors-sidebar">

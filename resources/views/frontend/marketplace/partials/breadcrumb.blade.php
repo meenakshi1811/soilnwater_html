@@ -24,6 +24,10 @@
 @endphp
 
 <nav class="marketplace-breadcrumb" aria-label="Breadcrumb">
+    {{-- (a Back button first, when the page asks for one) --}}
+    @isset($backFallback)
+        @include('frontend.partials.back-button', ['fallback' => $backFallback])
+    @endisset
     <a href="{{ route('frontend.index') }}" class="marketplace-breadcrumb__link">
         <i class="fa-solid fa-house" aria-hidden="true"></i>
         <span>Home</span>

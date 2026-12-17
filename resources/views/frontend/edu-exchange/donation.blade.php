@@ -53,7 +53,8 @@
 <div class="ex-page ex-pdp-page">
     {{-- Breadcrumb band --}}
     <div class="ex-pdp-band">
-        <div class="ex-container">
+        <div class="ex-container ex-backrow">
+            @include('frontend.edu-exchange.partials.back-link', ['fallback' => $crumb[1]])
             <nav class="ex-breadcrumb" aria-label="Breadcrumb">
                 <a href="{{ route('edu-exchange.index') }}"><i class="fa-solid fa-store" aria-hidden="true"></i> Edu Exchange</a>
                 <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>

@@ -11,6 +11,7 @@
 <div class="eh-page eh-notices-page">
     <div class="eh-container">
         <nav class="eh-crumbs" aria-label="Breadcrumb">
+            @include('frontend.partials.back-button', ['fallback' => route('education.hub')])
             <a href="{{ route('education.hub') }}"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i> Education Hub</a>
             <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
             <span aria-current="page">Announcements &amp; Notices</span>

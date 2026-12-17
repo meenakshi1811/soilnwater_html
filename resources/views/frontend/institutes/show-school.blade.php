@@ -68,6 +68,7 @@
     @endif
 
     <nav class="sch-breadcrumb" aria-label="Breadcrumb">
+      @include('frontend.partials.back-button', ['fallback' => route($listingIndexRoute)])
       <a href="{{ route('frontend.index') }}"><i class="fa-solid fa-house" aria-hidden="true"></i> Home</a>
       <span class="sch-breadcrumb__sep" aria-hidden="true">›</span>
       <a href="{{ route($listingIndexRoute) }}">{{ $listingSectionLabel }}</a>

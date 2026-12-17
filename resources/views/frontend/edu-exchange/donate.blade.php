@@ -72,6 +72,20 @@
 @endphp
 
 <div class="ex-page">
+    {{-- Back button and breadcrumb --}}
+    <div class="ex-pdp-band ex-backband">
+        <div class="ex-container ex-backrow">
+            @include('frontend.edu-exchange.partials.back-link', ['fallback' => route('edu-exchange.give-back')])
+            <nav class="ex-breadcrumb" aria-label="Breadcrumb">
+                <a href="{{ route('edu-exchange.index') }}"><i class="fa-solid fa-store" aria-hidden="true"></i> Edu Exchange</a>
+                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                <a href="{{ route('edu-exchange.give-back') }}">Give Back to Education</a>
+                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                <span>Donate or Request</span>
+            </nav>
+        </div>
+    </div>
+
     {{-- Hero --}}
     <section class="ex-hero ex-hero--wide-art">
         <div class="ex-container ex-hero__inner">

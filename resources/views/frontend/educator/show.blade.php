@@ -128,6 +128,7 @@
     @endif
 
     <nav class="edu-breadcrumb" aria-label="Breadcrumb">
+      @include('frontend.partials.back-button', ['fallback' => route('educator.index')])
       <a href="{{ route('frontend.index') }}"><i class="fa-solid fa-house" aria-hidden="true"></i> Home</a>
       <span class="edu-breadcrumb__sep" aria-hidden="true">›</span>
       <a href="{{ route('educator.index') }}">Teachers &amp; Tutors</a>

@@ -56,6 +56,7 @@
         @endif
 
         <nav class="sm-breadcrumb sm-show-breadcrumb" aria-label="Breadcrumb">
+            @include('frontend.partials.back-button', ['fallback' => route('study-materials.notes')])
             @foreach($material->breadcrumbTrail() as $crumb)
                 @if($loop->last)
                     <span aria-current="page">{{ $crumb['label'] }}</span>

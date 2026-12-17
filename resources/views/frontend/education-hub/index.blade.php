@@ -12,9 +12,11 @@
         ['label' => 'School Education', 'icon' => 'fa-book-open', 'tone' => 'blue', 'url' => route('schools.index')],
         ['label' => 'College & University', 'icon' => 'fa-graduation-cap', 'tone' => 'green', 'url' => route('colleges.index')],
         ['label' => 'Institutes', 'icon' => 'fa-building-columns', 'tone' => 'purple', 'url' => route('institutes.index')],
-        ['label' => 'Skill Development', 'icon' => 'fa-screwdriver-wrench', 'tone' => 'orange', 'url' => route('institutes.index', ['search' => 'skill'])],
-        ['label' => 'Subjects', 'icon' => 'fa-atom', 'tone' => 'sky', 'url' => route('study-materials.library')],
-        ['label' => 'Courses & Online Learning', 'icon' => 'fa-laptop', 'badge' => 'fa-play', 'tone' => 'rose', 'url' => route('institutes.index')],
+        // (skill and professional courses: the ones institutes offer, on the Courses page)
+        ['label' => 'Skill Development', 'icon' => 'fa-screwdriver-wrench', 'tone' => 'orange', 'url' => route('education.courses', ['kind' => 'institute'])],
+        // (the study materials, with the Subject filter)
+        ['label' => 'Subjects', 'icon' => 'fa-atom', 'tone' => 'sky', 'url' => route('study-materials.notes')],
+        ['label' => 'Courses & Online Learning', 'icon' => 'fa-laptop', 'badge' => 'fa-play', 'tone' => 'rose', 'url' => route('education.courses')],
         ['label' => 'Scholarships & Opportunities', 'icon' => 'fa-trophy', 'tone' => 'amber', 'url' => route('education.scholarships')],
         ['label' => 'Community & Discussion', 'icon' => 'fa-users', 'tone' => 'teal', 'url' => route('community.index')],
     ];
@@ -32,7 +34,7 @@
         ['label' => 'Courses & Learning', 'icon' => 'fa-graduation-cap', 'items' => [
             ['label' => 'Coaching Institutes', 'url' => route('institutes.index', ['type' => 'coaching'])],
             ['label' => 'Colleges & Universities', 'url' => route('colleges.index')],
-            ['label' => 'Skill Development', 'url' => route('institutes.index', ['search' => 'skill'])],
+            ['label' => 'Skill Development', 'url' => route('education.courses', ['kind' => 'institute'])],
             ['label' => 'All Institutes', 'url' => route('institutes.index')],
         ]],
         ['label' => 'Teachers & Tutors', 'icon' => 'fa-chalkboard-user', 'url' => route('educator.index')],
@@ -91,7 +93,7 @@
             </button>
             <ul class="eh-nav__list" id="ehNavList">
                 <li class="eh-nav__item">
-                    <details class="eh-nav__dropdown">
+                    <details class="eh-nav__dropdown" id="ehAllCategories">
                         <summary class="eh-nav__link eh-nav__link--all">
                             <i class="fa-solid fa-bars" aria-hidden="true"></i>
                             <span>All Categories</span>
@@ -136,6 +138,7 @@
         <div class="eh-hero__bg" style="--eh-hero-photo: url('{{ $heroPhoto }}')" aria-hidden="true"></div>
         <div class="eh-container eh-hero__inner">
             <div class="eh-hero__copy">
+                <div class="snw-back-line">@include('frontend.partials.back-button', ['fallback' => route('frontend.index')])</div>
                 <h1 class="eh-hero__title" id="ehHeroTitle">Your Learning Journey <span>Starts Here!</span></h1>
                 <p class="eh-hero__text">Discover quality study materials, connect with teachers, explore institutions and build your future with SoilnWater.</p>
 
@@ -183,6 +186,8 @@
             <div class="eh-exchange__copy">
                 <span class="eh-exchange__eyebrow"><i class="fa-solid fa-arrow-right-arrow-left" aria-hidden="true"></i> Edu Exchange</span>
                 <h2 class="eh-exchange__title" id="ehExchangeTitle">Books, Uniforms, Stationery &amp; More</h2>
+                {{-- Edu Exchange's tagline (also on the Edu Exchange page) --}}
+                <p class="eh-exchange__tagline"><i class="fa-solid fa-quote-left" aria-hidden="true"></i> One Student's Unused Books Can Be Another Student's Opportunity.</p>
                 <p class="eh-exchange__text">Buy, sell, donate or exchange educational items with students, parents, teachers and institutions &mdash; <strong>New or Used.</strong></p>
 
                 {{-- (only once something is listed: no row of zeros on a new site) --}}
@@ -213,7 +218,7 @@
         <section class="eh-section" aria-labelledby="ehCategoriesTitle">
             <div class="eh-section__head">
                 <h2 class="eh-section__title" id="ehCategoriesTitle">Explore by Category</h2>
-                <a href="{{ route('study-materials.library') }}" class="eh-section__more">View All Categories <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                <a href="#ehAllCategories" class="eh-section__more js-eh-open-categories">View All Categories <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
             </div>
             <div class="eh-categories">
                 @foreach($categories as $category)
@@ -461,6 +466,26 @@
                 }
             });
         }
+        // "View All Categories": opens the menu's All Categories list (every category, Edu Exchange too)
+        var allCategories = document.getElementById('ehAllCategories');
+        document.querySelectorAll('.js-eh-open-categories').forEach(function (link) {
+            link.addEventListener('click', function (event) {
+                if (!allCategories) {
+                    return;
+                }
+                event.preventDefault();
+                // (not passed on: the click-elsewhere handlers above would close it again)
+                event.stopPropagation();
+                setOpen(true);
+                allCategories.open = true;
+                (nav || allCategories).scrollIntoView({ behavior: 'smooth', block: 'start' });
+                var summary = allCategories.querySelector('summary');
+                if (summary) {
+                    summary.focus({ preventScroll: true });
+                }
+            });
+        });
+
         document.addEventListener('keydown', function (event) {
             if (event.key === 'Escape') {
                 menus.forEach(function (menu) {

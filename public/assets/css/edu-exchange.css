@@ -209,6 +209,19 @@
   font-weight: 800;
 }
 
+/* the tagline: a quote in green, under the subtitle */
+.ex-hero__tagline {
+  max-width: 520px;
+  margin: 0 0 0.45rem;
+  font-size: clamp(0.92rem, 1.2vw, 1.05rem);
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--ex-green-dark);
+}
+
+.ex-hero__tagline .fa-quote-left { margin-right: 0.15rem; font-size: 0.8em; opacity: 0.7; }
+
 .ex-hero__text {
   max-width: 520px;
   margin: 0 0 1rem;
@@ -1644,6 +1657,49 @@ a.ex-item__media { display: block; }
 .ex-breadcrumb a:hover { color: var(--ex-green-deep); }
 .ex-breadcrumb > i { font-size: 0.6rem; color: #94a3b8; }
 .ex-breadcrumb > span { color: var(--ex-navy); font-weight: 600; }
+
+/* The Back button beside the breadcrumb, on every Edu Exchange page */
+.ex-backrow {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem 0.85rem;
+}
+
+.ex-backrow .ex-breadcrumb { flex: 1 1 auto; min-width: 0; }
+
+.ex-back {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.32rem 0.8rem;
+  border: 1px solid var(--ex-green-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ex-green-dark);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.ex-back:hover,
+.ex-back:focus-visible {
+  border-color: var(--ex-green-dark);
+  background: var(--ex-green-dark);
+  color: #fff;
+}
+
+.ex-back i { font-size: 0.75rem; }
+
+/* (above a hero: one band with it, no line between them) */
+.ex-pdp-band.ex-backband { border-bottom: 0; }
+
+@media (max-width: 575.98px) {
+  .ex-backrow { align-items: flex-start; }
+  .ex-backrow .ex-back { margin-top: 0.6rem; }
+}
 
 .ex-pdp-alert {
   display: flex;

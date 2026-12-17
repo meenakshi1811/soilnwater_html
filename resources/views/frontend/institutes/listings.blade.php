@@ -34,6 +34,7 @@
     <main class="vendors-main">
       <section class="vendors-hero vendors-hero--compact">
         <div class="vendors-hero__intro">
+          <div class="snw-back-line">@include('frontend.partials.back-button', ['fallback' => route('education.hub')])</div>
           <span class="vendors-hero__eyebrow">
             <span class="vendors-hero__eyebrow-icon" aria-hidden="true"><i class="fa-solid fa-school"></i></span>
             {{ $pageTitle }} Marketplace

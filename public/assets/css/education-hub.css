@@ -2890,6 +2890,23 @@
   color: var(--eh-navy);
 }
 
+/* the tagline: a quote in green, under the title */
+.eh-exchange__tagline {
+  max-width: 36rem;
+  margin: 0;
+  font-size: 1rem;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--eh-green-dark);
+}
+
+.eh-exchange__tagline .fa-quote-left {
+  margin-right: 0.15rem;
+  font-size: 0.8em;
+  opacity: 0.7;
+}
+
 .eh-exchange__text {
   max-width: 36rem;
   margin: 0;

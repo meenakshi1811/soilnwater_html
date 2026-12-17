@@ -58,6 +58,7 @@
 >
     <div class="container-fluid sm-notes-container">
         <nav class="sm-breadcrumb" aria-label="Breadcrumb">
+            @include('frontend.partials.back-button', ['fallback' => route('education.hub')])
             <a href="{{ route('frontend.index') }}">Home</a>
             <span aria-hidden="true">›</span>
             <a href="{{ route('study-materials.library') }}">Study Materials Library</a>

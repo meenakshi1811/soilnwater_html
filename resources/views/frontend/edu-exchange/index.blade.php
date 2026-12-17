@@ -61,6 +61,18 @@
 @endphp
 
 <div class="ex-page">
+    {{-- Back button and breadcrumb --}}
+    <div class="ex-pdp-band ex-backband">
+        <div class="ex-container ex-backrow">
+            @include('frontend.edu-exchange.partials.back-link', ['fallback' => route('education.hub')])
+            <nav class="ex-breadcrumb" aria-label="Breadcrumb">
+                <a href="{{ route('education.hub') }}"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i> Education Hub</a>
+                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                <span>Edu Exchange</span>
+            </nav>
+        </div>
+    </div>
+
     {{-- Hero --}}
     <section class="ex-hero">
         <div class="ex-container ex-hero__inner">
@@ -68,6 +80,8 @@
                 <span class="ex-hero__badge"><i class="fa-solid fa-leaf"></i>Edu Exchange</span>
                 <h1 class="ex-hero__title">Buy <span class="ex-dot">•</span> Sell <span class="ex-dot">•</span> Donate <span class="ex-dot">•</span> Exchange</h1>
                 <p class="ex-hero__subtitle">Books, Uniforms, Stationery, Dresses &amp; More</p>
+                {{-- Edu Exchange's tagline (also in the Education Hub's Edu Exchange box) --}}
+                <p class="ex-hero__tagline"><i class="fa-solid fa-quote-left" aria-hidden="true"></i> One Student's Unused Books Can Be Another Student's Opportunity.</p>
                 <p class="ex-hero__text">A community marketplace for students, parents, teachers and institutions to share educational items — <strong>New or Used.</strong></p>
                 <div class="ex-hero__actions">
                     <a href="{{ route('edu-exchange.post') }}" class="ex-btn ex-btn--outline-green"><i class="fa-solid fa-plus"></i>Post a Listing</a>
