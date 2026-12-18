@@ -2188,6 +2188,21 @@
   }
 }
 
+/* Small phones (320-575px): a chip's label goes onto two lines instead of running out of its
+   half-width box ("Find Institutions") */
+@media (max-width: 575px) {
+  .eh-chip {
+    min-width: 0;
+    white-space: normal;
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  .eh-chip i {
+    flex-shrink: 0;
+  }
+}
+
 /* ---------- Big screens: teachers, institutions and announcements grow with the screen ----------
    (the boxes get wide; their photos, text, tiles and buttons grow with them, so there is no empty
    band between the text and the button or arrow) */
@@ -3126,6 +3141,16 @@
   /* (the main button on its own row) */
   .eh-exchange__actions .eh-exbtn--primary {
     flex-basis: 100%;
+  }
+}
+
+/* Small phones (320-575px): a long label ("Explore Edu Exchange Listings") goes onto two lines
+   instead of running out of the box */
+@media (max-width: 575px) {
+  .eh-exchange__actions .eh-exbtn {
+    min-width: 0;
+    white-space: normal;
+    text-align: center;
   }
 }
 
