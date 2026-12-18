@@ -3085,6 +3085,10 @@
     font-size: 0.88rem;
   }
 
+  .eh-exchange__tagline {
+    font-size: 0.92rem;
+  }
+
   /* the three numbers side by side, each number above its name */
   .eh-exchange__stats {
     display: grid;

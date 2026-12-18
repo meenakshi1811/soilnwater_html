@@ -170,7 +170,7 @@
                             <label class="ex-label" for="exDonDescription"><span data-donate="Description" data-request="Item Details">Description</span> <span class="ex-req">*</span></label>
                             @include('frontend.edu-exchange.partials.editor', ['id' => 'exDonDescription', 'name' => 'description', 'max' => 800, 'placeholder' => 'Mention details such as class, subject, edition, quantity, condition, etc.'])
                         </div>
-                        <div class="ex-row mb-0" style="grid-template-columns: minmax(0, 1fr) auto; align-items: end;">
+                        <div class="ex-row ex-row--cond-qty mb-0">
                             <div>
                                 <span class="ex-label"><span data-donate="Item Condition" data-request="Acceptable Condition">Item Condition</span> <span class="ex-req">*</span></span>
                                 <div class="ex-radios" style="gap: 0.5rem;">

@@ -458,8 +458,13 @@
   .ex-filters__search { grid-column: 1 / -1; }
 }
 
-@media (max-width: 575.98px) {
+/* (two a row from small tablets down: four were too narrow for "Type: Buy / Donate / Exchange") */
+@media (max-width: 767.98px) {
   .ex-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 575.98px) {
+  .ex-filters__search .ex-btn { padding: 0 1rem; }
 }
 
 /* ---------- Marketplace body ---------- */
@@ -624,6 +629,19 @@
 }
 
 .ex-item__actions .ex-btn { padding: 0.4rem 0.3rem; font-size: 0.68rem; }
+
+/* Phones, two cards a row: the buttons one under the other ("View Details" did not fit beside "Enquire") */
+@media (max-width: 575.98px) {
+  .ex-item__actions { grid-template-columns: minmax(0, 1fr); }
+  .ex-item__actions .ex-btn { padding: 0.45rem 0.3rem; font-size: 0.72rem; }
+}
+
+/* Laptops (1300–1699px), six cards a row beside the side cards: the cards are as narrow as on a
+   phone, so the buttons go one under the other there too (wider screens keep them side by side) */
+@media (min-width: 1300px) and (max-width: 1699.98px) {
+  .ex-market .ex-item__actions { grid-template-columns: minmax(0, 1fr); }
+  .ex-market .ex-item__actions .ex-btn { padding: 0.42rem 0.3rem; font-size: 0.72rem; }
+}
 
 /* Promise strip under the listings */
 .ex-promises {
@@ -799,6 +817,11 @@
 .ex-panel__more { font-size: 0.82rem; font-weight: 700; color: var(--ex-green-dark); white-space: nowrap; }
 .ex-panel__more i { margin-left: 0.2rem; font-size: 0.72rem; }
 
+/* Phones: the button(s) go under the title when they do not fit beside it (Wanted Items, Campaigns, Stories) */
+@media (max-width: 767.98px) {
+  .ex-panel__head { flex-wrap: wrap; align-items: flex-start; gap: 0.6rem 1rem; }
+}
+
 .ex-give {
   padding: 0.9rem 1rem 1rem;
   border: 1px solid var(--ex-green-line);
@@ -928,6 +951,17 @@
 }
 
 .ex-request__count { display: block; margin-top: 0.3rem; font-size: clamp(0.74rem, 0.9vw, 0.9rem); color: var(--ex-text); }
+
+/* Phones: the "Needs …" pill and count under the title, not squeezing it from the right */
+@media (max-width: 575.98px) {
+  .ex-request { grid-template-columns: 64px minmax(0, 1fr); align-items: start; gap: 0.35rem 0.75rem; }
+  .ex-request__thumb { grid-row: span 2; height: 56px; }
+  .ex-request__need { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem; text-align: left; }
+  .ex-request__count { margin-top: 0; }
+  /* (the empty row: its text, then the button under it) */
+  .ex-requests .ex-request--empty { grid-template-columns: minmax(0, 1fr); }
+  .ex-request--empty .ex-request__need { grid-column: 1; }
+}
 
 .ex-story {
   display: grid;
@@ -1083,9 +1117,16 @@
 .ex-row--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ex-row--qty { grid-template-columns: 150px minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; }
 
+/* Donate form: the item condition, with the quantity on its right */
+.ex-row--cond-qty { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+
 @media (max-width: 767.98px) {
   .ex-row--2, .ex-row--3 { grid-template-columns: 1fr; }
   .ex-row--qty { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 575.98px) {
+  .ex-row--cond-qty { grid-template-columns: minmax(0, 1fr); }
 }
 
 .ex-hint { margin: 0; font-size: 0.76rem; color: var(--ex-muted); }
@@ -2013,7 +2054,7 @@ a.ex-item__media { display: block; }
 }
 
 .ex-pdp__specs dt { margin: 0; font-size: 0.85rem; font-weight: 500; color: var(--ex-muted); }
-.ex-pdp__specs dd { margin: 0; font-size: 0.88rem; font-weight: 700; color: var(--ex-navy); text-align: right; }
+.ex-pdp__specs dd { margin: 0; min-width: 0; font-size: 0.88rem; font-weight: 700; color: var(--ex-navy); text-align: right; overflow-wrap: anywhere; }
 
 @media (max-width: 575.98px) {
   .ex-pdp__specs { grid-template-columns: minmax(0, 1fr); }
@@ -2366,7 +2407,16 @@ a.ex-item__media { display: block; }
 /* Wanted Items (/edu-exchange/wanted): members' approved requests */
 .ex-wanted-filters { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)) auto; gap: 0.75rem; align-items: end; padding: 1rem; margin-top: 1.25rem; }
 .ex-wanted-filters .ex-label { margin-bottom: 0.3rem; }
-@media (max-width: 767.98px) { .ex-wanted-filters { grid-template-columns: 1fr; } }
+/* Tablets: the search on its own row, the three choices under it, then the buttons */
+@media (max-width: 991.98px) {
+  .ex-wanted-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ex-wanted-filters > :first-child,
+  .ex-wanted-filters > :last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 767.98px) {
+  .ex-wanted-filters { grid-template-columns: 1fr; }
+  .ex-wanted-filters > :last-child .ex-btn { flex: 1 1 0; }
+}
 .ex-wanted-empty { padding: 2.5rem 1.25rem; margin-top: 1.25rem; text-align: center; }
 .ex-wanted-empty i { font-size: 2rem; color: var(--ex-muted); margin-bottom: 0.75rem; }
 .ex-wanted-empty h2 { font-family: 'Manrope', sans-serif; font-size: 1.2rem; font-weight: 800; color: var(--ex-navy); }
@@ -2395,7 +2445,7 @@ a.ex-item__media { display: block; }
   margin-top: 0.6rem;
 }
 .ex-more-filters__grid .ex-btn { height: 40px; justify-content: center; }
-@media (max-width: 575.98px) {
+@media (max-width: 767.98px) {
   .ex-more-filters__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 

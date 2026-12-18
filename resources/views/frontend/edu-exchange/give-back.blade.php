@@ -106,7 +106,8 @@
             <section class="ex-card ex-panel">
                 <div class="ex-panel__head">
                     <h2 class="ex-panel__title"><img src="{{ asset('assets/images/edu-exchange/icon-requests.webp') }}" alt="" class="ex-pic">Donation Requests</h2>
-                    <a href="{{ route('edu-exchange.wanted') }}" class="ex-panel__more">View All <i class="fa-solid fa-arrow-right"></i></a>
+                    {{-- (Wanted Items with only the donation requests, as this box shows) --}}
+                    <a href="{{ route('edu-exchange.wanted', ['kind' => 'donation']) }}" class="ex-panel__more">View All <i class="fa-solid fa-arrow-right"></i></a>
                 </div>
                 <div class="ex-requests">
                     @forelse ($requests as $item)
