@@ -292,17 +292,22 @@ class EduListingController extends Controller
     }
 
     /** Success Stories: completed donations and fulfilled requests */
-    public function stories(): View
+    public function stories(Request $request): View|JsonResponse
     {
-        return view('frontend.edu-exchange.stories', [
-            'stories' => EduDonation::query()
-                ->whereIn('mode', ['donate', 'request'])
-                ->where('approval_status', EduDonation::APPROVAL_APPROVED)
-                ->where('status', 'closed')
-                ->with('user')
-                ->orderByDesc(DB::raw('coalesce(completed_at, updated_at)'))
-                ->paginate(18),
-        ]);
+        $stories = EduDonation::query()
+            ->whereIn('mode', ['donate', 'request'])
+            ->where('approval_status', EduDonation::APPROVAL_APPROVED)
+            ->where('status', 'closed')
+            ->with('user')
+            ->orderByDesc(DB::raw('coalesce(completed_at, updated_at)'))
+            ->paginate(18);
+
+        // (the next cards, as the visitor scrolls)
+        if (\App\Support\EduExchangeScroll::wants($request)) {
+            return \App\Support\EduExchangeScroll::response($stories, 'frontend.edu-exchange.partials.story-card', 'item');
+        }
+
+        return view('frontend.edu-exchange.stories', ['stories' => $stories]);
     }
 
     /** The listing a Save / Report button is about: kind (material | listing) and id */

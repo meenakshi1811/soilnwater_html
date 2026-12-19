@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Frontend;
 use App\Http\Controllers\Controller;
 use App\Models\EduDonation;
 use App\Models\EduDonationCampaign;
+use App\Support\EduExchangeScroll;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
@@ -14,7 +17,7 @@ use Illuminate\View\View;
  */
 class EduCampaignController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View|JsonResponse
     {
         $today = now()->toDateString();
 
@@ -26,6 +29,11 @@ class EduCampaignController extends Controller
             ->orderByRaw('ends_on is null, ends_on')
             ->latest('id')
             ->paginate(12);
+
+        // (the next cards, as the visitor scrolls)
+        if (EduExchangeScroll::wants($request)) {
+            return EduExchangeScroll::response($campaigns, 'frontend.edu-exchange.partials.campaign-card', 'campaign');
+        }
 
         return view('frontend.edu-exchange.campaigns', ['campaigns' => $campaigns]);
     }

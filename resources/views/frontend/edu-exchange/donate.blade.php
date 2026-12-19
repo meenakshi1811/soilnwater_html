@@ -132,6 +132,11 @@
                                 <a href="{{ route('edu-exchange.donate') }}" class="ms-1 fw-normal">Donate without a campaign</a></div>
                         </div>
                     @endif
+                    {{-- Request Donation only (hidden while donating): items only, no money --}}
+                    <div class="ex-money-note" role="note">
+                        <i class="fa-solid fa-ban" aria-hidden="true"></i>
+                        <div><strong>Money donation requests are not allowed.</strong> {{ \Illuminate\Support\Str::after(\App\Models\EduDonation::NO_MONEY_REQUESTS, 'not allowed. ') }}</div>
+                    </div>
                     {{-- 1. Details --}}
                     <section class="ex-step">
                         <h2 class="ex-step__title"><span class="ex-step__num">1</span><span data-donate="Donation Details" data-request="Request Details">Donation Details</span></h2>

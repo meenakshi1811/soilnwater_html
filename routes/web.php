@@ -345,6 +345,8 @@ Route::post('/edu-exchange/items/{material}/enquiry', [EduExchangeController::cl
 // Platform Chat with the school or book seller about an item
 Route::post('/edu-exchange/items/{material}/chat', [EduListingChatController::class, 'startForMaterial'])->whereNumber('material')->middleware(['auth', 'verified', 'chat.not_blocked', 'throttle:20,1'])->name('edu-exchange.items.chat');
 Route::get('/edu-exchange/give-back', [EduExchangeController::class, 'giveBack'])->name('edu-exchange.give-back');
+// Give Back's own list: the free items, or the donation requests (?show=requests)
+Route::get('/edu-exchange/give-back/items', [EduExchangeController::class, 'giveBackItems'])->name('edu-exchange.give-back.items');
 Route::get('/edu-exchange/post-listing', [EduExchangeController::class, 'postListing'])->name('edu-exchange.post');
 // Members' listings from Post a Listing (Sell, Donate, Exchange, Wanted): signed in, reviewed by an admin
 Route::post('/edu-exchange/post-listing', [EduListingController::class, 'store'])->middleware(['auth', 'throttle:10,1'])->name('edu-exchange.post.store');

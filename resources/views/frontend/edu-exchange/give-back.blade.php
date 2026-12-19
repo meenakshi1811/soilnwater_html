@@ -8,17 +8,19 @@
 
 @section('content')
 @php
-    // Live content (EduExchangeController::giveBack): members' approved requests, the latest
-    // completed donation / request as a success story, and the impact numbers (cached 10 minutes)
+    // Live content (EduExchangeController::giveBack): the newest free items, members' approved
+    // requests, the latest completed donation / request as a success story, and the impact numbers.
+    // Each tile opens its category's free items (cat: an EduExchangeCategories key, with the count
+    // of free items now) and has a Donate button (type: the donate form's item type).
     $donateTypes = [
-        ['title' => 'Books', 'type' => 'book', 'img' => 'give-books', 'text' => '(Textbooks, Reference, Story Books)', 'icon' => 'fa-book', 'tone' => 'orange'],
-        ['title' => 'Uniforms & Dresses', 'type' => 'uniform', 'img' => 'give-uniforms', 'text' => '(School / College)', 'icon' => 'fa-shirt', 'tone' => 'blue'],
-        ['title' => 'Stationery', 'type' => 'stationery', 'img' => 'give-stationery', 'text' => '(Notebooks, Pens, Art Supplies)', 'icon' => 'fa-pencil', 'tone' => 'amber'],
-        ['title' => 'Study Equipment', 'type' => 'equipment', 'img' => 'give-equipment', 'text' => '(Calculators, Tablets, Accessories)', 'icon' => 'fa-laptop', 'tone' => 'slate'],
-        ['title' => 'Lab & Science Kits', 'type' => 'other', 'img' => 'give-lab', 'text' => '(For Schools & Labs)', 'icon' => 'fa-flask', 'tone' => 'purple'],
-        ['title' => 'Sports Items', 'type' => 'other', 'img' => 'give-sports', 'text' => '(Balls, Kits, Accessories)', 'icon' => 'fa-futbol', 'tone' => 'orange'],
-        ['title' => 'School Essentials', 'type' => 'other', 'img' => 'give-essentials', 'text' => '(Bags, Lunch Boxes, Water Bottles)', 'icon' => 'fa-bag-shopping', 'tone' => 'blue'],
-        ['title' => 'Other Items', 'type' => 'other', 'img' => 'give-others', 'text' => '(Teaching Aids, Furniture, etc.)', 'icon' => 'fa-ellipsis', 'tone' => 'sky'],
+        ['title' => 'Books', 'type' => 'book', 'cat' => 'book', 'img' => 'give-books', 'text' => '(Textbooks, Reference, Story Books)', 'icon' => 'fa-book', 'tone' => 'orange'],
+        ['title' => 'Uniforms & Dresses', 'type' => 'uniform', 'cat' => 'uniform', 'img' => 'give-uniforms', 'text' => '(School / College)', 'icon' => 'fa-shirt', 'tone' => 'blue'],
+        ['title' => 'Stationery', 'type' => 'stationery', 'cat' => 'stationery', 'img' => 'give-stationery', 'text' => '(Notebooks, Pens, Art Supplies)', 'icon' => 'fa-pencil', 'tone' => 'amber'],
+        ['title' => 'Study Equipment', 'type' => 'equipment', 'cat' => 'equipment', 'img' => 'give-equipment', 'text' => '(Calculators, Tablets, Accessories)', 'icon' => 'fa-laptop', 'tone' => 'slate'],
+        ['title' => 'Lab & Science Kits', 'type' => 'other', 'cat' => 'lab', 'img' => 'give-lab', 'text' => '(For Schools & Labs)', 'icon' => 'fa-flask', 'tone' => 'purple'],
+        ['title' => 'Sports Items', 'type' => 'other', 'cat' => 'sports', 'img' => 'give-sports', 'text' => '(Balls, Kits, Accessories)', 'icon' => 'fa-futbol', 'tone' => 'orange'],
+        ['title' => 'School Essentials', 'type' => 'other', 'cat' => 'essentials', 'img' => 'give-essentials', 'text' => '(Bags, Lunch Boxes, Water Bottles)', 'icon' => 'fa-bag-shopping', 'tone' => 'blue'],
+        ['title' => 'Other Items', 'type' => 'other', 'cat' => 'other', 'img' => 'give-others', 'text' => '(Teaching Aids, Furniture, etc.)', 'icon' => 'fa-ellipsis', 'tone' => 'sky'],
     ];
 
     $requestOrg = fn ($item) => match ($item->donation_for) {
@@ -77,17 +79,45 @@
         <section class="ex-section ex-give">
             <div class="ex-give__head">
                 <h2>Donate Educational Items</h2>
-                <p>Choose what you want to donate and help a student continue their learning journey.</p>
+                <p>Tap a category to see the free items available, or Donate to give your own and help a student continue their learning journey.</p>
             </div>
             <div class="ex-give__grid">
                 @foreach ($donateTypes as $type)
-                    <a href="{{ route('edu-exchange.donate', ['type' => $type['type']]) }}" class="ex-give__item">
+                    @php $freeCount = (int) ($freeCounts[$type['cat']] ?? 0); @endphp
+                    {{-- (the whole tile opens the free items; the Donate button sits above that link) --}}
+                    <div class="ex-give__item">
                         <img src="{{ asset('assets/images/edu-exchange/'.$type['img'].'.webp') }}" alt="" class="ex-pic">
-                        <strong>{{ $type['title'] }}</strong>
+                        <a href="{{ route('edu-exchange.give-back.items', ['category' => $type['cat']]) }}" class="ex-give__link"><strong>{{ $type['title'] }}</strong></a>
                         <span>{{ $type['text'] }}</span>
-                    </a>
+                        <span class="ex-give__count{{ $freeCount > 0 ? ' has-items' : '' }}">{{ $freeCount > 0 ? number_format($freeCount).' free '.($freeCount === 1 ? 'item' : 'items') : 'No free items yet' }}</span>
+                        <a href="{{ route('edu-exchange.donate', ['type' => $type['type']]) }}" class="ex-give__donate" aria-label="Donate {{ $type['title'] }}"><i class="fa-solid fa-plus" aria-hidden="true"></i>Donate</a>
+                    </div>
                 @endforeach
             </div>
+        </section>
+
+        {{-- Available for Free: the newest free items (they are in Edu Exchange's Marketplace too) --}}
+        <section class="ex-card ex-panel ex-free" id="free-items">
+            <div class="ex-panel__head">
+                <h2 class="ex-panel__title"><i class="fa-solid fa-gift" aria-hidden="true"></i>Available for Free</h2>
+                @if ($free->total() > 0)
+                    <a href="{{ route('edu-exchange.give-back.items') }}" class="ex-panel__more">View All ({{ number_format($free->total()) }}) <i class="fa-solid fa-arrow-right"></i></a>
+                @endif
+            </div>
+            @if ($free->isEmpty())
+                <div class="ex-empty ex-empty--compact">
+                    <i class="fa-solid fa-gift" aria-hidden="true"></i>
+                    <h3>No free items right now</h3>
+                    <p>Have books, uniforms or stationery you no longer need? Donate them and a student nearby can use them.</p>
+                    <a href="{{ route('edu-exchange.donate') }}" class="ex-btn ex-btn--outline-green"><i class="fa-solid fa-plus"></i>Donate an Item</a>
+                </div>
+            @else
+                <div class="ex-listings">
+                    @foreach ($free as $item)
+                        @include('frontend.edu-exchange.partials.listing-card', ['item' => $item, 'savedKeys' => $savedKeys])
+                    @endforeach
+                </div>
+            @endif
         </section>
 
         <div class="ex-trio">
@@ -106,8 +136,8 @@
             <section class="ex-card ex-panel">
                 <div class="ex-panel__head">
                     <h2 class="ex-panel__title"><img src="{{ asset('assets/images/edu-exchange/icon-requests.webp') }}" alt="" class="ex-pic">Donation Requests</h2>
-                    {{-- (Wanted Items with only the donation requests, as this box shows) --}}
-                    <a href="{{ route('edu-exchange.wanted', ['kind' => 'donation']) }}" class="ex-panel__more">View All <i class="fa-solid fa-arrow-right"></i></a>
+                    {{-- (Give Back's own list of donation requests: Wanted listings looking to buy stay in Edu Exchange) --}}
+                    <a href="{{ route('edu-exchange.give-back.items', ['show' => 'requests']) }}" class="ex-panel__more">View All <i class="fa-solid fa-arrow-right"></i></a>
                 </div>
                 <div class="ex-requests">
                     @forelse ($requests as $item)
@@ -187,4 +217,10 @@
         </section>
     </div>
 </div>
+
+@include('frontend.edu-exchange.partials.signin-modal', ['text' => 'Please sign in first to save items. Saved items are kept under My Listings.'])
 @endsection
+
+@push('scripts')
+<script src="{{ asset('assets/js/edu-exchange.js') }}?v={{ @filemtime(public_path('assets/js/edu-exchange.js')) }}" defer></script>
+@endpush

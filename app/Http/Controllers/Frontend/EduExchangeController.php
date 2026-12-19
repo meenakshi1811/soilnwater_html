@@ -30,7 +30,7 @@ use Illuminate\View\View;
  */
 class EduExchangeController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|JsonResponse
     {
         $filters = [
             'category' => $request->string('category')->toString(),
@@ -64,6 +64,13 @@ class EduExchangeController extends Controller
         $members = $seller === null ? $this->filteredMemberListings($filters) : null;
 
         $listings = $this->mixedListings($materials, $members, $filters['sort'] === 'recent');
+
+        // (the next cards, as the visitor scrolls)
+        if (\App\Support\EduExchangeScroll::wants($request)) {
+            return \App\Support\EduExchangeScroll::response($listings, 'frontend.edu-exchange.partials.listing-card', 'item', [
+                'savedKeys' => EduFavourite::keysFor($request->user()),
+            ]);
+        }
 
         // The cities that have listings (schools' and sellers', and members'), for the Location filter
         $cities = Institute::query()
@@ -267,7 +274,7 @@ class EduExchangeController extends Controller
      * ones first, then the newest (or, "Recently added", simply the newest). One query of ids over
      * both tables, then each page's records.
      */
-    private function mixedListings(?Builder $materials, ?Builder $members, bool $recent): \Illuminate\Pagination\LengthAwarePaginator
+    private function mixedListings(?Builder $materials, ?Builder $members, bool $recent, int $perPage = 18): \Illuminate\Pagination\LengthAwarePaginator
     {
         $parts = [];
         if ($materials) {
@@ -288,7 +295,7 @@ class EduExchangeController extends Controller
         }
 
         if ($parts === []) {
-            return new \Illuminate\Pagination\LengthAwarePaginator([], 0, 18, \Illuminate\Pagination\Paginator::resolveCurrentPage(), [
+            return new \Illuminate\Pagination\LengthAwarePaginator([], 0, $perPage, \Illuminate\Pagination\Paginator::resolveCurrentPage(), [
                 'path' => \Illuminate\Pagination\Paginator::resolveCurrentPath(),
             ]);
         }
@@ -303,7 +310,7 @@ class EduExchangeController extends Controller
             ->orderBy('rank_order')
             ->orderByDesc('sort_at')
             ->orderByDesc('id')
-            ->paginate(18)
+            ->paginate($perPage)
             ->withQueryString();
 
         $rows = collect($page->items());
@@ -351,13 +358,139 @@ class EduExchangeController extends Controller
                 + $this->visibleListings()->where('listing_type', 'donate')->count(),
         ]);
 
+        $freeFilters = $this->freeFilters();
+
         return view('frontend.edu-exchange.give-back', [
             // (donation requests only: Wanted listings looking to buy stay in Edu Exchange)
             'requests' => EduDonation::query()->donationRequests()->publiclyVisible()->with('user')->latest()->limit(3)->get(),
             'story' => $completed()->with('user')->orderByDesc(DB::raw('coalesce(completed_at, updated_at)'))->first(),
             'storyCount' => $completed()->count(),
             'impact' => $impact,
+            // Available for Free: the newest free items (members' and schools' / sellers'), one row
+            'free' => $this->mixedListings($this->filteredMaterials($freeFilters, null), $this->filteredMemberListings($freeFilters), false, 6),
+            'freeCounts' => $this->freeCountsByCategory(),
+            'savedKeys' => EduFavourite::keysFor(auth()->user()),
         ]);
+    }
+
+    /**
+     * Give Back's own list (from its "View All" links and category tiles): the free items, members'
+     * donations and schools' / sellers' free listings, or the donation requests (?show=requests),
+     * by category, city and search. Free items also stay in Edu Exchange's Marketplace.
+     */
+    public function giveBackItems(Request $request): View|JsonResponse
+    {
+        $show = $request->string('show')->toString() === 'requests' ? 'requests' : 'free';
+        $category = $request->string('category')->toString();
+        $filters = [
+            'category' => EduExchangeCategories::exists($category) ? $category : '',
+            'city' => trim($request->string('city')->toString()),
+            'q' => trim($request->string('q')->toString()),
+        ];
+
+        if ($show === 'requests') {
+            $query = EduDonation::query()->donationRequests()->publiclyVisible()->with('user');
+            if ($filters['category'] !== '') {
+                $query->where('item_type', $filters['category']);
+            }
+            if ($filters['city'] !== '') {
+                $query->where('city', $filters['city']);
+            }
+            if ($filters['q'] !== '') {
+                $like = $this->like($filters['q']);
+                $query->where(fn (Builder $search) => $search->where('title', 'like', $like)->orWhere('description', 'like', $like)->orWhere('city', 'like', $like));
+            }
+
+            $items = $query->latest()->paginate(18)->withQueryString();
+        } else {
+            $free = $this->freeFilters($filters);
+            $items = $this->mixedListings($this->filteredMaterials($free, null), $this->filteredMemberListings($free), false);
+        }
+
+        $savedKeys = EduFavourite::keysFor($request->user());
+
+        // (the next cards, as the visitor scrolls)
+        if (\App\Support\EduExchangeScroll::wants($request)) {
+            return $show === 'requests'
+                ? \App\Support\EduExchangeScroll::response($items, 'frontend.edu-exchange.partials.wanted-card', 'item')
+                : \App\Support\EduExchangeScroll::response($items, 'frontend.edu-exchange.partials.listing-card', 'item', ['savedKeys' => $savedKeys]);
+        }
+
+        // The cities that have free items, or requests, for the City filter
+        $cities = $show === 'requests'
+            ? EduDonation::query()->donationRequests()->publiclyVisible()->distinct()->pluck('city')
+            : Institute::query()
+                ->where('status', 'approved')
+                ->whereHas('materials', fn (Builder $materials) => $materials->publiclyVisible()->where('listing_type', 'donate'))
+                ->distinct()
+                ->pluck('city')
+                ->merge(EduDonation::query()->donations()->publiclyVisible()->distinct()->pluck('city'));
+
+        return view('frontend.edu-exchange.give-back-items', [
+            'show' => $show,
+            'items' => $items,
+            'filters' => $filters,
+            'cities' => $cities->filter()->unique()->sort()->values(),
+            'categoryOptions' => EduExchangeCategories::options(),
+            'savedKeys' => $savedKeys,
+        ]);
+    }
+
+    /**
+     * The Marketplace filters for free items only (filteredMaterials / filteredMemberListings)
+     *
+     * @param  array{category?: string, city?: string, q?: string}  $filters
+     * @return array<string, mixed>
+     */
+    private function freeFilters(array $filters = []): array
+    {
+        return [
+            'category' => $filters['category'] ?? '',
+            'subcategory' => '',
+            'condition' => '',
+            'type' => 'donate',
+            'usage' => '',
+            'price_min' => null,
+            'price_max' => null,
+            'class' => '',
+            'school' => '',
+            'board' => '',
+            'sort' => '',
+            'city' => $filters['city'] ?? '',
+            'q' => $filters['q'] ?? '',
+            'seller' => '',
+        ];
+    }
+
+    /**
+     * How many free items each main category has now (Give Back's category tiles): members'
+     * donations and schools' / sellers' free listings. Cached 10 minutes, cleared with the stats.
+     *
+     * @return array<string, int>
+     */
+    private function freeCountsByCategory(): array
+    {
+        return Cache::remember('edu_exchange.free_counts', now()->addMinutes(10), function (): array {
+            $counts = EduDonation::query()->donations()->publiclyVisible()
+                ->selectRaw('item_type, count(*) as total')
+                ->groupBy('item_type')
+                ->pluck('total', 'item_type')
+                ->map(fn ($total) => (int) $total)
+                ->all();
+
+            $materials = $this->visibleListings()->setEagerLoads([])->reorder()
+                ->where('listing_type', 'donate')
+                ->select('institute_materials.category')
+                ->selectRaw('count(*) as total')
+                ->groupBy('institute_materials.category')
+                ->pluck('total', 'category');
+            foreach ($materials as $category => $total) {
+                $key = EduExchangeCategories::fromMaterial($category);
+                $counts[$key] = ($counts[$key] ?? 0) + (int) $total;
+            }
+
+            return $counts;
+        });
     }
 
     /**

@@ -39,34 +39,20 @@
                 <a href="{{ route('edu-exchange.donate') }}" class="ex-btn ex-btn--outline-green">Donate an Item</a>
             </div>
         @else
-            <div class="ex-listings ex-listings--four mt-3">
-                @foreach($stories as $item)
-                    <article class="ex-card ex-item">
-                        <a href="{{ $item->publicUrl() }}" class="ex-item__media" aria-label="{{ $item->title }}">
-                            <span class="ex-badge {{ $item->isRequest() ? 'ex-badge--sale' : 'ex-badge--donate' }}">{{ $item->statusLabel() }}</span>
-                            @if($item->coverUrl())
-                                <img src="{{ $item->coverUrl() }}" alt="" class="ex-art__img" loading="lazy">
-                            @else
-                                <span class="ex-art ex-tone--green" aria-hidden="true"><i class="fa-solid {{ $item->categoryIcon() }}"></i></span>
-                            @endif
-                        </a>
-                        <h3 class="ex-item__title" title="{{ $item->title }}"><a href="{{ $item->publicUrl() }}">{{ $item->title }}</a></h3>
-                        <div class="ex-item__meta">{{ $item->categoryLabel() }} · Qty {{ number_format((int) $item->quantity) }}</div>
-                        <div class="ex-item__loc" title="{{ $item->listerLine() }}"><i class="fa-solid fa-user"></i>{{ $item->listerLine() }}</div>
-                        @php $doneOn = $item->completed_at ?? $item->updated_at; @endphp
-                        @if($doneOn)
-                            <div class="ex-item__loc"><i class="fa-regular fa-calendar-check"></i>{{ $doneOn->format('d M Y') }}</div>
-                        @endif
-                        <div class="ex-item__actions">
-                            <a href="{{ $item->publicUrl() }}" class="ex-btn ex-btn--outline-green ex-btn--sm">Read Story <i class="fa-solid fa-arrow-right"></i></a>
-                        </div>
-                    </article>
-                @endforeach
+            {{-- (more cards load as the visitor scrolls: edu-exchange-scroll.js) --}}
+            <div data-ex-scroll>
+                <div class="ex-listings ex-listings--four mt-3" data-ex-scroll-grid data-next-page-url="{{ $stories->nextPageUrl() }}">
+                    @foreach($stories as $item)
+                        @include('frontend.edu-exchange.partials.story-card', ['item' => $item])
+                    @endforeach
+                </div>
+                @include('frontend.edu-exchange.partials.scroll-more', ['page' => $stories, 'noun' => 'stories'])
             </div>
-            @if($stories->hasPages())
-                <div class="ex-pagination">{{ $stories->links() }}</div>
-            @endif
         @endif
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script src="{{ asset('assets/js/edu-exchange-scroll.js') }}?v={{ @filemtime(public_path('assets/js/edu-exchange-scroll.js')) }}" defer></script>
+@endpush

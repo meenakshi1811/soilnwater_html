@@ -39,15 +39,20 @@
                 <a href="{{ route('edu-exchange.donate') }}" class="ex-btn ex-btn--outline-green">Donate an Item</a>
             </div>
         @else
-            <div class="ex-listings ex-campaigns mt-3">
-                @foreach($campaigns as $campaign)
-                    @include('frontend.edu-exchange.partials.campaign-card', ['campaign' => $campaign])
-                @endforeach
+            {{-- (more cards load as the visitor scrolls: edu-exchange-scroll.js) --}}
+            <div data-ex-scroll>
+                <div class="ex-listings ex-campaigns mt-3" data-ex-scroll-grid data-next-page-url="{{ $campaigns->nextPageUrl() }}">
+                    @foreach($campaigns as $campaign)
+                        @include('frontend.edu-exchange.partials.campaign-card', ['campaign' => $campaign])
+                    @endforeach
+                </div>
+                @include('frontend.edu-exchange.partials.scroll-more', ['page' => $campaigns, 'noun' => 'campaigns'])
             </div>
-            @if($campaigns->hasPages())
-                <div class="ex-pagination">{{ $campaigns->links() }}</div>
-            @endif
         @endif
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script src="{{ asset('assets/js/edu-exchange-scroll.js') }}?v={{ @filemtime(public_path('assets/js/edu-exchange-scroll.js')) }}" defer></script>
+@endpush

@@ -869,36 +869,37 @@
   }
 
   // Platform Chat on a listing page: opens (or reopens) the member's private chat with the lister
-  // in the SoilnWater Chat widget; the chat's own page if the widget is not on this page
-  document.querySelectorAll('.js-ex-platform-chat-start').forEach(function (button) {
-    button.addEventListener('click', function () {
-      if (button.dataset.signedIn !== '1') {
-        var text = document.querySelector('#exSignInModal .ex-signin__text');
-        if (text && button.dataset.signinText) text.textContent = button.dataset.signinText;
-        askToSignIn();
-        return;
-      }
-      if (button.disabled) return;
-      button.disabled = true;
-      button.classList.add('is-busy');
-      postJson(button.dataset.url, new FormData())
-        .then(function (result) {
-          var payload = result.payload || {};
-          if (result.status === 401 || result.status === 419) { window.location.reload(); return; }
-          if (result.status >= 400 || !payload.topic_id) {
-            showToast(payload.message || 'Could not open the chat. Please try again.');
-            return;
-          }
-          var widget = window.soilnwaterDiscussionWidget;
-          if (widget && typeof widget.openTopic === 'function') {
-            widget.openTopic(payload.topic_id);
-          } else if (payload.url) {
-            window.location.href = payload.url;
-          }
-        })
-        .catch(function () { showToast('Could not reach the server. Please try again.'); })
-        .then(function () { button.disabled = false; button.classList.remove('is-busy'); });
-    });
+  // in the SoilnWater Chat widget; the chat's own page if the widget is not on this page.
+  // (one listener for the page, so it works on the cards that load as the visitor scrolls too)
+  document.addEventListener('click', function (event) {
+    var button = event.target.closest('.js-ex-platform-chat-start');
+    if (!button) return;
+    if (button.dataset.signedIn !== '1') {
+      var text = document.querySelector('#exSignInModal .ex-signin__text');
+      if (text && button.dataset.signinText) text.textContent = button.dataset.signinText;
+      askToSignIn();
+      return;
+    }
+    if (button.disabled) return;
+    button.disabled = true;
+    button.classList.add('is-busy');
+    postJson(button.dataset.url, new FormData())
+      .then(function (result) {
+        var payload = result.payload || {};
+        if (result.status === 401 || result.status === 419) { window.location.reload(); return; }
+        if (result.status >= 400 || !payload.topic_id) {
+          showToast(payload.message || 'Could not open the chat. Please try again.');
+          return;
+        }
+        var widget = window.soilnwaterDiscussionWidget;
+        if (widget && typeof widget.openTopic === 'function') {
+          widget.openTopic(payload.topic_id);
+        } else if (payload.url) {
+          window.location.href = payload.url;
+        }
+      })
+      .catch(function () { showToast('Could not reach the server. Please try again.'); })
+      .then(function () { button.disabled = false; button.classList.remove('is-busy'); });
   });
 
   // A visitor who is not signed in: the "Please sign in first" popup (Bootstrap modal)

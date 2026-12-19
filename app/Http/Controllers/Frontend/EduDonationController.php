@@ -275,7 +275,7 @@ class EduDonationController extends Controller
     }
 
     /** Wanted Items: the approved requests */
-    public function wanted(Request $request): View
+    public function wanted(Request $request): View|JsonResponse
     {
         $filters = [
             'type' => $request->string('type')->toString(),
@@ -302,8 +302,15 @@ class EduDonationController extends Controller
             $query->where(fn (Builder $search) => $search->where('title', 'like', $like)->orWhere('description', 'like', $like)->orWhere('city', 'like', $like));
         }
 
+        $requests = $query->latest()->paginate(18)->withQueryString();
+
+        // (the next cards, as the visitor scrolls)
+        if (\App\Support\EduExchangeScroll::wants($request)) {
+            return \App\Support\EduExchangeScroll::response($requests, 'frontend.edu-exchange.partials.wanted-card', 'item');
+        }
+
         return view('frontend.edu-exchange.wanted', [
-            'requests' => $query->latest()->paginate(18)->withQueryString(),
+            'requests' => $requests,
             'filters' => $filters,
             'cities' => EduDonation::query()->requests()->publiclyVisible()->distinct()->orderBy('city')->pluck('city'),
         ]);
@@ -314,6 +321,7 @@ class EduDonationController extends Controller
     {
         Cache::forget('edu_exchange.stats');
         Cache::forget('edu_exchange.impact');
+        Cache::forget('edu_exchange.free_counts');
     }
 
     /** @param  array<string, list<string>>  $errors */

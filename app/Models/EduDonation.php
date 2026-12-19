@@ -109,6 +109,9 @@ class EduDonation extends Model
      */
     public const PLATFORM_TERMS = 'I understand that SoilnWater is only a platform that connects members. SoilnWater is not responsible for any fraud, loss, payment, item quality or handover between members, and I deal with other members at my own risk. Chats on SoilnWater are deleted automatically after 30 days.';
 
+    /** Shown on the Request Donation form and Wanted Items: only items may be asked for, never money */
+    public const NO_MONEY_REQUESTS = 'Requests for money are not allowed. You can only ask for educational items such as books, uniforms, stationery and learning materials. Requests asking for cash, UPI or bank transfers, or fees will be declined.';
+
     /** The note shown with "Chat on SoilnWater" on the listing page */
     public const PLATFORM_CHAT_DISCLAIMER = 'Platform Chat is provided only to help members connect. SoilnWater is not responsible for the conversations, deals, payments, items or handovers between members. Chats are deleted automatically 30 days after they start.';
 

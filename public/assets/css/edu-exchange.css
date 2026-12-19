@@ -689,11 +689,13 @@
   .ex-promise { border-left: 0; }
 }
 
-/* Side call-to-action cards */
-/* Compact, as in the design, so the cards are no taller than the listings beside them; when the
-   listings are taller (three per row) the cards stretch to fill the height instead. */
+/* Side call-to-action cards: compact, as in the design. On wide screens they stay in view beside
+   the listings, which grow as more load while scrolling (so they no longer stretch to their height). */
 .ex-side { display: flex; flex-direction: column; gap: 0.6rem; }
-.ex-side > .ex-cta { flex: 1 1 auto; }
+
+@media (min-width: 1200px) {
+  .ex-side { position: sticky; top: 90px; align-self: start; }
+}
 
 @media (max-width: 1199.98px) {
   .ex-side { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -1667,6 +1669,11 @@ a.ex-item__media { display: block; }
 .ex-empty p { max-width: 460px; margin: 0 0 0.5rem; color: var(--ex-muted); }
 
 .ex-pagination { display: flex; justify-content: center; margin-top: 1rem; }
+
+/* Lists that load more cards as the visitor scrolls (edu-exchange-scroll.js) */
+.ex-scroll-loading { margin: 1rem 0 0; font-size: 0.85rem; font-weight: 600; text-align: center; color: var(--ex-muted); }
+.ex-scroll-loading i { margin-right: 0.35rem; color: var(--ex-green); }
+.ex-scroll-sentinel { height: 1px; }
 .ex-pagination .pagination { margin: 0; }
 .ex-pagination .page-link { color: var(--ex-green-dark); }
 .ex-pagination .page-item.active .page-link { background: var(--ex-green-dark); border-color: var(--ex-green-dark); color: #fff; }
@@ -2559,3 +2566,54 @@ a.ex-request:hover h3 { color: var(--ex-green-dark); }
 .ex-terms-check { margin-top: 0.75rem; padding: 0.6rem 0.75rem 0.6rem 2.1rem; border: 1px solid #fde68a; border-radius: 8px; background: #fffbeb; }
 .ex-terms-check .form-check-label { font-size: 0.76rem; line-height: 1.5; color: #78350f; }
 
+
+/* "Money donation requests are not allowed": the Request Donation form (not while donating) and Wanted Items */
+.ex-money-note { display: flex; gap: 0.75rem; align-items: flex-start; margin-bottom: 1rem; padding: 0.8rem 1rem; border: 1px solid #fde68a; border-radius: 12px; background: #fffbeb; color: #78350f; font-size: 0.875rem; line-height: 1.5; }
+.ex-money-note i { margin-top: 0.2rem; color: #d97706; }
+.ex-money-note strong { color: #92400e; }
+.ex-money-note--page { margin: 0.9rem 0 0; }
+.ex-form:not([data-mode="request"]) .ex-money-note { display: none; }
+
+
+/* ---------- Give Back: category tiles open their free items, with a Donate button and the count ---------- */
+.ex-give__item { position: relative; }
+.ex-give__item:focus-within { outline: 2px solid var(--ex-green-dark); outline-offset: 2px; }
+.ex-give__link { color: inherit; text-decoration: none; }
+.ex-give__link:hover { color: inherit; }
+.ex-give__link:focus { outline: 0; }
+/* (the whole tile is the link to its free items) */
+.ex-give__link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.ex-give__item .ex-give__count { margin-top: 0.15rem; font-size: clamp(0.66rem, 0.8vw, 0.8rem); font-weight: 600; color: var(--ex-muted); }
+.ex-give__item .ex-give__count.has-items { color: var(--ex-green-dark); font-weight: 800; }
+.ex-give__donate {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: auto;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--ex-green-dark);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ex-green-dark);
+  font-size: clamp(0.68rem, 0.8vw, 0.8rem);
+  font-weight: 700;
+  text-decoration: none;
+}
+.ex-give__donate:hover { background: var(--ex-green-dark); color: #fff; }
+.ex-give__item .ex-give__donate i { margin: 0; font-size: 0.7rem; }
+
+/* Give Back: Available for Free (one row of the newest free items) */
+.ex-free { margin-top: 1rem; }
+.ex-panel__title > .fa-gift { color: var(--ex-red); }
+.ex-empty--compact { padding: 1.2rem 1rem; }
+
+/* Give Back's list: search, category, city and the buttons */
+.ex-wanted-filters--three { grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) auto; }
+@media (max-width: 991.98px) {
+  .ex-wanted-filters--three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767.98px) {
+  .ex-wanted-filters--three { grid-template-columns: 1fr; }
+}
