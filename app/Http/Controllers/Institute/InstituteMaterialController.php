@@ -411,7 +411,7 @@ class InstituteMaterialController extends Controller
             return null;
         }
 
-        return EduListingFee::quoteForShopItem($institute->user, $material, $request->input('price'), $request->input('mrp'));
+        return EduListingFee::quoteForShopItem($institute->user, $material, $request->input('price'), $request->input('mrp'), $request->input('item_condition'));
     }
 
     /**

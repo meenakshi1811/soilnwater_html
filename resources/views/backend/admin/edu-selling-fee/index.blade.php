@@ -65,7 +65,7 @@
           <li>A member (or a book seller) without the membership submits an item For Sale.</li>
           <li>A popup shows the UPI QR with both choices: pay for this listing, or take the membership; they upload the payment screenshot.</li>
           <li>A listing's payment comes with the listing: approving the listing (Approval Center or Member Listings) verifies it, declining declines it. The membership is verified under <a href="{{ route('admin.premium-payments.index') }}">Premium Payments</a> (type "Edu Exchange Seller").</li>
-          <li>A selling price more than the set limit above the original price / MRP (e.g. 60%: above ₹1,600 for ₹1,000) adds the high price charge, a percentage of the selling price. The form says so under the Selling Price, and the popup lists each part.</li>
+          <li>For a New item, a selling price more than the set limit above the original price / MRP (e.g. 60%: above ₹1,600 for ₹1,000) adds the high price charge, a percentage of the selling price. Used items (Like New, Good, Fair…) are never charged it. The form says so under the Selling Price, and the popup lists each part.</li>
           <li>Members are notified either way. With the membership they post For Sale with no fee per listing and no 30-day limit. A changed amount applies to new payments only.</li>
         </ol>
         <div class="d-flex gap-4">
@@ -118,7 +118,7 @@
           <div>
             <div class="text-secondary small">High price charge (without the membership)</div>
             <div class="fs-2 fw-bold">{{ \App\Support\EduListingFee::percentLabel($markup['percent']) }} <small class="fs-6 fw-normal text-secondary">of the selling price</small></div>
-            <div class="text-secondary small">When the selling price is more than {{ \App\Support\EduListingFee::percentLabel($markup['limit']) }} above the original price / MRP · members and book sellers</div>
+            <div class="text-secondary small">New items only, when the selling price is more than {{ \App\Support\EduListingFee::percentLabel($markup['limit']) }} above the original price / MRP · members and book sellers</div>
           </div>
           <span class="badge {{ $markup['active'] ? 'bg-success' : 'bg-secondary' }}">{{ $markup['active'] ? 'Active' : 'Off' }}</span>
         </div>
@@ -148,7 +148,7 @@
           <div class="form-check form-switch mb-3">
             <input type="hidden" name="markup_is_active" value="0">
             <input class="form-check-input" type="checkbox" role="switch" id="markupActive" name="markup_is_active" value="1" @checked(old('markup_is_active', $markupOn))>
-            <label class="form-check-label" for="markupActive">Charge it (only listings with an original price / MRP)</label>
+            <label class="form-check-label" for="markupActive">Charge it (only New items with an original price / MRP)</label>
           </div>
           <button type="submit" class="btn btn-success"><i class="fa-solid fa-floppy-disk me-1"></i> Save</button>
         </form>

@@ -6,8 +6,8 @@
    Two plans: "post" pays for this one listing (the screenshot goes with the listing: onPost gets the
    payment fields and the popup's callbacks), "membership" is the one-time seller membership (its proof
    goes to EduSellerFeeController for an admin to verify).
-   What a listing costs (the fee per listing, and the high price charge: a percentage of the selling
-   price when it is more than the set limit above the original price / MRP) is worked out here the
+   What a listing costs (the fee per listing, and the high price charge: for a New item, a percentage
+   of the selling price when it is more than the set limit above the original price / MRP) is worked out here the
    same way as EduListingFee::quote(), from the form's data-ex-fee-rules; the server checks it again. */
 (function () {
   'use strict';
@@ -26,21 +26,30 @@
     try { return form && form.dataset.exFeeRules ? JSON.parse(form.dataset.exFeeRules) : null; } catch (e) { return null; }
   }
 
-  // The high price charge for this price (null: none)
-  function markupCharge(rules, price, original) {
+  // The item's condition: the checked radio, or the select, marked data-ex-fee-condition
+  function conditionOf(form) {
+    var checked = form.querySelector('input[data-ex-fee-condition]:checked');
+    if (checked) return checked.value;
+    var select = form.querySelector('select[data-ex-fee-condition]');
+    return select ? select.value : '';
+  }
+
+  // The high price charge for this price (null: none). New items only (EduListingFee::MARKUP_CONDITION).
+  function markupCharge(rules, price, original, condition) {
     var markup = rules && rules.markup;
-    if (!markup || !markup.active || !(price > 0) || !(original > 0) || price <= round(original * (1 + markup.limit / 100), 2)) return null;
+    if (!markup || !markup.active || condition !== 'new') return null;
+    if (!(price > 0) || !(original > 0) || price <= round(original * (1 + markup.limit / 100), 2)) return null;
     return { charge: round(price * markup.percent / 100, 2), percent: markup.percent, limit: markup.limit, above: round((price / original - 1) * 100, 1) };
   }
 
   // What someone without the membership pays to post this item For Sale
-  function quote(rules, price, original) {
+  function quote(rules, price, original, condition) {
     price = parseFloat(price) || 0;
     original = parseFloat(original) || 0;
     var lines = [];
     if (rules && !rules.member && rules.available) {
       if (rules.required) lines.push({ key: 'listing', label: 'Fee for this listing', detail: null, amount: Number(rules.amount) });
-      var markup = markupCharge(rules, price, original);
+      var markup = markupCharge(rules, price, original, condition);
       if (markup) {
         lines.push({
           key: 'markup',
@@ -59,7 +68,7 @@
     if (!rules) return null;
     var price = form.querySelector('[data-ex-fee-price]');
     var original = form.querySelector('[data-ex-fee-original]');
-    return quote(rules, price ? price.value : 0, original ? original.value : 0);
+    return quote(rules, price ? price.value : 0, original ? original.value : 0, conditionOf(form));
   }
 
   // Under the Selling Price: what the high price charge will be, as soon as the price is past the limit
@@ -71,16 +80,17 @@
     var charges = form.querySelector('.js-ex-charges');
     if (!rules || rules.member || !rules.available || !price || !original || !note) return;
     var update = function () {
-      // The "Posting charges" box at the end of Pricing & Quantity: the high price charge and the total
+      var condition = conditionOf(form);
+      // The "Posting charges" box at the end of the form: the high price charge and the total
       if (charges) {
-        var listingQuote = quote(rules, price.value, original.value);
+        var listingQuote = quote(rules, price.value, original.value, condition);
         var markupLine = listingQuote.lines.filter(function (line) { return line.key === 'markup'; })[0];
         var markupOut = charges.querySelector('.js-ex-charges-markup');
         var totalOut = charges.querySelector('.js-ex-charges-total');
         if (markupOut) markupOut.textContent = markupLine ? money(markupLine.amount) : 'Not applicable';
         if (totalOut) totalOut.textContent = money(listingQuote.total);
       }
-      var markup = markupCharge(rules, parseFloat(price.value) || 0, parseFloat(original.value) || 0);
+      var markup = markupCharge(rules, parseFloat(price.value) || 0, parseFloat(original.value) || 0, condition);
       note.hidden = !markup;
       if (!markup) return;
       note.innerHTML = '<i class="fa-solid fa-circle-info me-1"></i>';
@@ -93,6 +103,10 @@
     ['input', 'change'].forEach(function (type) {
       price.addEventListener(type, update);
       original.addEventListener(type, update);
+    });
+    // (the charge is for New items only: picking another condition clears it)
+    form.querySelectorAll('[data-ex-fee-condition]').forEach(function (field) {
+      field.addEventListener('change', update);
     });
     form.addEventListener('reset', function () { setTimeout(update, 0); });
     update();

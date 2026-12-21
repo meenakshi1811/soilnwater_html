@@ -18,7 +18,8 @@ use Illuminate\Http\UploadedFile;
  * - the fee per listing ("Edu Exchange Sale Listing" premium price; inactive: none)
  * - the high price charge: a percentage of the selling price when the selling price is more than the
  *   set limit (60%) above the original price / MRP (premium price rows "edu_sell_markup": the
- *   percentage, and "edu_sell_markup_limit": the limit in %; inactive: none)
+ *   percentage, and "edu_sell_markup_limit": the limit in %; inactive: none). New items only: a used
+ *   one (Like New, Good, Fair...) is never charged it.
  * With the fee per listing off but the membership charged, only the membership lets them sell.
  *
  * The payments are PremiumPaymentSubmission rows (so they also show under Premium Payments): type
@@ -33,6 +34,9 @@ final class EduListingFee
     public const MARKUP_TYPE = 'edu_sell_markup';
 
     public const MARKUP_LIMIT_TYPE = 'edu_sell_markup_limit';
+
+    /** The only item condition the high price charge applies to (members' and shops' "New") */
+    public const MARKUP_CONDITION = 'new';
 
     public const TYPE_LISTING = PremiumPaymentSubmission::TYPE_EDU_SELL_POST;
 
@@ -123,17 +127,19 @@ final class EduListingFee
     }
 
     /**
-     * The high price charge for this price: when the selling price is more than the limit above the
-     * original price (e.g. 60%: above ₹1,600 for ₹1,000), the percentage of the selling price
+     * The high price charge for this price: for a New item, when the selling price is more than the
+     * limit above the original price (e.g. 60%: above ₹1,600 for ₹1,000), the percentage of the
+     * selling price. Never for a used item (Like New, Good, Fair...).
      *
      * @return array{charge: float, percent: float, limit: float, above: float}|null
      */
-    public static function markupCharge(mixed $price, mixed $original): ?array
+    public static function markupCharge(mixed $price, mixed $original, ?string $condition): ?array
     {
         $markup = self::markup();
         $price = is_numeric($price) ? (float) $price : 0.0;
         $original = is_numeric($original) ? (float) $original : 0.0;
-        if (! $markup['active'] || $price <= 0 || $original <= 0 || $price <= round($original * (1 + $markup['limit'] / 100), 2)) {
+        if (! $markup['active'] || $condition !== self::MARKUP_CONDITION
+            || $price <= 0 || $original <= 0 || $price <= round($original * (1 + $markup['limit'] / 100), 2)) {
             return null;
         }
 
@@ -149,17 +155,18 @@ final class EduListingFee
      * What someone without the membership pays to put this item up For Sale (nothing with the
      * membership, or when only the membership is charged: see payPerPost()). $withListingFee: false
      * when it was already paid (a shop item edited); $markupPaid: the high price charge already paid.
+     * $condition: the item's condition (the high price charge is for New items only).
      *
      * @return array{total: float, formatted: string, price: float, original: ?float, lines: list<array{key: string, label: string, detail: ?string, amount: float}>}
      */
-    public static function quote(?User $user, mixed $price, mixed $original, bool $withListingFee = true, float $markupPaid = 0.0): array
+    public static function quote(?User $user, mixed $price, mixed $original, ?string $condition, bool $withListingFee = true, float $markupPaid = 0.0): array
     {
         $lines = [];
         if (! EduSellerFee::hasPaid($user) && self::payPerPost()) {
             if ($withListingFee && self::isRequired()) {
                 $lines[] = ['key' => 'listing', 'label' => 'Fee for this listing', 'detail' => null, 'amount' => (float) self::price()->amount];
             }
-            $markup = self::markupCharge($price, $original);
+            $markup = self::markupCharge($price, $original, $condition);
             if ($markup && $markup['charge'] - $markupPaid > 0.004) {
                 $lines[] = [
                     'key' => 'markup',
@@ -256,17 +263,17 @@ final class EduListingFee
      *   declined (items For Sale from before the fee, or already paid for, do not pay it again)
      * - the high price charge, less the part of it already paid (e.g. a price raised later)
      */
-    public static function quoteForShopItem(User $owner, ?InstituteMaterial $material, mixed $price, mixed $mrp): array
+    public static function quoteForShopItem(User $owner, ?InstituteMaterial $material, mixed $price, mixed $mrp, ?string $condition): array
     {
         if (! $material) {
-            return self::quote($owner, $price, $mrp);
+            return self::quote($owner, $price, $mrp, $condition);
         }
 
         $live = self::livePayments($material);
         $withListingFee = $live->isEmpty() && ($material->listing_type !== 'sell' || self::paymentFor($material) !== null);
         $markupPaid = (float) $live->sum(fn (PremiumPaymentSubmission $payment) => collect($payment->breakdown['lines'] ?? [])->where('key', 'markup')->sum('amount'));
 
-        return self::quote($owner, $price, $mrp, $withListingFee, $markupPaid);
+        return self::quote($owner, $price, $mrp, $condition, $withListingFee, $markupPaid);
     }
 
     /**

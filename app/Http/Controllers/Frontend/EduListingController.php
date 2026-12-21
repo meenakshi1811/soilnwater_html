@@ -50,7 +50,7 @@ class EduListingController extends Controller
         $quote = null;
         if ($type === 'sale' && ! EduListingFee::sellsFree($request->user())) {
             $state = EduSellerFee::state($request->user());
-            $quote = EduListingFee::payPerPost() ? EduListingFee::quote($request->user(), $request->input('price'), $request->input('original_price')) : null;
+            $quote = EduListingFee::payPerPost() ? EduListingFee::quote($request->user(), $request->input('price'), $request->input('original_price'), $request->input('condition')) : null;
 
             if ($quote && $quote['total'] > 0 && $request->hasFile('fee_screenshot')) {
                 // (the amount in the popup must still be the amount due)

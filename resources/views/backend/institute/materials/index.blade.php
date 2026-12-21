@@ -237,7 +237,8 @@
                         <div class="row g-3">
                             <div class="col-md-4">
                                 <label class="form-label" for="mat_condition">Condition <span class="text-danger">*</span></label>
-                                <select class="form-select" id="mat_condition" name="item_condition">
+                                {{-- (data-ex-fee-condition: the high price charge is for New items only, edu-seller-membership.js) --}}
+                                <select class="form-select" id="mat_condition" name="item_condition" data-ex-fee-condition>
                                     @foreach($conditions as $key => $label)
                                         <option value="{{ $key }}">{{ $label }}</option>
                                     @endforeach

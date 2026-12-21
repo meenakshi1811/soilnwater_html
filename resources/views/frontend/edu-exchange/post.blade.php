@@ -143,9 +143,10 @@
                             <span class="ex-label"><span data-ex-text data-text-wanted="Acceptable Condition">Item Condition</span> <span class="ex-req">*</span> <i class="fa-solid fa-circle-info text-secondary" title="New: unused. Like New: used once or twice. Good: normal signs of use. Fair: visible wear but fully usable."></i></span>
                             <div class="ex-segs js-ex-preview-condition" role="radiogroup" aria-label="Item Condition">
                                 {{-- ("Any": only for a Wanted request) --}}
-                                <label class="ex-seg" data-ex-show-for="wanted"><input type="radio" name="condition" value="any"><span>Any</span></label>
+                                {{-- (data-ex-fee-condition: the high price charge is for New items only, edu-seller-membership.js) --}}
+                                <label class="ex-seg" data-ex-show-for="wanted"><input type="radio" name="condition" value="any" data-ex-fee-condition><span>Any</span></label>
                                 @foreach ($conditionKeys as $conditionKey => $condition)
-                                    <label class="ex-seg"><input type="radio" name="condition" value="{{ $conditionKey }}" @checked($conditionKey === 'good')><span>{{ $condition }}</span></label>
+                                    <label class="ex-seg"><input type="radio" name="condition" value="{{ $conditionKey }}" data-ex-fee-condition @checked($conditionKey === 'good')><span>{{ $condition }}</span></label>
                                 @endforeach
                             </div>
                         </div>
@@ -420,7 +421,7 @@
                                         @if (! empty($markupRule['active']))
                                             <li>
                                                 <span>High price charge: {{ $pct($markupRule['percent']) }} of the selling price
-                                                    <small>Only when the selling price is more than {{ $pct($markupRule['limit']) }} above the original price</small></span>
+                                                    <small>Only for New items, when the selling price is more than {{ $pct($markupRule['limit']) }} above the original price</small></span>
                                                 <b class="js-ex-charges-markup">Not applicable</b>
                                             </li>
                                         @endif
