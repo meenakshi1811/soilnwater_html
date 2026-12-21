@@ -256,47 +256,6 @@
                         <label class="ex-check-tag mt-2"><input type="checkbox" name="accept_donation" checked>Free / donated items are also welcome</label>
                     </div>
 
-                    {{-- For Sale: every charge for posting it, before they submit (without the membership; the
-                         amounts follow the prices: edu-seller-membership.js, the same as EduListingFee::quote()) --}}
-                    @auth
-                        @php
-                            $postFee = $sellerFee['post'] ?? ['required' => false, 'available' => false, 'markup' => ['active' => false]];
-                            $markupRule = $postFee['markup'] ?? ['active' => false, 'percent' => 0, 'limit' => 0];
-                            $pct = fn ($value) => \App\Support\EduListingFee::percentLabel((float) $value);
-                        @endphp
-                        @if ($sellerFee['member'] ?? false)
-                            <div class="ex-duration ex-charges" data-ex-show-for="sale">
-                                <i class="fa-solid fa-circle-check"></i>
-                                <div><strong>No posting charges</strong><span>You have the Seller Membership: post items For Sale with no charges.</span></div>
-                            </div>
-                        @elseif (! empty($postFee['available']))
-                            <div class="ex-duration ex-charges js-ex-charges" data-ex-show-for="sale">
-                                <i class="fa-solid fa-receipt"></i>
-                                <div class="ex-charges__body">
-                                    <strong>Posting charges for this listing</strong>
-                                    <ul class="ex-charges__list">
-                                        @if (! empty($postFee['required']))
-                                            <li><span>Posting charge (per listing)</span><b>{{ $postFee['formatted'] }}</b></li>
-                                        @endif
-                                        @if (! empty($markupRule['active']))
-                                            <li>
-                                                <span>High price charge: {{ $pct($markupRule['percent']) }} of the selling price
-                                                    <small>Only when the selling price is more than {{ $pct($markupRule['limit']) }} above the original price</small></span>
-                                                <b class="js-ex-charges-markup">Not applicable</b>
-                                            </li>
-                                        @endif
-                                        <li class="ex-charges__total"><span>Total to pay before posting <small>(incl. 18% GST)</small></span><b class="js-ex-charges-total">{{ $postFee['formatted'] }}</b></li>
-                                    </ul>
-                                    <span>You pay it by UPI in the next step, with the payment screenshot; the admin verifies it while approving your listing.@if ($sellerFee['membership'] ?? false) Or take the one-time Seller Membership ({{ $sellerFee['formatted'] }}): no posting charges at all.@endif</span>
-                                </div>
-                            </div>
-                        @elseif ($sellerFee['membership'] ?? false)
-                            <div class="ex-duration ex-charges" data-ex-show-for="sale">
-                                <i class="fa-solid fa-receipt"></i>
-                                <div><strong>Seller Membership needed</strong><span>To post items For Sale, take the one-time Seller Membership ({{ $sellerFee['formatted'] }}). You pay it by UPI when you submit.</span></div>
-                            </div>
-                        @endif
-                    @endauth
                     <p class="ex-hint mt-2" data-ex-show-for="sale"><i class="fa-solid fa-circle-info"></i>Want to give it away for free? Use the <a href="{{ route('edu-exchange.donate') }}">Donate form</a> instead.</p>
                 </section>
 
@@ -435,6 +394,48 @@
                         <label class="form-check-label" for="exConfirm"><span data-ex-text data-text-wanted="I confirm that this request is genuine, that I need these items for educational use, and that the information provided is true and accurate.">I confirm that I own this item or have the authority to sell or exchange it, and the information provided is true and accurate.</span> I agree to the <a href="{{ route('frontend.terms.show', ['moduleKey' => 'edu_exchange']) }}" target="_blank" rel="noopener" class="ex-terms-link">Terms &amp; Conditions</a>. <span class="ex-req">*</span></label>
                         <p class="ex-field-error js-ex-confirm-error d-none"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>Please tick this box to confirm before submitting.</p>
                     </div>
+
+                    {{-- For Sale: every charge for posting it, last, just above Submit (without the membership;
+                         the amounts follow the prices: edu-seller-membership.js, the same as EduListingFee::quote()) --}}
+                    @auth
+                        @php
+                            $postFee = $sellerFee['post'] ?? ['required' => false, 'available' => false, 'markup' => ['active' => false]];
+                            $markupRule = $postFee['markup'] ?? ['active' => false, 'percent' => 0, 'limit' => 0];
+                            $pct = fn ($value) => \App\Support\EduListingFee::percentLabel((float) $value);
+                        @endphp
+                        @if ($sellerFee['member'] ?? false)
+                            <div class="ex-duration ex-charges" data-ex-show-for="sale">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <div><strong>No posting charges</strong><span>You have the Seller Membership: post items For Sale with no charges.</span></div>
+                            </div>
+                        @elseif (! empty($postFee['available']))
+                            <div class="ex-duration ex-charges js-ex-charges" data-ex-show-for="sale">
+                                <i class="fa-solid fa-receipt"></i>
+                                <div class="ex-charges__body">
+                                    <strong>Posting charges for this listing</strong>
+                                    <ul class="ex-charges__list">
+                                        @if (! empty($postFee['required']))
+                                            <li><span>Posting charge (per listing)</span><b>{{ $postFee['formatted'] }}</b></li>
+                                        @endif
+                                        @if (! empty($markupRule['active']))
+                                            <li>
+                                                <span>High price charge: {{ $pct($markupRule['percent']) }} of the selling price
+                                                    <small>Only when the selling price is more than {{ $pct($markupRule['limit']) }} above the original price</small></span>
+                                                <b class="js-ex-charges-markup">Not applicable</b>
+                                            </li>
+                                        @endif
+                                        <li class="ex-charges__total"><span>Total to pay before posting <small>(incl. 18% GST)</small></span><b class="js-ex-charges-total">{{ $postFee['formatted'] }}</b></li>
+                                    </ul>
+                                    <span>You pay it by UPI in the next step, with the payment screenshot; the admin verifies it while approving your listing.@if ($sellerFee['membership'] ?? false) Or take the one-time Seller Membership ({{ $sellerFee['formatted'] }}): no posting charges at all.@endif</span>
+                                </div>
+                            </div>
+                        @elseif ($sellerFee['membership'] ?? false)
+                            <div class="ex-duration ex-charges" data-ex-show-for="sale">
+                                <i class="fa-solid fa-receipt"></i>
+                                <div><strong>Seller Membership needed</strong><span>To post items For Sale, take the one-time Seller Membership ({{ $sellerFee['formatted'] }}). You pay it by UPI when you submit.</span></div>
+                            </div>
+                        @endif
+                    @endauth
                 </section>
 
                 <div class="ex-form__actions">
