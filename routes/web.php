@@ -1086,6 +1086,10 @@ Route::prefix('admin')->name('admin.')->middleware('admin.or.module')->group(fun
         Route::prefix('edu-exchange-fee')->name('edu-exchange-fee.')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\EduSellingFeeController::class, 'index'])->name('index');
             Route::put('/', [\App\Http\Controllers\Admin\EduSellingFeeController::class, 'update'])->name('update');
+            // The seller membership's plans
+            Route::post('/plans', [\App\Http\Controllers\Admin\EduSellingFeeController::class, 'storePlan'])->name('plans.store');
+            Route::put('/plans/{plan}', [\App\Http\Controllers\Admin\EduSellingFeeController::class, 'updatePlan'])->whereNumber('plan')->name('plans.update');
+            Route::delete('/plans/{plan}', [\App\Http\Controllers\Admin\EduSellingFeeController::class, 'destroyPlan'])->whereNumber('plan')->name('plans.destroy');
         });
 
         Route::prefix('edu-exchange-reports')->name('edu-exchange-reports.')->group(function () {

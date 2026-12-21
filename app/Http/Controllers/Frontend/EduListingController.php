@@ -66,8 +66,8 @@ class EduListingController extends Controller
                 return response()->json([
                     'message' => match (true) {
                         $quote !== null => 'Please pay '.$quote['formatted'].' for this listing (or take the seller membership) to post it For Sale.',
-                        $state['mode'] === 'pending' => 'Your selling fee payment is being verified. You can post items For Sale once an admin confirms it.',
-                        default => 'Please pay the one-time selling fee of '.$state['formatted'].' to post items For Sale.',
+                        $state['mode'] === 'pending' => 'Your seller membership payment is being verified. You can post items For Sale once an admin confirms it.',
+                        default => 'Please take a seller membership plan ('.$state['from'].') to post items For Sale.',
                     },
                     'fee_required' => true,
                     'fee_state' => $state['mode'],

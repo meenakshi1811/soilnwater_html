@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\EduSellerPlan;
 use App\Models\PremiumPaymentSubmission;
 use App\Models\PremiumPrice;
 use App\Support\EduListingFee;
@@ -14,13 +15,15 @@ use Illuminate\View\View;
 /**
  * Admin > Edu Exchange > Selling Fee: the two ways to post items For Sale, both paid by UPI QR and
  * a payment screenshot that an admin verifies:
- * - the seller membership, a one-time fee (EduSellerFee: the "Edu Exchange Seller" premium price)
+ * - the seller membership (EduSellerFee): on or off (the "Edu Exchange Seller" premium price's
+ *   switch), and its plans (EduSellerPlan), each with its price, how long it lasts and how many For
+ *   Sale listings it covers
  * - the fee per For Sale listing for members and book sellers without the membership (EduListingFee:
  *   the "Edu Exchange Sale Listing" premium price), verified while approving the listing
  * - with it, the high price charge: a percentage of the selling price when it is more than the set
  *   limit above the original price / MRP
- * Either this page or Premium Prices changes the same prices; the payment popups always show the
- * current ones.
+ * Either this page or Premium Prices changes the same prices (the plans: only here); the payment
+ * popups always show the current ones.
  */
 class EduSellingFeeController extends Controller
 {
@@ -30,6 +33,14 @@ class EduSellingFeeController extends Controller
 
         return view('backend.admin.edu-selling-fee.index', [
             'price' => EduSellerFee::price(),
+            'plans' => EduSellerPlan::query()->ordered()->get(),
+            'planMembers' => PremiumPaymentSubmission::query()
+                ->where('profile_type', EduSellerFee::TYPE)
+                ->where('status', PremiumPaymentSubmission::STATUS_APPROVED)
+                ->whereNotNull('edu_seller_plan_id')
+                ->selectRaw('edu_seller_plan_id, count(*) as total')
+                ->groupBy('edu_seller_plan_id')
+                ->pluck('total', 'edu_seller_plan_id'),
             'paidSellers' => $paid()->where('status', PremiumPaymentSubmission::STATUS_APPROVED)->distinct()->count('user_id'),
             'pendingProofs' => $paid()->where('status', PremiumPaymentSubmission::STATUS_PENDING)->count(),
             'postPrice' => EduListingFee::price(),
@@ -49,22 +60,73 @@ class EduSellingFeeController extends Controller
             return $this->updateMarkup($request);
         }
 
-        $validated = $request->validate([
-            'amount' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
+        // The seller membership: on or off (its prices: the plans)
+        EduSellerFee::price()->update(['is_active' => $request->boolean('is_active')]);
+
+        return redirect()->route('admin.edu-exchange-fee.index')->with('status', match (true) {
+            EduSellerFee::isRequired() => 'Seller membership is on: members can take one of the active plans.',
+            EduSellerFee::price()->is_active => 'Seller membership is on, but no plan is active: add or turn on a plan to offer it.',
+            default => 'Seller membership turned off: it is not offered. Members who have it keep it until it ends.',
+        });
+    }
+
+    /** A new seller membership plan */
+    public function storePlan(Request $request): RedirectResponse
+    {
+        $plan = EduSellerPlan::query()->create($this->planFields($request));
+
+        return redirect()->route('admin.edu-exchange-fee.index')->with('status', 'Plan "'.$plan->name.'" added ('.$plan->formatted_amount.').');
+    }
+
+    /** A plan's changes: for payments from now on (members keep what they paid for) */
+    public function updatePlan(Request $request, EduSellerPlan $plan): RedirectResponse
+    {
+        $plan->update($this->planFields($request, $plan));
+
+        return redirect()->route('admin.edu-exchange-fee.index')->with('status', 'Plan "'.$plan->name.'" updated. Members who already took it keep what they paid for.');
+    }
+
+    public function destroyPlan(EduSellerPlan $plan): RedirectResponse
+    {
+        $name = $plan->name;
+        $plan->delete();
+
+        return redirect()->route('admin.edu-exchange-fee.index')->with('status', 'Plan "'.$name.'" deleted. Members who already took it keep it until it ends.');
+    }
+
+    /** @return array<string, mixed> */
+    private function planFields(Request $request, ?EduSellerPlan $plan = null): array
+    {
+        $bag = $plan ? 'plan'.$plan->id : 'newPlan';
+        $validated = $request->validateWithBag($bag, [
+            'name' => ['required', 'string', 'max:80'],
+            'description' => ['nullable', 'string', 'max:500'],
+            'amount' => ['required', 'numeric', 'min:1', 'max:99999999.99'],
+            'duration_value' => ['nullable', 'integer', 'min:1', 'max:3650'],
+            'duration_unit' => ['nullable', 'in:days,months,years'],
+            'listing_limit' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
         ], [
-            'amount.required' => 'Please enter the selling fee.',
+            'name.required' => 'Please enter the plan name.',
+            'amount.required' => 'Please enter the plan price.',
+            'amount.min' => 'The plan price must be at least ₹1.',
+            'duration_value.min' => 'Enter how long the plan lasts, or leave it empty for no end date.',
+            'listing_limit.min' => 'Enter how many For Sale listings it covers, or leave it empty for no limit.',
         ]);
 
-        EduSellerFee::price()->update([
+        // (how long it lasts, in days: a month is 30 days, a year 365; empty: no end date)
+        $value = $validated['duration_value'] ?? null;
+        $days = $value ? (int) $value * match ($validated['duration_unit'] ?? 'days') { 'months' => 30, 'years' => 365, default => 1 } : null;
+
+        return [
+            'name' => trim($validated['name']),
+            'description' => filled($validated['description'] ?? null) ? trim($validated['description']) : null,
             'amount' => number_format((float) $validated['amount'], 2, '.', ''),
+            'duration_days' => $days,
+            'listing_limit' => $validated['listing_limit'] ?? null,
+            'sort_order' => (int) ($validated['sort_order'] ?? 0),
             'is_active' => $request->boolean('is_active'),
-        ]);
-
-        $fee = EduSellerFee::price();
-
-        return redirect()->route('admin.edu-exchange-fee.index')->with('status', $fee->is_active && (float) $fee->amount > 0
-            ? 'Selling fee updated: members pay '.PremiumPrice::formatAmount($fee->amount).' once before posting items For Sale.'
-            : 'Selling fee turned off: members can post items For Sale for free.');
+        ];
     }
 
     /** The fee per For Sale listing (without the seller membership) */

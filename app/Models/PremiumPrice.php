@@ -7,7 +7,8 @@ use Illuminate\Support\Collection;
 
 class PremiumPrice extends Model
 {
-    public const TYPES = ['vendor', 'service', 'consultant', 'edu_seller', 'edu_sell_post'];
+    /** (not Edu Exchange's seller membership: its plans have the prices, Admin > Edu Exchange > Selling Fee) */
+    public const TYPES = ['vendor', 'service', 'consultant', 'edu_sell_post'];
 
     /** The first price of a type (the admin changes it under Premium Prices) */
     private const DEFAULT_AMOUNTS = [
@@ -74,7 +75,7 @@ class PremiumPrice extends Model
                 'singular' => 'Edu Exchange Seller',
                 'icon' => 'fa-graduation-cap',
                 'color' => 'green',
-                'description' => 'One-time platform fee a member pays before posting items For Sale in Edu Exchange (inactive: selling is free)',
+                'description' => 'Edu Exchange seller membership: on or off (its plans and prices: Edu Exchange > Selling Fee)',
             ],
             'edu_sell_post' => [
                 'label' => 'Edu Exchange Sale Listing',

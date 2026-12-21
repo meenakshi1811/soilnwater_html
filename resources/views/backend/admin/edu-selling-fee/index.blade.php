@@ -3,9 +3,8 @@
 
 @section('content')
 @php
-  $isOn = $price->is_active && (float) $price->amount > 0;
-  $total = (float) $price->amount;
-  $base = round($total / 1.18, 2);
+  $offered = $plans->filter(fn ($plan) => $plan->is_active && (float) $plan->amount > 0);
+  $isOn = $price->is_active && $offered->isNotEmpty();
   $postIsOn = $postPrice->is_active && (float) $postPrice->amount > 0;
   $postBase = round((float) $postPrice->amount / 1.18, 2);
 @endphp
@@ -14,7 +13,7 @@
     <div>
       <p class="ems-kicker mb-1">Education · Edu Exchange</p>
       <h2 class="admin-title mb-1">Selling Fee</h2>
-      <p class="text-secondary mb-0">Two ways to post items For Sale (UPI QR, then a payment screenshot): the one-time seller membership, or a fee for each For Sale listing. The payment popups always show the amounts set here.</p>
+      <p class="text-secondary mb-0">Two ways to post items For Sale (UPI QR, then a payment screenshot): a seller membership plan, or a fee for each For Sale listing. The payment popups always show the plans and amounts set here.</p>
     </div>
     <a href="{{ route('admin.premium-payments.index') }}" class="btn btn-outline-secondary">
       <i class="fa-solid fa-credit-card me-1"></i> Payment proofs
@@ -27,46 +26,96 @@
   @endif
 
   <div class="row g-4">
-    <div class="col-lg-6">
+    {{-- The seller membership: on or off, and its plans --}}
+    <div class="col-12">
       <div class="chart-card p-3 p-lg-4">
-        <div class="d-flex justify-content-between align-items-start mb-3">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
           <div>
-            <div class="text-secondary small">Current selling fee</div>
-            <div class="fs-2 fw-bold">{{ \App\Models\PremiumPrice::formatAmount($price->amount) }}</div>
-            <div class="text-secondary small">Incl. 18% GST (base {{ \App\Models\PremiumPrice::formatAmount($base) }}) · one-time per member</div>
+            <h5 class="mb-1">Seller Membership plans</h5>
+            <div class="text-secondary small">Members and book sellers pick a plan: no charges on their For Sale listings while it lasts and until its listings are used. Prices incl. 18% GST.</div>
           </div>
-          <span class="badge {{ $isOn ? 'bg-success' : 'bg-secondary' }}">{{ $isOn ? 'Active' : 'Off (selling is free)' }}</span>
+          <span class="badge {{ $isOn ? 'bg-success' : 'bg-secondary' }}">{{ $isOn ? 'Active ('.$offered->count().' '.\Illuminate\Support\Str::plural('plan', $offered->count()).' offered)' : 'Off' }}</span>
         </div>
 
-        <form method="POST" action="{{ route('admin.edu-exchange-fee.update') }}">
+        <form method="POST" action="{{ route('admin.edu-exchange-fee.update') }}" class="d-flex flex-wrap align-items-center gap-3 mb-3">
           @csrf
           @method('PUT')
-          <div class="mb-3">
-            <label for="sellingFeeAmount" class="form-label fw-semibold">Fee amount (₹, incl. GST) <span class="text-danger">*</span></label>
-            <div class="input-group">
-              <span class="input-group-text">₹</span>
-              <input type="number" id="sellingFeeAmount" name="amount" class="form-control @error('amount') is-invalid @enderror" value="{{ old('amount', number_format((float) $price->amount, 2, '.', '')) }}" min="0" step="0.01" required>
-              @error('amount')<div class="invalid-feedback">{{ $message }}</div>@enderror
+          <div class="form-check form-switch mb-0">
+            <input type="hidden" name="is_active" value="0">
+            <input class="form-check-input" type="checkbox" role="switch" id="sellingFeeActive" name="is_active" value="1" @checked($price->is_active)>
+            <label class="form-check-label" for="sellingFeeActive">Offer the seller membership (turn off to stop offering it; members who have it keep it until it ends)</label>
+          </div>
+          <button type="submit" class="btn btn-sm btn-success"><i class="fa-solid fa-floppy-disk me-1"></i> Save</button>
+        </form>
+
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Plan</th>
+                <th>Price</th>
+                <th>Lasts for</th>
+                <th>For Sale listings</th>
+                <th>Members</th>
+                <th>Status</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @forelse ($plans as $plan)
+                @php($planOpen = $errors->getBag('plan'.$plan->id)->any())
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ $plan->name }}</div>
+                    @if ($plan->description)<div class="text-secondary small">{{ $plan->description }}</div>@endif
+                  </td>
+                  <td class="fw-semibold">{{ $plan->formatted_amount }}</td>
+                  <td>{{ \App\Models\EduSellerPlan::validityLabel($plan->duration_days) }}</td>
+                  <td>{{ $plan->listing_limit ? number_format($plan->listing_limit) : 'Unlimited' }}</td>
+                  <td>{{ number_format($planMembers[$plan->id] ?? 0) }}</td>
+                  <td><span class="badge {{ $plan->is_active ? 'bg-success' : 'bg-secondary' }}">{{ $plan->is_active ? 'Offered' : 'Hidden' }}</span></td>
+                  <td class="text-end text-nowrap">
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#planEdit{{ $plan->id }}" aria-expanded="{{ $planOpen ? 'true' : 'false' }}" aria-controls="planEdit{{ $plan->id }}"><i class="fa-solid fa-pen"></i> Edit</button>
+                    <form method="POST" action="{{ route('admin.edu-exchange-fee.plans.destroy', $plan) }}" class="d-inline" data-confirm="Delete the plan &ldquo;{{ $plan->name }}&rdquo;? Members who already took it keep it until it ends." onsubmit="return confirm(this.dataset.confirm);">
+                      @csrf
+                      @method('DELETE')
+                      <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button>
+                    </form>
+                  </td>
+                </tr>
+                <tr class="collapse @if($planOpen) show @endif" id="planEdit{{ $plan->id }}">
+                  <td colspan="7" class="bg-light">
+                    @include('backend.admin.edu-selling-fee.plan-form', ['plan' => $plan])
+                  </td>
+                </tr>
+              @empty
+                <tr><td colspan="7" class="text-secondary">No plans yet. Add one below to offer the seller membership.</td></tr>
+              @endforelse
+            </tbody>
+          </table>
+        </div>
+
+        @php($newOpen = $errors->getBag('newPlan')->any())
+        <div class="mt-3">
+          <button type="button" class="btn btn-outline-success" data-bs-toggle="collapse" data-bs-target="#planNew" aria-expanded="{{ $newOpen ? 'true' : 'false' }}" aria-controls="planNew"><i class="fa-solid fa-plus me-1"></i> Add a plan</button>
+          <div class="collapse mt-3 @if($newOpen) show @endif" id="planNew">
+            <div class="border rounded p-3">
+              @include('backend.admin.edu-selling-fee.plan-form', ['plan' => null])
             </div>
           </div>
-          <div class="form-check form-switch mb-3">
-            <input type="hidden" name="is_active" value="0">
-            <input class="form-check-input" type="checkbox" role="switch" id="sellingFeeActive" name="is_active" value="1" @checked(old('is_active', $price->is_active))>
-            <label class="form-check-label" for="sellingFeeActive">Charge the fee (turn off to let members sell for free)</label>
-          </div>
-          <button type="submit" class="btn btn-success"><i class="fa-solid fa-floppy-disk me-1"></i> Save</button>
-        </form>
+        </div>
       </div>
     </div>
+
     <div class="col-lg-6">
       <div class="chart-card p-3 p-lg-4">
         <h5 class="mb-3">How it works</h5>
         <ol class="mb-3 small">
           <li>A member (or a book seller) without the membership submits an item For Sale.</li>
-          <li>A popup shows the UPI QR with both choices: pay for this listing, or take the membership; they upload the payment screenshot.</li>
+          <li>A popup shows the UPI QR with both choices: pay for this listing, or pick a membership plan; they upload the payment screenshot.</li>
           <li>A listing's payment comes with the listing: approving the listing (Approval Center or Member Listings) verifies it, declining declines it. The membership is verified under <a href="{{ route('admin.premium-payments.index') }}">Premium Payments</a> (type "Edu Exchange Seller").</li>
           <li>For a New item, a selling price more than the set limit above the original price / MRP (e.g. 60%: above ₹1,600 for ₹1,000) adds the high price charge, a percentage of the selling price. Used items (Like New, Good, Fair…) are never charged it. The form says so under the Selling Price, and the popup lists each part.</li>
-          <li>Members are notified either way. With the membership they post For Sale with no fee per listing and no 30-day limit. A changed amount applies to new payments only.</li>
+          <li>Members are notified either way. With a membership they post For Sale with no charges until the plan ends or its For Sale listings are used up (declined listings do not count); their listings are shown until the plan ends (at least 30 days) instead of 30 days. Then they can pay per listing or take a plan again. A changed plan or price applies to new payments only.</li>
         </ol>
         <div class="d-flex gap-4">
           <div><div class="fs-4 fw-bold">{{ number_format($paidSellers) }}</div><div class="text-secondary small">Members who paid</div></div>

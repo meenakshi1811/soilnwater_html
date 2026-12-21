@@ -3,8 +3,8 @@
      - "post": pay for this one listing; the screenshot is sent with the listing (edu-exchange.js on
        Post a Listing, institute-materials.js for a book seller's shop item), and the admin confirms
        the payment while approving the listing
-     - "membership": the one-time seller membership (EduSellerFeeController, under Premium Payments):
-       unlimited For Sale listings with no 30-day limit
+     - "membership": a seller membership plan the admin set up (EduSellerFeeController, under Premium
+       Payments): no charges on For Sale listings while the plan lasts and has listings left
      The behaviour: edu-seller-membership.js (window.exSellingFee).
      Params: fee (EduSellerFee::state()), context ('member' on Post a Listing, 'listing' on a book
      seller's Books & Uniforms page, 'book_seller' in the book seller dashboard's membership popup) --}}
@@ -24,11 +24,15 @@
   $plans = $plans ?: ['membership'];
   $firstPlan = $plans[0];
   $membershipPending = ($fee['mode'] ?? '') === 'pending';
+  // (the membership's plans: the first is picked to start with, edu-seller-membership.js shows the picked one's amounts)
+  $msPlans = $fee['plans'] ?? [];
+  $msPlan = $msPlans[0] ?? ['name' => 'Seller Membership', 'formatted' => $fee['formatted'] ?? '', 'amount' => $fee['amount'] ?? 0];
+  $msFrom = $fee['from'] ?? ($fee['formatted'] ?? '');
   $planAmounts = [];
   foreach ($plans as $plan) {
-      $total = (float) ($plan === 'post' ? $postFee['amount'] : $fee['amount']);
+      $total = (float) ($plan === 'post' ? $postFee['amount'] : $msPlan['amount']);
       $base = round($total / 1.18, 2);
-      $planAmounts[$plan] = ['total' => $plan === 'post' ? $postFee['formatted'] : $fee['formatted'], 'base' => $base, 'gst' => round($total - $base, 2)];
+      $planAmounts[$plan] = ['total' => $plan === 'post' ? $postFee['formatted'] : $msPlan['formatted'], 'base' => $base, 'gst' => round($total - $base, 2)];
   }
   // (a plan's own text: the other plan's is hidden, edu-seller-membership.js swaps them)
   $planAttrs = fn (string $plan) => 'data-ex-plan="'.$plan.'"'.($plan !== $firstPlan ? ' hidden' : '');
@@ -44,10 +48,10 @@
           </h5>
           @foreach ($plans as $plan)
             <p class="premium-modal-subtitle mb-0" {!! $planAttrs($plan) !!}>{{ match (true) {
-                $forBookSeller => 'Take the one-time seller membership of '.$fee['formatted'].': post items For Sale on Edu Exchange with no 30-day limit on your listings. Pay, then upload the proof for admin verification',
+                $forBookSeller => 'Pick a seller membership plan ('.$msFrom.'): post items For Sale on Edu Exchange with no charges while it lasts. Pay, then upload the proof for admin verification',
                 $plan === 'post' => new \Illuminate\Support\HtmlString('Pay <span class="js-ex-post-amount">'.e($postFee['formatted']).'</span> for this listing, then upload the proof: the admin verifies it while approving your listing'),
-                in_array('post', $plans, true) => 'Take the one-time seller membership of '.$fee['formatted'].': no fee per listing and no 30-day limit. Pay, then upload proof for admin verification',
-                default => 'To post items For Sale, pay the one-time selling fee of '.$fee['formatted'].', then upload proof for admin verification',
+                in_array('post', $plans, true) => 'Or pick a seller membership plan ('.$msFrom.'): no charges on your For Sale listings while it lasts. Pay, then upload proof for admin verification',
+                default => 'To post items For Sale, pick a seller membership plan ('.$msFrom.'), pay it, then upload proof for admin verification',
             } }}</p>
           @endforeach
         </div>
@@ -66,8 +70,7 @@
                   <span class="premium-amount-banner-label">Payment summary</span>
                   <span class="premium-amount-banner-note">{{ match (true) {
                       $plan === 'post' => 'Edu Exchange sale listing (this listing only)',
-                      $forBookSeller => 'Edu Exchange seller membership (one-time)',
-                      default => 'Edu Exchange selling fee (one-time)',
+                      default => new \Illuminate\Support\HtmlString('Edu Exchange seller membership: <span class="js-ex-ms-name">'.e($msPlan['name']).'</span>'),
                   } }}</span>
                   <div class="premium-amount-breakdown">
                     @if ($plan === 'post')
@@ -85,15 +88,15 @@
                     @else
                       <div class="premium-amount-row">
                         <span>Base amount</span>
-                        <span>{{ \App\Models\PremiumPrice::formatAmount($planAmounts[$plan]['base']) }}</span>
+                        <span class="js-ex-ms-base">{{ \App\Models\PremiumPrice::formatAmount($planAmounts[$plan]['base']) }}</span>
                       </div>
                       <div class="premium-amount-row">
                         <span>GST (18%)</span>
-                        <span>{{ \App\Models\PremiumPrice::formatAmount($planAmounts[$plan]['gst']) }}</span>
+                        <span class="js-ex-ms-gst">{{ \App\Models\PremiumPrice::formatAmount($planAmounts[$plan]['gst']) }}</span>
                       </div>
                       <div class="premium-amount-row premium-amount-row-total">
                         <span>Total to pay</span>
-                        <strong class="premium-amount-banner-value">{{ $planAmounts[$plan]['total'] }}</strong>
+                        <strong class="premium-amount-banner-value js-ex-ms-total">{{ $planAmounts[$plan]['total'] }}</strong>
                       </div>
                     @endif
                   </div>
@@ -113,7 +116,7 @@
                   <strong>yespay.bizsbiz240983@yesbankltd</strong>
                 </p>
                 @foreach ($plans as $plan)
-                  <p class="premium-qr-hint" {!! $planAttrs($plan) !!}>Pay exactly <span @class(['js-ex-post-amount' => $plan === 'post'])>{{ $planAmounts[$plan]['total'] }}</span> using PhonePe, Google Pay, Paytm, or any UPI app</p>
+                  <p class="premium-qr-hint" {!! $planAttrs($plan) !!}>Pay exactly <span @class(['js-ex-post-amount' => $plan === 'post', 'js-ex-ms-total' => $plan !== 'post'])>{{ $planAmounts[$plan]['total'] }}</span> using PhonePe, Google Pay, Paytm, or any UPI app</p>
                 @endforeach
               </div>
             </div>
@@ -144,7 +147,7 @@
                     @if ($plan === 'post')
                       <i class="fa-solid fa-tag me-1"></i> This listing<br><strong class="js-ex-post-amount">{{ $postFee['formatted'] }}</strong>
                     @else
-                      <i class="fa-solid fa-crown me-1"></i> Seller membership<br><strong>{{ $fee['formatted'] }}</strong> <small>(one-time)</small>
+                      <i class="fa-solid fa-crown me-1"></i> Seller membership<br><strong>{{ $msFrom }}</strong>
                     @endif
                   </label>
                 @endforeach
@@ -156,11 +159,11 @@
                 @if ($forBookSeller)
                   <ul class="small text-muted ps-3 mb-3">
                     <li>Post items For Sale on Edu Exchange, in addition to your shop's Books &amp; Uniforms.</li>
-                    <li>No 30-day limit: your listings stay up until you mark them Sold.</li>
+                    <li>No 30-day limit: your listings stay up while your plan lasts (a plan with no end date: until you mark them Sold).</li>
                     <li>You will get a notification once the admin verifies your payment.</li>
                   </ul>
                 @elseif ($plan === 'post')
-                  <p class="small text-muted">Your {{ $context === 'listing' ? 'item' : 'listing' }} is sent with this payment. The admin confirms the payment and approves the {{ $context === 'listing' ? 'item' : 'listing' }} together, and you get a notification. Selling often? Take the seller membership instead: no fee per listing.</p>
+                  <p class="small text-muted">Your {{ $context === 'listing' ? 'item' : 'listing' }} is sent with this payment. The admin confirms the payment and approves the {{ $context === 'listing' ? 'item' : 'listing' }} together, and you get a notification. Selling often? Take a seller membership plan instead: no charges per listing.</p>
                 @elseif ($context === 'listing')
                   <p class="small text-muted">Once the admin verifies your membership payment, you will get a notification: then add your For Sale items with no fee per item.</p>
                 @else
@@ -212,6 +215,24 @@
                   <label for="exSellingFeeNote" class="form-label fw-semibold">Note <span class="text-muted fw-normal">(optional)</span></label>
                   <textarea class="form-control" id="exSellingFeeNote" name="user_note" rows="2" maxlength="1000" placeholder="Any extra payment details for admin"></textarea>
                 </div>
+
+                {{-- The membership's plans (sent as plan_id) --}}
+                @if (in_array('membership', $plans, true) && $msPlans !== [])
+                  <fieldset class="mb-3 ex-ms-plans" {!! $planAttrs('membership') !!}>
+                    <legend class="form-label fw-semibold fs-6 mb-2">Choose your plan <span class="text-danger">*</span></legend>
+                    @foreach ($msPlans as $index => $msOption)
+                      <label class="d-flex align-items-start gap-2 border rounded p-2 mb-2 ex-ms-plan" for="exMsPlan{{ $msOption['id'] }}" style="cursor:pointer">
+                        <input type="radio" class="form-check-input mt-1 js-ex-ms-plan" name="plan_id" id="exMsPlan{{ $msOption['id'] }}" value="{{ $msOption['id'] }}" @checked($index === 0)
+                          data-name="{{ $msOption['name'] }}" data-total="{{ $msOption['formatted'] }}" data-base="{{ $msOption['base'] }}" data-gst="{{ $msOption['gst'] }}">
+                        <span class="flex-grow-1">
+                          <span class="d-flex justify-content-between gap-2"><strong>{{ $msOption['name'] }}</strong><strong>{{ $msOption['formatted'] }}</strong></span>
+                          <span class="d-block small text-muted">{{ $msOption['validity'] }} · {{ $msOption['listings'] }}</span>
+                          @if (! empty($msOption['description']))<span class="d-block small text-muted">{{ $msOption['description'] }}</span>@endif
+                        </span>
+                      </label>
+                    @endforeach
+                  </fieldset>
+                @endif
 
                 <div id="exSellingFeeAlert" class="alert d-none" role="alert"></div>
 

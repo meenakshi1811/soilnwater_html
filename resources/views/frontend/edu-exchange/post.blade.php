@@ -380,8 +380,8 @@
                         <label class="form-check-label" for="exPlatformTerms">{{ \App\Models\EduDonation::PLATFORM_TERMS }} <span class="ex-req">*</span></label>
                         <p class="ex-field-error js-ex-terms-error d-none"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>Please tick this box to accept before submitting.</p>
                     </div>
-                    {{-- (how long it is shown: 30 days, unless the member took the seller membership) --}}
-                    @unless($sellerFee['member'] ?? false)
+                    {{-- (how long it is shown: 30 days, unless the member has the seller membership) --}}
+                    @unless(($sellerFee['member'] ?? false) || ! empty($sellerFee['current']))
                         <div class="ex-duration">
                             <i class="fa-regular fa-calendar-check" aria-hidden="true"></i>
                             <div>
@@ -407,7 +407,7 @@
                         @if ($sellerFee['member'] ?? false)
                             <div class="ex-duration ex-charges" data-ex-show-for="sale">
                                 <i class="fa-solid fa-circle-check"></i>
-                                <div><strong>No posting charges</strong><span>You have the Seller Membership: post items For Sale with no charges.</span></div>
+                                <div><strong>No posting charges</strong><span>@if (! empty($sellerFee['current']))You have the Seller Membership ({{ $sellerFee['current']['plan'] }}, {{ $sellerFee['current']['validity'] }}, {{ $sellerFee['current']['listings'] }}): post items For Sale with no charges.@else You have the Seller Membership: post items For Sale with no charges.@endif</span></div>
                             </div>
                         @elseif (! empty($postFee['available']))
                             <div class="ex-duration ex-charges js-ex-charges" data-ex-show-for="sale">
@@ -427,13 +427,13 @@
                                         @endif
                                         <li class="ex-charges__total"><span>Total to pay before posting <small>(incl. 18% GST)</small></span><b class="js-ex-charges-total">{{ $postFee['formatted'] }}</b></li>
                                     </ul>
-                                    <span>You pay it by UPI in the next step, with the payment screenshot; the admin verifies it while approving your listing.@if ($sellerFee['membership'] ?? false) Or take the one-time Seller Membership ({{ $sellerFee['formatted'] }}): no posting charges at all.@endif</span>
+                                    <span>You pay it by UPI in the next step, with the payment screenshot; the admin verifies it while approving your listing.@if ($sellerFee['membership'] ?? false) Or take a Seller Membership plan ({{ $sellerFee['from'] ?? $sellerFee['formatted'] }}): no posting charges while it lasts.@endif @if (! empty($sellerFee['current']) && empty($sellerFee['current']['free'])) Your {{ $sellerFee['current']['plan'] }} membership's For Sale listings are used up.@endif</span>
                                 </div>
                             </div>
                         @elseif ($sellerFee['membership'] ?? false)
                             <div class="ex-duration ex-charges" data-ex-show-for="sale">
                                 <i class="fa-solid fa-receipt"></i>
-                                <div><strong>Seller Membership needed</strong><span>To post items For Sale, take the one-time Seller Membership ({{ $sellerFee['formatted'] }}). You pay it by UPI when you submit.</span></div>
+                                <div><strong>Seller Membership needed</strong><span>To post items For Sale, take a Seller Membership plan ({{ $sellerFee['from'] ?? $sellerFee['formatted'] }}). You pay it by UPI when you submit.</span></div>
                             </div>
                         @endif
                     @endauth

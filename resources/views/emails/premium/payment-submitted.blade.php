@@ -6,7 +6,7 @@
     <h2 style="margin:0 0 10px;font-size:28px;color:#0f172a;">{{ $submission->isEduSellerFee() ? 'Edu Exchange Selling Fee Proof Submitted' : 'Premium Payment Proof Submitted' }}</h2>
     <p style="margin:0 0 18px;color:#475569;font-size:14px;">
         @if($submission->isEduSellerFee())
-            A member has submitted payment proof for the Edu Exchange selling fee (needed to post items For Sale). Please review the attached screenshot and verify the payment in the admin portal.
+            A member has submitted payment proof for the Edu Exchange seller membership ({{ $submission->sellerPlanLabel() }}). Please review the attached screenshot and verify the payment in the admin portal.
         @else
             A user has submitted payment proof for premium membership. Please review the attached screenshot and verify the payment in the admin portal.
         @endif

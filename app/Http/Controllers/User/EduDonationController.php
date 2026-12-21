@@ -24,8 +24,9 @@ class EduDonationController extends Controller
         $user = $request->user();
 
         return view('backend.edu-donations.index', [
-            // (the seller membership: listings are not limited to 30 days)
-            'sellerMember' => \App\Support\EduSellerFee::hasPaid($user),
+            // (the seller membership: listings are shown until it ends, not 30 days; null: no end date)
+            'sellerMember' => \App\Support\EduSellerFee::hasPaid($user) || \App\Support\EduSellerFee::membership($user) !== null,
+            'sellerShownUntil' => \App\Support\EduSellerFee::listingShownUntil($user),
             'donations' => EduDonation::query()
                 ->where('user_id', $user->id)
                 ->with('enquiries')
@@ -60,7 +61,7 @@ class EduDonationController extends Controller
         });
     }
 
-    /** Shown for another 30 days (no limit with the seller membership) */
+    /** Shown for another 30 days (with the seller membership: until it ends, or no limit) */
     public function renew(Request $request, EduDonation $donation): RedirectResponse
     {
         $this->authorizeOwner($request, $donation);

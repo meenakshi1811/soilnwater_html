@@ -23,7 +23,7 @@
     <div>
       <p class="ems-kicker mb-1">Edu Exchange</p>
       <h2 class="admin-title mb-1">My Listings</h2>
-      <p class="text-secondary mb-0">What you are selling, donating, exchanging or looking for. Each listing is reviewed by the SoilnWater team, then shown {{ ($sellerMember ?? false) ? 'until you mark it Sold / Given away (your seller membership has no time limit)' : 'for '.\App\Models\EduDonation::SHOWN_FOR_DAYS.' days (you can renew it)' }}.</p>
+      <p class="text-secondary mb-0">What you are selling, donating, exchanging or looking for. Each listing is reviewed by the SoilnWater team, then shown {{ ($sellerMember ?? false) ? (($sellerShownUntil ?? null) ? 'until '.$sellerShownUntil->format('j M Y').', while your seller membership lasts (you can renew it after that)' : 'until you mark it Sold / Given away (your seller membership has no end date)') : 'for '.\App\Models\EduDonation::SHOWN_FOR_DAYS.' days (you can renew it)' }}.</p>
     </div>
     <div class="d-flex gap-2 flex-wrap">
       <a href="{{ route('edu-exchange.post') }}" class="btn btn-success"><i class="fa-solid fa-plus me-1"></i> Post a listing</a>

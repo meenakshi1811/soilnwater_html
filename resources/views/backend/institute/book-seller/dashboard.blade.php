@@ -29,12 +29,22 @@
                         <span class="text-warning fs-4"><i class="fa-solid fa-crown"></i></span>
                         <div>
                             <h5 class="mb-1">Edu Exchange Seller Membership</h5>
-                            <p class="mb-0 text-secondary small">One-time {{ $membership['formatted'] }}: post items For Sale on Edu Exchange with no 30-day limit on your listings.</p>
+                            <p class="mb-0 text-secondary small">{{ count($membership['plans'] ?? []) > 1 ? 'Plans '.$membership['from'] : $membership['formatted'] }}: post items For Sale on Edu Exchange with no charges while your plan lasts.@if(! empty($membership['current'])) Your {{ $membership['current']['plan'] }} membership's For Sale listings are used up.@endif</p>
                         </div>
                     </div>
                     <button type="button" class="btn btn-warning js-ex-membership-open"><i class="fa-solid fa-crown me-1"></i> Take membership</button>
                 </div>
             @endif
+        </div>
+    @elseif($membership && ! empty($membership['current']))
+        <div class="chart-card mb-4 border-success">
+            <div class="d-flex align-items-start gap-3">
+                <span class="text-success fs-4"><i class="fa-solid fa-crown"></i></span>
+                <div>
+                    <h5 class="mb-1">Edu Exchange Seller Membership: {{ $membership['current']['plan'] }}</h5>
+                    <p class="mb-0 text-secondary small">Valid {{ $membership['current']['validity'] }} · {{ ucfirst($membership['current']['listings']) }}. Post items For Sale with no charges.</p>
+                </div>
+            </div>
         </div>
     @endif
 

@@ -28,6 +28,7 @@ class PremiumPaymentSubmission extends Model
         'user_id',
         'profile_type',
         'profile_id',
+        'edu_seller_plan_id',
         'expected_amount',
         'breakdown',
         'screenshot_path',
@@ -38,6 +39,7 @@ class PremiumPaymentSubmission extends Model
         'submitted_at',
         'reviewed_at',
         'reviewed_by',
+        'membership_ends_at',
     ];
 
     protected function casts(): array
@@ -48,6 +50,8 @@ class PremiumPaymentSubmission extends Model
             'breakdown' => 'array',
             'submitted_at' => 'datetime',
             'reviewed_at' => 'datetime',
+            // (the seller membership: when it ends, once verified; null: no end)
+            'membership_ends_at' => 'datetime',
         ];
     }
 
@@ -59,6 +63,22 @@ class PremiumPaymentSubmission extends Model
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    /** The seller membership's plan, as it was when this payment was made (EduSellerPlan::snapshot()) */
+    public function sellerPlan(): ?array
+    {
+        $plan = $this->isEduSellerFee() ? ($this->breakdown['plan'] ?? null) : null;
+
+        return is_array($plan) ? $plan : null;
+    }
+
+    /** e.g. "Yearly · 1 year · 20 For Sale listings" (a payment from before the plans: no end, no limit) */
+    public function sellerPlanLabel(): string
+    {
+        $plan = $this->sellerPlan() ?? ['name' => 'Seller Membership', 'duration_days' => null, 'listing_limit' => null];
+
+        return $plan['name'].' · '.EduSellerPlan::validityLabel($plan['duration_days'] ?? null).' · '.EduSellerPlan::listingsLabel($plan['listing_limit'] ?? null);
     }
 
     public function isPending(): bool

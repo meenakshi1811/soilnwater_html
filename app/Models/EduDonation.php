@@ -28,12 +28,12 @@ class EduDonation extends Model
     public const SHOWN_FOR_DAYS = 30;
 
     /**
-     * Until when a listing approved now is shown: 30 days, or no limit (null) for a member who took
-     * the seller membership (EduSellerFee::hasPaid)
+     * Until when a listing approved now is shown: 30 days, or for a member with the seller membership
+     * until it ends (at least 30 days; no limit, null, when it has no end): EduSellerFee
      */
     public static function shownUntilFor(?User $owner): ?\Illuminate\Support\Carbon
     {
-        return \App\Support\EduSellerFee::hasPaid($owner) ? null : now()->addDays(self::SHOWN_FOR_DAYS);
+        return \App\Support\EduSellerFee::listingShownUntil($owner);
     }
 
     /** The listing type: key => label */

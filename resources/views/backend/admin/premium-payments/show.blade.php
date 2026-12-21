@@ -9,7 +9,7 @@
             <p class="ems-kicker mb-1">Admin Portal</p>
             <h2 class="admin-title mb-1">Premium Payment Review</h2>
             <p class="text-muted mb-0">{{ match (true) {
-                $submission->isEduSellerFee() => 'Verify the payment screenshot and let this member post items For Sale in Edu Exchange.',
+                $submission->isEduSellerFee() => 'Verify the payment screenshot to start this member\'s Edu Exchange seller membership ('.$submission->sellerPlanLabel().').',
                 $submission->isEduListingFee() => 'Verify the payment for this one For Sale listing. (Approving or declining the listing itself also confirms or declines this payment.)',
                 default => 'Verify the payment screenshot and activate premium for this profile.',
             } }}</p>
@@ -46,6 +46,16 @@
                             ? \App\Models\PremiumPrice::formatAmount($submission->expected_amount)
                             : \App\Models\PremiumPrice::formatAmount(\App\Models\PremiumPrice::amountFor($submission->profile_type)) }}
                     </dd>
+
+                    @if($submission->isEduSellerFee())
+                        <dt class="col-sm-4">Membership plan</dt>
+                        <dd class="col-sm-8">
+                            {{ $submission->sellerPlanLabel() }}
+                            @if($submission->status === \App\Models\PremiumPaymentSubmission::STATUS_APPROVED)
+                                <br><span class="text-muted">{{ $submission->membership_ends_at ? 'Ends '.$submission->membership_ends_at->format('j M Y') : 'No end date' }}</span>
+                            @endif
+                        </dd>
+                    @endif
 
                     @if($submission->isEduListingFee() && ! empty($submission->breakdown['lines']))
                         <dt class="col-sm-4">Made of</dt>

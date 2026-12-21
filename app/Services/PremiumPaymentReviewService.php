@@ -29,6 +29,8 @@ class PremiumPaymentReviewService
             'admin_note' => $adminNote,
             'reviewed_at' => now(),
             'reviewed_by' => $admin->id,
+            // (the seller membership starts now and lasts as long as its plan says)
+            ...($submission->isEduSellerFee() ? ['membership_ends_at' => \App\Support\EduSellerFee::endsAtFor($submission)] : []),
         ]);
 
         // The payment for one For Sale listing: the listing still waits for its own approval
@@ -42,16 +44,26 @@ class PremiumPaymentReviewService
         if (! $submission->isEduSellerFee()) {
             $profile->update(['is_premium' => true]);
         } else {
-            // The seller membership: the member's listings are no longer limited to 30 days
-            \App\Models\EduDonation::query()->where('user_id', $submission->user_id)->whereNotNull('expires_at')->update(['expires_at' => null]);
+            // The seller membership: the member's listings are no longer limited to 30 days, but
+            // shown until the membership ends (no end: until they mark them Sold)
+            $endsAt = $submission->membership_ends_at;
+            \App\Models\EduDonation::query()
+                ->where('user_id', $submission->user_id)
+                ->whereNotNull('expires_at')
+                ->when($endsAt, fn ($query) => $query->where('expires_at', '<', $endsAt))
+                ->update(['expires_at' => $endsAt]);
+            \App\Support\EduSellerFee::forget($submission->user_id);
             \App\Http\Controllers\Frontend\EduDonationController::forgetStats();
         }
 
+        $plan = $submission->sellerPlan();
         PortalNotificationService::notifyUser(
             $submission->user,
-            $submission->isEduSellerFee() ? 'Edu Exchange selling fee verified' : 'Premium activated',
+            $submission->isEduSellerFee() ? 'Edu Exchange seller membership verified' : 'Premium activated',
             $submission->isEduSellerFee()
-                ? 'Your Edu Exchange selling fee payment has been verified. You can now post items For Sale.'
+                ? 'Your Edu Exchange seller membership'.($plan ? ' ('.$plan['name'].')' : '').' payment has been verified. You can now post items For Sale with no charges'
+                    .($submission->membership_ends_at ? ' until '.$submission->membership_ends_at->format('j M Y') : '')
+                    .(! empty($plan['listing_limit']) ? ', up to '.\App\Models\EduSellerPlan::listingsLabel((int) $plan['listing_limit']) : '').'.'
                 : 'Your premium payment has been verified. Your '.$submission->profileTypeLabel().' profile is now premium.',
             self::ownerDashboardUrl($submission),
             'reviewed'

@@ -4,8 +4,8 @@
    - Post a Listing (edu-exchange.js) and a book seller's Books & Uniforms page (institute-materials.js):
      window.exSellingFee.open(onPost) when a For Sale item is submitted without the membership.
    Two plans: "post" pays for this one listing (the screenshot goes with the listing: onPost gets the
-   payment fields and the popup's callbacks), "membership" is the one-time seller membership (its proof
-   goes to EduSellerFeeController for an admin to verify).
+   payment fields and the popup's callbacks), "membership" is a seller membership plan picked in the
+   popup (plan_id; its proof goes to EduSellerFeeController for an admin to verify).
    What a listing costs (the fee per listing, and the high price charge: for a New item, a percentage
    of the selling price when it is more than the set limit above the original price / MRP) is worked out here the
    same way as EduListingFee::quote(), from the form's data-ex-fee-rules; the server checks it again. */
@@ -154,6 +154,23 @@
     radio.addEventListener('change', function () { if (radio.checked) showPlan(radio.value); });
   });
 
+  // The membership plan picked: its name and amounts in the payment summary and the QR hint
+  function showMembershipPlan() {
+    var picked = modal.querySelector('.js-ex-ms-plan:checked');
+    if (!picked) return;
+    var fill = function (selector, value) {
+      modal.querySelectorAll(selector).forEach(function (el) { el.textContent = value; });
+    };
+    fill('.js-ex-ms-name', picked.dataset.name || '');
+    fill('.js-ex-ms-total', picked.dataset.total || '');
+    fill('.js-ex-ms-base', picked.dataset.base || '');
+    fill('.js-ex-ms-gst', picked.dataset.gst || '');
+  }
+  modal.querySelectorAll('.js-ex-ms-plan').forEach(function (radio) {
+    radio.addEventListener('change', showMembershipPlan);
+  });
+  showMembershipPlan();
+
   function resetButton() {
     if (!submit) return;
     submit.disabled = false;
@@ -242,6 +259,7 @@
     pending.innerHTML = '<i class="fa-solid fa-clock me-1"></i> ';
     pending.appendChild(document.createTextNode(message || 'Payment proof submitted. Admin will verify it shortly.'));
     form.reset();
+    showMembershipPlan();
     if (previewWrap) previewWrap.classList.add('d-none');
     if (fileName) fileName.classList.add('d-none');
     resetButton();

@@ -136,7 +136,7 @@ class PremiumPaymentSubmissionController extends Controller
 
         return response()->json([
             'message' => match (true) {
-                $submission->isEduSellerFee() => 'Payment verified. The member can now post items For Sale in Edu Exchange.',
+                $submission->isEduSellerFee() => 'Payment verified. The member\'s seller membership has started'.($submission->membership_ends_at ? ' (until '.$submission->membership_ends_at->format('j M Y').')' : '').'.',
                 $submission->isEduListingFee() => 'Payment verified. Approve the listing itself to publish it.',
                 default => 'Payment verified and profile marked as premium.',
             },
