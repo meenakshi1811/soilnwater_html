@@ -118,17 +118,7 @@ class EduListingChatService
             ->get()
             ->each(function (EduListingChat $chat) use (&$deleted): void {
                 try {
-                    $group = DiscussionTopic::withTrashed()->find($chat->group_topic_id);
-                    if ($group && ! $group->trashed()) {
-                        $group->deleteGroupCompletely();
-                    }
-                    // (gone for good: every conversation in the group, then the group)
-                    DiscussionTopic::withTrashed()->whereKey($chat->topic_id)->forceDelete();
-                    if ($group) {
-                        DiscussionTopic::withTrashed()->where('parent_topic_id', $group->id)->forceDelete();
-                        $group->forceDelete();
-                    }
-                    $chat->delete();
+                    $this->deleteCompletely($chat);
                     $deleted++;
                 } catch (\Throwable $e) {
                     Log::error('Edu Exchange chat: could not delete an expired chat', ['chat_id' => $chat->id, 'error' => $e->getMessage()]);
@@ -136,5 +126,20 @@ class EduListingChatService
             });
 
         return $deleted;
+    }
+
+    /** Deletes a chat for good: its private group, every conversation in it, and the chat */
+    public function deleteCompletely(EduListingChat $chat): void
+    {
+        $group = DiscussionTopic::withTrashed()->find($chat->group_topic_id);
+        if ($group && ! $group->trashed()) {
+            $group->deleteGroupCompletely();
+        }
+        DiscussionTopic::withTrashed()->whereKey($chat->topic_id)->forceDelete();
+        if ($group) {
+            DiscussionTopic::withTrashed()->where('parent_topic_id', $group->id)->forceDelete();
+            $group->forceDelete();
+        }
+        $chat->delete();
     }
 }
