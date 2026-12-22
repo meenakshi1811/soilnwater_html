@@ -27,13 +27,35 @@ class EduDonation extends Model
     /** How long an approved listing is shown (it can be renewed) */
     public const SHOWN_FOR_DAYS = 30;
 
+    /** The most days a member can choose to show a listing when the seller membership has no end date */
+    public const MAX_SHOW_DAYS = 365;
+
     /**
-     * Until when a listing approved now is shown: 30 days, or for a member with the seller membership
-     * until it ends (at least 30 days; no limit, null, when it has no end): EduSellerFee
+     * Until when a listing approved now is shown: the days the member chose on Post a Listing ($days,
+     * at most what they may have now: maxShowDaysFor()), or else 30 days, or for a member with the
+     * seller membership until it ends (at least 30 days; no limit, null, when it has no end): EduSellerFee
      */
-    public static function shownUntilFor(?User $owner): ?\Illuminate\Support\Carbon
+    public static function shownUntilFor(?User $owner, ?int $days = null): ?\Illuminate\Support\Carbon
     {
+        if ($days !== null && $days > 0) {
+            return now()->addDays(min($days, self::maxShowDaysFor($owner)));
+        }
+
         return \App\Support\EduSellerFee::listingShownUntil($owner);
+    }
+
+    /**
+     * The most days a member can choose to show a listing: 30, or with the seller membership until it
+     * ends (at least 30), or 365 when it has no end
+     */
+    public static function maxShowDaysFor(?User $owner): int
+    {
+        $until = \App\Support\EduSellerFee::listingShownUntil($owner);
+        if ($until === null) {
+            return self::MAX_SHOW_DAYS;
+        }
+
+        return max(self::SHOWN_FOR_DAYS, min(self::MAX_SHOW_DAYS, (int) floor(abs(now()->diffInDays($until)))));
     }
 
     /** The listing type: key => label */
@@ -174,6 +196,10 @@ class EduDonation extends Model
         'reviewed_at',
         'reviewed_by',
         'expires_at',
+        'show_days',
+        'reposted_at',
+        'expiry_reminded_at',
+        'expired_notified_at',
         'completed_at',
     ];
 
@@ -195,6 +221,10 @@ class EduDonation extends Model
             'needed_by' => 'date',
             'reviewed_at' => 'datetime',
             'expires_at' => 'datetime',
+            'show_days' => 'integer',
+            'reposted_at' => 'datetime',
+            'expiry_reminded_at' => 'datetime',
+            'expired_notified_at' => 'datetime',
             'completed_at' => 'datetime',
         ];
     }
@@ -341,6 +371,12 @@ class EduDonation extends Model
     public function isExpired(): bool
     {
         return $this->expires_at !== null && $this->expires_at->isPast();
+    }
+
+    /** Can its owner repost it: approved, expired, and not marked Sold / Given away */
+    public function canRepost(): bool
+    {
+        return $this->approval_status === self::APPROVAL_APPROVED && $this->isExpired() && $this->status !== 'closed';
     }
 
     public function isPubliclyVisible(): bool
@@ -572,6 +608,15 @@ class EduDonation extends Model
 
     protected static function booted(): void
     {
+        // A new end date (approved, renewed or reposted): its "about to expire" and "expired" notices
+        // are sent again for it (EduExchangeExpiryNotices)
+        static::saving(function (self $listing): void {
+            if ($listing->exists && $listing->isDirty('expires_at')) {
+                $listing->expiry_reminded_at = null;
+                $listing->expired_notified_at = null;
+            }
+        });
+
         // (the verification documents go with the listing)
         static::deleted(function (self $listing): void {
             foreach ($listing->verificationDocuments() as $doc) {

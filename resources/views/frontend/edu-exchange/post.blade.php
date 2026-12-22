@@ -208,7 +208,9 @@
                         </div>
                         <label class="ex-check-tag" data-ex-show-for="sale"><input type="checkbox" name="negotiable" checked>Negotiable</label>
                     </div>
-                    {{-- (without the membership: the high price charge, when the price is far above the original;
+                    {{-- (the selling price can never be more than the original price: edu-exchange.js, and the server) --}}
+                    <p class="ex-field-error js-ex-price-error d-none" data-ex-show-for="sale"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>The selling price cannot be more than the original price.</p>
+                    {{-- (without the membership: the high price charge, when the price is more than the set % of the original;
                          its own line under the prices, so the fields stay in line; edu-seller-membership.js) --}}
                     <div class="small mt-2 text-warning-emphasis js-ex-fee-note" data-ex-show-for="sale" hidden></div>
 
@@ -380,16 +382,26 @@
                         <label class="form-check-label" for="exPlatformTerms">{{ \App\Models\EduDonation::PLATFORM_TERMS }} <span class="ex-req">*</span></label>
                         <p class="ex-field-error js-ex-terms-error d-none"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>Please tick this box to accept before submitting.</p>
                     </div>
-                    {{-- (how long it is shown: 30 days, unless the member has the seller membership) --}}
-                    @unless(($sellerFee['member'] ?? false) || ! empty($sellerFee['current']))
-                        <div class="ex-duration">
-                            <i class="fa-regular fa-calendar-check" aria-hidden="true"></i>
-                            <div>
-                                <strong>Shown for 30 days</strong>
-                                <span>Your listing stays visible for 30 days after it is approved (until about {{ now()->addDays(30)->format('j M Y') }}). After that it is no longer shown; you can renew it from My Listings.</span>
+                    {{-- How long it is shown: the days the member chooses (at most EduDonation::maxShowDaysFor()), or
+                         else the usual time: 30 days, or while the seller membership lasts. After that it is no longer
+                         shown in Edu Exchange (it can be renewed from My Listings); edu-exchange.js shows the date. --}}
+                    @php
+                        $showUsualUntil = \App\Models\EduDonation::shownUntilFor(auth()->user());
+                        $showMaxDays = \App\Models\EduDonation::maxShowDaysFor(auth()->user());
+                    @endphp
+                    <div class="ex-duration ex-show-days">
+                        <i class="fa-regular fa-calendar-check" aria-hidden="true"></i>
+                        <div class="ex-show-days__body">
+                            <label class="ex-label mb-1" for="exShowDays"><strong>Show my listing for</strong></label>
+                            <div class="ex-show-days__field">
+                                <input type="number" id="exShowDays" name="show_days" class="form-control js-ex-show-days" min="1" max="{{ $showMaxDays }}" step="1" inputmode="numeric" placeholder="{{ $showUsualUntil ? 30 : '' }}">
+                                <span>days after approval</span>
                             </div>
+                            <span class="d-block mt-1 js-ex-show-until" data-usual="{{ $showUsualUntil ? 'Leave it empty for the usual time: until about '.$showUsualUntil->format('j M Y').'.' : 'Leave it empty to show it until you mark it Sold (your Seller Membership has no end date).' }}">{{ $showUsualUntil ? 'Leave it empty for the usual time: until about '.$showUsualUntil->format('j M Y').'.' : 'Leave it empty to show it until you mark it Sold (your Seller Membership has no end date).' }}</span>
+                            <span class="d-block">After that it is no longer shown in Edu Exchange; you can renew it from My Listings. Up to {{ $showMaxDays }} days.</span>
+                            <p class="ex-field-error js-ex-show-days-error d-none"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>Enter between 1 and {{ $showMaxDays }} days, or leave it empty.</p>
                         </div>
-                    @endunless
+                    </div>
                     <div class="form-check ex-confirm">
                         <input class="form-check-input js-ex-confirm" type="checkbox" id="exConfirm" name="confirm" value="1" required>
                         <label class="form-check-label" for="exConfirm"><span data-ex-text data-text-wanted="I confirm that this request is genuine, that I need these items for educational use, and that the information provided is true and accurate.">I confirm that I own this item or have the authority to sell or exchange it, and the information provided is true and accurate.</span> I agree to the <a href="{{ route('frontend.terms.show', ['moduleKey' => 'edu_exchange']) }}" target="_blank" rel="noopener" class="ex-terms-link">Terms &amp; Conditions</a>. <span class="ex-req">*</span></label>
@@ -421,19 +433,20 @@
                                         @if (! empty($markupRule['active']))
                                             <li>
                                                 <span>High price charge: {{ $pct($markupRule['percent']) }} of the selling price
-                                                    <small>Only for New items, when the selling price is more than {{ $pct($markupRule['limit']) }} above the original price</small></span>
+                                                    <small>Only for New items, when the selling price is more than {{ $pct($markupRule['limit']) }} of the original price</small></span>
                                                 <b class="js-ex-charges-markup">Not applicable</b>
                                             </li>
                                         @endif
                                         <li class="ex-charges__total"><span>Total to pay before posting <small>(incl. 18% GST)</small></span><b class="js-ex-charges-total">{{ $postFee['formatted'] }}</b></li>
                                     </ul>
                                     <span>You pay it by UPI in the next step, with the payment screenshot; the admin verifies it while approving your listing.@if ($sellerFee['membership'] ?? false) Or take a Seller Membership plan ({{ $sellerFee['from'] ?? $sellerFee['formatted'] }}): no posting charges while it lasts.@endif @if (! empty($sellerFee['current']) && empty($sellerFee['current']['free'])) Your {{ $sellerFee['current']['plan'] }} membership's For Sale listings are used up.@endif</span>
+                                    @if (($sellerFee['membership'] ?? false) && ($sellerFee['mode'] ?? '') === 'can_submit')<button type="button" class="ex-btn ex-btn--outline-green js-ex-membership-open ex-charges__plans"><i class="fa-solid fa-crown"></i>View membership plans</button>@endif
                                 </div>
                             </div>
                         @elseif ($sellerFee['membership'] ?? false)
                             <div class="ex-duration ex-charges" data-ex-show-for="sale">
                                 <i class="fa-solid fa-receipt"></i>
-                                <div><strong>Seller Membership needed</strong><span>To post items For Sale, take a Seller Membership plan ({{ $sellerFee['from'] ?? $sellerFee['formatted'] }}). You pay it by UPI when you submit.</span></div>
+                                <div><strong>Seller Membership needed</strong><span>To post items For Sale, take a Seller Membership plan ({{ $sellerFee['from'] ?? $sellerFee['formatted'] }}). You pay it by UPI when you submit.</span>@if (($sellerFee['membership'] ?? false) && ($sellerFee['mode'] ?? '') === 'can_submit')<button type="button" class="ex-btn ex-btn--outline-green js-ex-membership-open ex-charges__plans"><i class="fa-solid fa-crown"></i>View membership plans</button>@endif</div>
                             </div>
                         @endif
                     @endauth

@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Institute;
 use App\Models\InstituteMaterial;
 use App\Rules\SafeUploadedImage;
-use App\Services\PortalNotificationService;
 use App\Support\EduListingFee;
 use App\Support\EduSellerFee;
 use App\Support\InstituteFileUploader;
@@ -66,8 +65,10 @@ class InstituteMaterialController extends Controller
         $institute = ManagedInstitute::current();
         abort_unless($institute, 404);
 
+        $this->checkPriceNotAboveMrp($request);
+
         // A book seller's For Sale item without the seller membership: paid for on its own (the fee
-        // per listing, and the high price charge when the price is far above the MRP)
+        // per listing, and the high price charge when the price is more than the set % of the MRP)
         $quote = $this->shopQuote($request, $institute, null);
         $paysForListing = $quote !== null && $quote['total'] > 0;
         if ($paysForListing && ($ask = $this->askForListingFee($request, $institute, $quote))) {
@@ -121,7 +122,8 @@ class InstituteMaterialController extends Controller
 
         // A book seller without the seller membership: the fee per listing when it is made For Sale
         // now (or its payment was declined), and the high price charge not paid yet, e.g. for a price
-        // raised far above the MRP (EduListingFee::quoteForShopItem)
+        // raised above the set % of the MRP (EduListingFee::quoteForShopItem)
+        $this->checkPriceNotAboveMrp($request);
         $institute = ManagedInstitute::current();
         $quote = $institute ? $this->shopQuote($request, $institute, $material) : null;
         $paysForListing = $quote !== null && $quote['total'] > 0;
@@ -382,11 +384,13 @@ class InstituteMaterialController extends Controller
         }
 
         $material->loadMissing('institute');
-        PortalNotificationService::notifyAdminsOfApprovalRequest(
-            $what.' '.strtolower($material->institute?->roleLabel() ?? 'school').' listing',
-            $material->title.' ('.($material->institute?->displayName() ?? 'school').')'
-                .($paid ? ' with a payment of '.$paid.' to verify' : ''),
-            route('admin.approvals.index', ['module' => 'school-materials'])
+        \App\Services\EduExchangeNotifier::admins(
+            $what.' '.strtolower($material->institute?->roleLabel() ?? 'school').' listing awaiting approval',
+            $material->title.' ('.($material->institute?->displayName() ?? 'school').') has been submitted and needs approval'
+                .($paid ? ', with a payment of '.$paid.' to verify' : '').'.',
+            route('admin.approvals.index', ['module' => 'school-materials']),
+            'approval',
+            array_filter(['Listing' => $material->title, 'Shop' => $material->institute?->displayName(), 'Payment' => $paid])
         );
     }
 
@@ -402,6 +406,14 @@ class InstituteMaterialController extends Controller
             && ! $institute->isAssociateSeller()
             && ! EduSellerFee::hasPaid($institute->user)
             && EduListingFee::state()['available'];
+    }
+
+    /** For Sale: the selling price can never be more than the MRP (checked before what the item costs is worked out) */
+    private function checkPriceNotAboveMrp(Request $request): void
+    {
+        if ($request->input('listing_type') !== 'donate') {
+            $request->validate(['price' => [EduListingFee::notAboveOriginal($request->input('mrp'), 'original price (MRP)')]]);
+        }
     }
 
     /** What this For Sale item costs the shop (null: nothing charged here) */

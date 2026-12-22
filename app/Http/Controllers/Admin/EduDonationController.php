@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Frontend\EduDonationController as FrontendEduDonationController;
 use App\Models\EduDonation;
 use App\Models\User;
-use App\Services\PortalNotificationService;
 use App\Support\InstituteFileUploader;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -118,8 +117,9 @@ class EduDonationController extends Controller
 
         $donation->update([
             'approval_status' => $approved ? EduDonation::APPROVAL_APPROVED : EduDonation::APPROVAL_DECLINED,
-            // Shown for 30 days from approval (the member can renew it); no limit with the seller membership
-            'expires_at' => $approved ? EduDonation::shownUntilFor($donation->user) : $donation->expires_at,
+            // Shown for the days the member chose, or 30 days from approval (the member can renew it);
+            // with the seller membership until it ends
+            'expires_at' => $approved ? EduDonation::shownUntilFor($donation->user, $donation->show_days) : $donation->expires_at,
             'reviewed_at' => now(),
             // (an employee reviewing is not in the users table)
             'reviewed_by' => $reviewer instanceof User ? $reviewer->id : null,
@@ -127,14 +127,23 @@ class EduDonationController extends Controller
         ]);
         FrontendEduDonationController::forgetStats();
 
+        // The member: in the portal and by email
         $donation->loadMissing('user');
-        PortalNotificationService::notifyOwnerOfReview(
+        $kind = ucfirst($donation->kindNoun());
+        \App\Services\EduExchangeNotifier::user(
             $donation->user,
-            'Your '.$donation->kindNoun(),
-            '"'.$donation->title.'"',
-            $approved ? 'approved' : 'declined',
+            $approved ? $kind.' approved' : $kind.' declined',
+            $approved
+                ? 'Your '.$donation->kindNoun().' "'.$donation->title.'" has been approved and is now shown in Edu Exchange'.($donation->expires_at ? ' until '.$donation->expires_at->format('j M Y') : '').'.'
+                : 'Your '.$donation->kindNoun().' "'.$donation->title.'" has been declined.'.($donation->review_note ? ' Reason: '.$donation->review_note : ''),
             $approved ? $donation->publicUrl() : route('user.edu-donations.index'),
-            $approved ? null : $donation->review_note
+            'reviewed',
+            $approved ? 'View listing' : 'My Listings',
+            array_filter([
+                'Listing' => $donation->title,
+                'Shown until' => $approved && $donation->expires_at ? $donation->expires_at->format('j M Y') : null,
+                'Reason' => $approved ? null : $donation->review_note,
+            ])
         );
 
         return response()->json([

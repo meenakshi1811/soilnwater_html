@@ -165,15 +165,26 @@ class EduDonationController extends Controller
             'status' => 'open',
         ]);
 
-        PortalNotificationService::notifyAdminsOfApprovalRequest(
-            'Edu Exchange '.$donation->kindNoun(),
-            $donation->title.' ('.($user->full_name ?: $user->name).')',
-            route('admin.edu-donations.show', $donation)
+        \App\Services\EduExchangeNotifier::admins(
+            'Edu Exchange '.$donation->kindNoun().' awaiting approval',
+            $donation->title.' ('.($user->full_name ?: $user->name).') has been submitted and needs approval.',
+            route('admin.edu-donations.show', $donation),
+            'approval',
+            ['Listing' => $donation->title, 'Type' => $donation->modeLabel(), 'Posted by' => $user->full_name ?: $user->name]
         );
 
         $message = $isRequest
             ? 'Thank you! Your request has been sent for review. It will show under Wanted Items once approved.'
             : 'Thank you! Your donation has been sent for review. It will show in Edu Exchange once approved.';
+        \App\Services\EduExchangeNotifier::user(
+            $user,
+            ucfirst($donation->kindNoun()).' received',
+            str_replace('Thank you! ', '', $message),
+            route('user.edu-donations.index'),
+            'reviewed',
+            'My Listings',
+            ['Listing' => $donation->title, 'Type' => $donation->modeLabel()]
+        );
 
         if ($request->expectsJson()) {
             return response()->json(['message' => $message, 'redirect' => route('user.edu-donations.index')]);

@@ -7,7 +7,7 @@
    payment fields and the popup's callbacks), "membership" is a seller membership plan picked in the
    popup (plan_id; its proof goes to EduSellerFeeController for an admin to verify).
    What a listing costs (the fee per listing, and the high price charge: for a New item, a percentage
-   of the selling price when it is more than the set limit above the original price / MRP) is worked out here the
+   of the selling price when it is more than the set limit of the original price / MRP) is worked out here the
    same way as EduListingFee::quote(), from the form's data-ex-fee-rules; the server checks it again. */
 (function () {
   'use strict';
@@ -38,8 +38,9 @@
   function markupCharge(rules, price, original, condition) {
     var markup = rules && rules.markup;
     if (!markup || !markup.active || condition !== 'new') return null;
-    if (!(price > 0) || !(original > 0) || price <= round(original * (1 + markup.limit / 100), 2)) return null;
-    return { charge: round(price * markup.percent / 100, 2), percent: markup.percent, limit: markup.limit, above: round((price / original - 1) * 100, 1) };
+    // (charged when the selling price is more than limit × the original price, e.g. 0.60 × ₹300 = ₹180)
+    if (!(price > 0) || !(original > 0) || round(price, 2) <= round(original * markup.limit / 100, 2)) return null;
+    return { charge: round(price * markup.percent / 100, 2), percent: markup.percent, limit: markup.limit, share: round(price / original * 100, 1) };
   }
 
   // What someone without the membership pays to post this item For Sale
@@ -54,7 +55,7 @@
         lines.push({
           key: 'markup',
           label: 'High price charge: ' + percent(markup.percent) + ' of the selling price ' + money(price),
-          detail: 'The selling price is ' + percent(markup.above) + ' above the original price ' + money(original) + ' (more than ' + percent(markup.limit) + ')',
+          detail: 'The selling price is ' + percent(markup.share) + ' of the original price ' + money(original) + ' (more than ' + percent(markup.limit) + ')',
           amount: markup.charge,
         });
       }
@@ -95,7 +96,7 @@
       if (!markup) return;
       note.innerHTML = '<i class="fa-solid fa-circle-info me-1"></i>';
       note.appendChild(document.createTextNode(
-        'Your selling price is ' + percent(markup.above) + ' above the original price (more than ' + percent(markup.limit) + '). '
+        'Your selling price is ' + percent(markup.share) + ' of the original price (more than ' + percent(markup.limit) + '). '
         + 'Without the seller membership, you will be charged ' + percent(markup.percent) + ' of the selling price: ' + money(markup.charge)
         + (rules.required ? ', in addition to the ' + money(rules.amount) + ' fee for this listing.' : '.')
       ));
@@ -113,6 +114,62 @@
   });
 
   window.exSellingFee = { quote: quote, quoteFor: quoteFor, open: function () {}, setQuote: function () {} };
+
+  // My Listings: "Repost" an expired listing. The server says what it costs (402 with the amount):
+  // then the payment popup, the same as posting it, and the repost is sent again with the payment.
+  function repost(button, fields, callbacks) {
+    var data = new FormData();
+    var token = document.querySelector('meta[name="csrf-token"]');
+    if (token) data.append('_token', token.content);
+    Object.keys(fields || {}).forEach(function (key) { if (fields[key]) data.append(key, fields[key]); });
+    button.disabled = true;
+    return fetch(button.dataset.url, {
+      method: 'POST',
+      body: data,
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+    })
+      .then(function (response) {
+        return response.json().catch(function () { return {}; }).then(function (payload) {
+          return { status: response.status, payload: payload };
+        });
+      })
+      .then(function (result) {
+        var payload = result.payload || {};
+        button.disabled = false;
+        if (result.status === 419) { window.location.reload(); return; }
+        if (result.status === 402 && payload.fee_quote && !callbacks) {
+          window.exSellingFee.open(function (feeFields, popupCallbacks) {
+            repost(button, feeFields, popupCallbacks);
+          }, payload.fee_quote);
+          return;
+        }
+        if (result.status === 402 && !callbacks) {
+          // (only the seller membership is charged: its plans)
+          var membershipButton = document.querySelector('.js-ex-membership-open');
+          if (membershipButton) membershipButton.click(); else window.alert(payload.message || 'Please take a seller membership plan first.');
+          return;
+        }
+        if (result.status >= 400) {
+          var firstError = payload.errors ? Object.keys(payload.errors).map(function (key) { return payload.errors[key][0]; })[0] : null;
+          if (payload.fee_quote) window.exSellingFee.setQuote(payload.fee_quote);
+          if (callbacks) callbacks.fail(firstError || payload.message); else window.alert(firstError || payload.message || 'Could not repost it. Please try again.');
+          return;
+        }
+        if (callbacks) callbacks.done();
+        window.alert(payload.message || 'Reposted.');
+        window.location.reload();
+      })
+      .catch(function () {
+        button.disabled = false;
+        if (callbacks) callbacks.fail('Could not reach the server. Please try again.'); else window.alert('Could not reach the server. Please try again.');
+      });
+  }
+  document.querySelectorAll('.js-ex-repost').forEach(function (button) {
+    button.addEventListener('click', function () {
+      if (!button.disabled) repost(button, null, null);
+    });
+  });
 
   var modal = document.getElementById('exSellingFeeModal');
   if (!modal || typeof bootstrap === 'undefined') return;
@@ -225,8 +282,16 @@
     popup.show();
   };
 
+  // "Take membership" / "View membership plans": the popup on the membership (its plans)
   document.querySelectorAll('.js-ex-membership-open').forEach(function (button) {
-    button.addEventListener('click', function () { popup.show(); });
+    button.addEventListener('click', function () {
+      var membershipRadio = document.getElementById('exFeePlanMembership');
+      if (membershipRadio && !membershipRadio.checked) {
+        membershipRadio.checked = true;
+        showPlan('membership');
+      }
+      popup.show();
+    });
   });
   if (modal.hasAttribute('data-ex-auto-open')) popup.show();
 

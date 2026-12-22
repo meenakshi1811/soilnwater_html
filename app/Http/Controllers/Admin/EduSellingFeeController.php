@@ -21,7 +21,7 @@ use Illuminate\View\View;
  * - the fee per For Sale listing for members and book sellers without the membership (EduListingFee:
  *   the "Edu Exchange Sale Listing" premium price), verified while approving the listing
  * - with it, the high price charge: a percentage of the selling price when it is more than the set
- *   limit above the original price / MRP
+ *   limit (% of the original price / MRP)
  * Either this page or Premium Prices changes the same prices (the plans: only here); the payment
  * popups always show the current ones.
  */
@@ -150,16 +150,17 @@ class EduSellingFeeController extends Controller
             : 'Fee per listing turned off.');
     }
 
-    /** The high price charge: its percentage of the selling price, and the limit above the original price */
+    /** The high price charge: its percentage of the selling price, and the limit (% of the original price) */
     private function updateMarkup(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'markup_percent' => ['required', 'numeric', 'min:0', 'max:100'],
-            'markup_limit' => ['required', 'numeric', 'min:0', 'max:1000'],
+            'markup_limit' => ['required', 'numeric', 'min:0', 'max:100'],
         ], [
             'markup_percent.required' => 'Please enter the charge (% of the selling price).',
             'markup_percent.max' => 'The charge cannot be more than 100% of the selling price.',
-            'markup_limit.required' => 'Please enter how far above the original price a selling price may go.',
+            'markup_limit.required' => 'Please enter the % of the original price a selling price may reach before it is charged.',
+            'markup_limit.max' => 'The limit cannot be more than 100%: a selling price is never more than the original price.',
         ]);
 
         EduListingFee::markupPrice()->update([
@@ -173,7 +174,7 @@ class EduSellingFeeController extends Controller
         $markup = EduListingFee::markup();
 
         return redirect()->route('admin.edu-exchange-fee.index')->with('status', $markup['active']
-            ? 'High price charge updated: without the seller membership, a selling price more than '.EduListingFee::percentLabel($markup['limit']).' above the original price is charged '.EduListingFee::percentLabel($markup['percent']).' of the selling price.'
+            ? 'High price charge updated: without the seller membership, a selling price more than '.EduListingFee::percentLabel($markup['limit']).' of the original price is charged '.EduListingFee::percentLabel($markup['percent']).' of the selling price.'
             : 'High price charge turned off.');
     }
 }

@@ -258,7 +258,9 @@
                                     <input type="number" class="form-control" id="mat_price" name="price" min="0" step="0.01" placeholder="e.g. 450" data-ex-fee-price>
                                 </div>
                                 <div class="inst-mat-off js-mat-off d-none"></div>
-                                {{-- (without the membership: the high price charge, when the price is far above the MRP; edu-seller-membership.js) --}}
+                                {{-- (the selling price can never be more than the MRP: institute-materials.js, and the server) --}}
+                                <div class="small mt-1 text-danger js-mat-price-error d-none">The selling price cannot be more than the original price (MRP).</div>
+                                {{-- (without the membership: the high price charge, when the price is more than the set % of the MRP; edu-seller-membership.js) --}}
                                 <div class="small mt-1 text-warning-emphasis js-ex-fee-note" hidden></div>
                             </div>
                             <div class="col-md-4 d-none js-mat-free-note">

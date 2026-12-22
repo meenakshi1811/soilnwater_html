@@ -596,16 +596,22 @@ class ApprovalCenterController extends Controller
             'review_note' => $approved || $note === '' ? null : mb_substr($note, 0, 500),
         ]);
 
+        // The school / book seller: in the portal and by email (not to an associate seller's placeholder address)
         $material->loadMissing('institute.user');
         $owner = $material->institute?->user;
-        PortalNotificationService::notifyOwnerOfReview(
-            $owner,
-            'Listing',
-            $material->title,
-            $approved ? 'approved' : 'declined',
-            $owner?->portalRoute('materials.index'),
-            $approved ? null : $material->review_note
-        );
+        if ($owner) {
+            \App\Services\EduExchangeNotifier::user(
+                $owner,
+                $approved ? 'Listing approved' : 'Listing declined',
+                $approved
+                    ? 'Your listing "'.$material->title.'" has been approved and is now shown in Edu Exchange.'
+                    : 'Your listing "'.$material->title.'" has been declined.'.($material->review_note ? ' Reason: '.$material->review_note : ''),
+                $owner->portalRoute('materials.index'),
+                'reviewed',
+                'Books & Uniforms',
+                array_filter(['Listing' => $material->title, 'Reason' => $approved ? null : $material->review_note])
+            );
+        }
 
         return response()->json(['message' => 'Listing '.($approved ? 'approved' : 'declined').' successfully.']);
     }

@@ -66,6 +66,16 @@ class EduSellerFeeController extends Controller
         ]);
 
         PremiumPaymentReviewService::notifyAdminsOfSubmission($submission);
+        // (the member's own "received" notice, in the portal and by email)
+        \App\Services\EduExchangeNotifier::user(
+            $user,
+            'Seller membership payment received',
+            'We have received your payment proof for the '.$plan->name.' plan ('.$plan->formatted_amount.'). The admin will verify it shortly, and your seller membership starts once it is verified.',
+            route('user.edu-donations.index'),
+            'reviewed',
+            'My Edu Listings',
+            ['Plan' => $submission->sellerPlanLabel(), 'Amount' => $plan->formatted_amount]
+        );
 
         return response()->json([
             'message' => 'Payment proof for '.$plan->name.' ('.$plan->formatted_amount.') submitted successfully. Admin will verify it shortly; we will notify you, then you can post items For Sale.',

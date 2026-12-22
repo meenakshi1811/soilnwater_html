@@ -34,6 +34,12 @@
   @if (session('status'))
     <div class="alert alert-success">{{ session('status') }}</div>
   @endif
+  @if (session('error'))
+    <div class="alert alert-danger">{{ session('error') }}</div>
+  @endif
+
+  {{-- The Edu Exchange seller membership, for every kind of member --}}
+  @include('frontend.edu-exchange.partials.membership-card', ['membership' => $membership ?? null])
 
   <ul class="nav nav-tabs edd-tabs mb-3">
     <li class="nav-item">
@@ -139,11 +145,12 @@
               <div class="d-flex gap-2 align-items-start flex-wrap">
                 <a href="{{ $donation->publicUrl() }}" class="btn btn-sm btn-outline-secondary">View</a>
                 @if ($approval === 'approved')
-                  @if ($donation->status === 'open' && $donation->isExpired())
-                    <form method="POST" action="{{ route('user.edu-donations.renew', $donation) }}">
-                      @csrf
-                      <button type="submit" class="btn btn-sm btn-outline-success">{{ ($sellerMember ?? false) ? 'Show again' : 'Renew '.\App\Models\EduDonation::SHOWN_FOR_DAYS.' days' }}</button>
-                    </form>
+                  {{-- Expired: repost it (a For Sale listing without the membership pays the same as posting it;
+                       edu-seller-membership.js asks the server, then opens the payment popup) --}}
+                  @if ($donation->canRepost())
+                    <button type="button" class="btn btn-sm btn-success js-ex-repost" data-url="{{ route('user.edu-donations.repost', $donation) }}">
+                      <i class="fa-solid fa-rotate-right me-1"></i>Repost{{ $donation->show_days ? ' ('.$donation->show_days.' '.($donation->show_days === 1 ? 'day' : 'days').')' : '' }}
+                    </button>
                   @endif
                   @if ($donation->status !== 'open')
                     <form method="POST" action="{{ route('user.edu-donations.status', $donation) }}">
@@ -207,3 +214,17 @@
   @endif
 </div>
 @endsection
+
+{{-- The payment popup: a seller membership plan, and paying for a repost (the same as posting it) --}}
+@if (($sellerFee ?? null) && in_array($sellerFee['mode'] ?? '', ['can_submit', 'pending'], true) && (($membership ?? null) || ! empty($sellerFee['post']['available'])))
+    @push('styles')
+        <link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/premium-page.css') }}">
+    @endpush
+    @push('scripts')
+        @include('frontend.edu-exchange.partials.selling-fee-modal', ['fee' => $sellerFee, 'context' => ! empty($sellerFee['post']['available']) ? 'repost' : 'membership'])
+    @endpush
+@endif
+{{-- (Repost, and "Take membership") --}}
+@push('scripts')
+    <script src="{{ \App\Support\AssetVersion::url('assets/js/edu-seller-membership.js') }}" defer></script>
+@endpush

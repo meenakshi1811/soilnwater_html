@@ -57,6 +57,27 @@ class PremiumPaymentReviewService
         }
 
         $plan = $submission->sellerPlan();
+        // (the seller membership: by email too)
+        if ($submission->isEduSellerFee()) {
+            EduExchangeNotifier::user(
+                $submission->user,
+                'Seller membership verified',
+                'Your Edu Exchange seller membership'.($plan ? ' ('.$plan['name'].')' : '').' payment has been verified. You can now post items For Sale with no charges'
+                    .($submission->membership_ends_at ? ' until '.$submission->membership_ends_at->format('j M Y') : '')
+                    .(! empty($plan['listing_limit']) ? ', up to '.\App\Models\EduSellerPlan::listingsLabel((int) $plan['listing_limit']) : '').'.',
+                route('user.edu-donations.index'),
+                'reviewed',
+                'My Edu Listings',
+                array_filter([
+                    'Plan' => $submission->sellerPlanLabel(),
+                    'Amount' => \App\Models\PremiumPrice::formatAmount($submission->expected_amount),
+                    'Valid until' => $submission->membership_ends_at ? $submission->membership_ends_at->format('j M Y') : 'No end date',
+                ])
+            );
+
+            return;
+        }
+
         PortalNotificationService::notifyUser(
             $submission->user,
             $submission->isEduSellerFee() ? 'Edu Exchange seller membership verified' : 'Premium activated',
@@ -86,6 +107,20 @@ class PremiumPaymentReviewService
         // The payment for one For Sale listing: the listing is declined with it
         if ($submission->isEduListingFee()) {
             \App\Support\EduListingFee::afterPaymentReview($submission, false, $adminNote);
+
+            return;
+        }
+
+        if ($submission->isEduSellerFee()) {
+            EduExchangeNotifier::user(
+                $submission->user,
+                'Seller membership payment declined',
+                'Your Edu Exchange seller membership payment proof could not be verified.'.($adminNote ? ' Note: '.$adminNote : '').' Please check it and submit the payment again if needed.',
+                route('user.edu-donations.index'),
+                'reviewed',
+                'My Edu Listings',
+                array_filter(['Plan' => $submission->sellerPlanLabel(), 'Note' => $adminNote])
+            );
 
             return;
         }

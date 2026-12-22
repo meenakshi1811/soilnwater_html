@@ -6,19 +6,22 @@
      - "membership": a seller membership plan the admin set up (EduSellerFeeController, under Premium
        Payments): no charges on For Sale listings while the plan lasts and has listings left
      The behaviour: edu-seller-membership.js (window.exSellingFee).
-     Params: fee (EduSellerFee::state()), context ('member' on Post a Listing, 'listing' on a book
+     Params: fee (EduSellerFee::state()), context ('member' on Post a Listing, 'repost' for reposting an
+     expired listing from My Edu Listings, 'membership' for the membership alone, 'listing' on a book
      seller's Books & Uniforms page, 'book_seller' in the book seller dashboard's membership popup) --}}
 @php
   $context = $context ?? 'member';
   $forBookSeller = $context === 'book_seller';
+  // (only the membership: a book seller's dashboard, or any member's My Edu Listings)
+  $membershipOnly = $forBookSeller || $context === 'membership';
   $postFee = $fee['post'] ?? ['required' => false, 'available' => false, 'amount' => 0, 'formatted' => ''];
   $plans = [];
   // (paying for one listing: the fee per listing and/or the high price charge; the amounts depend on
   // the listing, edu-seller-membership.js fills them in when the popup opens)
-  if (! $forBookSeller && ! empty($postFee['available'])) {
+  if (! $membershipOnly && ! empty($postFee['available'])) {
       $plans[] = 'post';
   }
-  if ($forBookSeller || ($fee['membership'] ?? true)) {
+  if ($membershipOnly || ($fee['membership'] ?? true)) {
       $plans[] = 'membership';
   }
   $plans = $plans ?: ['membership'];
@@ -43,12 +46,12 @@
       <div class="modal-header">
         <div>
           <h5 class="modal-title" id="exSellingFeeModalLabel">
-            <i class="fa-solid fa-{{ $forBookSeller ? 'crown' : 'tag' }} me-2 text-warning"></i>
-            {{ $forBookSeller ? 'Edu Exchange Seller Membership' : 'Sell on Edu Exchange' }}
+            <i class="fa-solid fa-{{ $membershipOnly ? 'crown' : 'tag' }} me-2 text-warning"></i>
+            {{ $membershipOnly ? 'Edu Exchange Seller Membership' : 'Sell on Edu Exchange' }}
           </h5>
           @foreach ($plans as $plan)
             <p class="premium-modal-subtitle mb-0" {!! $planAttrs($plan) !!}>{{ match (true) {
-                $forBookSeller => 'Pick a seller membership plan ('.$msFrom.'): post items For Sale on Edu Exchange with no charges while it lasts. Pay, then upload the proof for admin verification',
+                $membershipOnly => 'Pick a seller membership plan ('.$msFrom.'): post items For Sale on Edu Exchange with no charges while it lasts. Pay, then upload the proof for admin verification',
                 $plan === 'post' => new \Illuminate\Support\HtmlString('Pay <span class="js-ex-post-amount">'.e($postFee['formatted']).'</span> for this listing, then upload the proof: the admin verifies it while approving your listing'),
                 in_array('post', $plans, true) => 'Or pick a seller membership plan ('.$msFrom.'): no charges on your For Sale listings while it lasts. Pay, then upload proof for admin verification',
                 default => 'To post items For Sale, pick a seller membership plan ('.$msFrom.'), pay it, then upload proof for admin verification',
@@ -156,14 +159,16 @@
 
             @foreach ($plans as $plan)
               <div {!! $planAttrs($plan) !!}>
-                @if ($forBookSeller)
+                @if ($membershipOnly)
                   <ul class="small text-muted ps-3 mb-3">
-                    <li>Post items For Sale on Edu Exchange, in addition to your shop's Books &amp; Uniforms.</li>
+                    <li>{{ $forBookSeller ? 'Post items For Sale on Edu Exchange, in addition to your shop\'s Books & Uniforms.' : 'Post items For Sale on Edu Exchange with no posting charge and no high price charge.' }}</li>
                     <li>No 30-day limit: your listings stay up while your plan lasts (a plan with no end date: until you mark them Sold).</li>
                     <li>You will get a notification once the admin verifies your payment.</li>
                   </ul>
                 @elseif ($plan === 'post')
                   <p class="small text-muted">Your {{ $context === 'listing' ? 'item' : 'listing' }} is sent with this payment. The admin confirms the payment and approves the {{ $context === 'listing' ? 'item' : 'listing' }} together, and you get a notification. Selling often? Take a seller membership plan instead: no charges per listing.</p>
+                @elseif ($context === 'repost')
+                  <p class="small text-muted">Once the admin verifies your membership payment, you will get a notification: then repost your listings with no charges.</p>
                 @elseif ($context === 'listing')
                   <p class="small text-muted">Once the admin verifies your membership payment, you will get a notification: then add your For Sale items with no fee per item.</p>
                 @else
@@ -179,7 +184,7 @@
                 @if (! empty($fee['submitted_at']))
                   Submitted {{ $fee['submitted_at']->diffForHumans() }}.
                 @endif
-                {{ $forBookSeller ? 'Your membership starts once an admin confirms it.' : 'You can post items For Sale without a fee once an admin confirms it.'.(in_array('post', $plans, true) ? ' Meanwhile you can pay for this listing.' : ' Meanwhile you can still Donate, Exchange or post a Wanted request.') }}
+                {{ $membershipOnly ? 'Your membership starts once an admin confirms it.' : 'You can post items For Sale without a fee once an admin confirms it.'.(in_array('post', $plans, true) ? ' Meanwhile you can pay for this listing.' : ' Meanwhile you can still Donate, Exchange or post a Wanted request.') }}
               </div>
             @endif
 
@@ -239,7 +244,7 @@
                 <button type="submit" class="btn btn-primary w-100 premium-payment-submit-btn" id="exSellingFeeSubmitBtn">
                   <i class="fa-solid fa-paper-plane me-1"></i>
                   @foreach ($plans as $plan)
-                    <span {!! $planAttrs($plan) !!}>{{ $plan === 'post' ? 'Pay & Submit '.($context === 'listing' ? 'Item' : 'Listing') : 'Submit Payment Proof' }}</span>
+                    <span {!! $planAttrs($plan) !!}>{{ $plan === 'post' ? ($context === 'repost' ? 'Pay & Repost' : 'Pay & Submit '.($context === 'listing' ? 'Item' : 'Listing')) : 'Submit Payment Proof' }}</span>
                   @endforeach
                 </button>
               </form>

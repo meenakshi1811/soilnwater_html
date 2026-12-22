@@ -665,11 +665,75 @@
     };
     if (reasonInput) reasonInput.addEventListener('input', function () { reasonInput.classList.remove('is-invalid'); });
 
+    // For Sale: the selling price can never be more than the original price (when one is given);
+    // said under the prices as soon as it is typed, and checked again on submit (and by the server)
+    var priceInput = form.querySelector('input[name="price"]');
+    var originalInput = form.querySelector('input[name="original_price"]');
+    var priceError = form.querySelector('.js-ex-price-error');
+    var priceTooHigh = function () {
+      var sale = form.querySelector('input[name="listing_type"]:checked');
+      if (!priceInput || !originalInput || (sale && sale.value !== 'sale')) return false;
+      var price = parseFloat(priceInput.value);
+      var original = parseFloat(originalInput.value);
+      return original > 0 && price > original;
+    };
+    var showPriceProblem = function () {
+      var tooHigh = priceTooHigh();
+      if (priceInput) priceInput.classList.toggle('is-invalid', tooHigh);
+      if (priceError) priceError.classList.toggle('d-none', !tooHigh);
+      return tooHigh;
+    };
+    [priceInput, originalInput].forEach(function (input) {
+      if (input) input.addEventListener('input', showPriceProblem);
+    });
+    form.querySelectorAll('input[name="listing_type"]').forEach(function (radio) {
+      radio.addEventListener('change', showPriceProblem);
+    });
+
+    // "Show my listing for N days": the date it is shown until (counted from approval, so "about"),
+    // and 1 to the most days allowed, or empty for the usual time
+    var showDaysInput = form.querySelector('.js-ex-show-days');
+    var showUntil = form.querySelector('.js-ex-show-until');
+    var showDaysError = form.querySelector('.js-ex-show-days-error');
+    var showDaysProblem = function () {
+      if (!showDaysInput || showDaysInput.value.trim() === '') return false;
+      var days = Number(showDaysInput.value);
+      var max = parseInt(showDaysInput.getAttribute('max'), 10) || 365;
+      return !(Number.isInteger(days) && days >= 1 && days <= max);
+    };
+    var updateShowDays = function () {
+      if (!showDaysInput) return false;
+      var problem = showDaysProblem();
+      showDaysInput.classList.toggle('is-invalid', problem);
+      if (showDaysError) showDaysError.classList.toggle('d-none', !problem);
+      if (showUntil) {
+        var days = Number(showDaysInput.value);
+        if (showDaysInput.value.trim() === '' || problem) {
+          showUntil.textContent = showUntil.dataset.usual || '';
+        } else {
+          var until = new Date();
+          until.setDate(until.getDate() + days);
+          showUntil.textContent = 'Shown for ' + days + (days === 1 ? ' day' : ' days') + ' after approval: until about '
+            + until.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + '.';
+        }
+      }
+      return problem;
+    };
+    if (showDaysInput) showDaysInput.addEventListener('input', updateShowDays);
+
     form.addEventListener('submit', function (event) {
       event.preventDefault();
       var firstProblem = null;
       var problemText = '';
-      if (reasonMissing()) {
+      if (showPriceProblem()) {
+        firstProblem = priceInput;
+        problemText = 'The selling price cannot be more than the original price.';
+      }
+      if (!firstProblem && updateShowDays()) {
+        firstProblem = showDaysInput;
+        problemText = 'Enter how many days to show your listing (1 to ' + showDaysInput.getAttribute('max') + '), or leave it empty.';
+      }
+      if (!firstProblem && reasonMissing()) {
         reasonInput.classList.add('is-invalid');
         firstProblem = reasonInput;
         problemText = 'Please tell us why you need these items (at least 10 characters).';

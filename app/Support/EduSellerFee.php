@@ -150,15 +150,16 @@ final class EduSellerFee
         }
     }
 
-    /** For Sale listings (members' and the shop's, not declined) posted from $from (until $until) */
+    /** For Sale listings (members' and the shop's, not declined) posted or reposted from $from (until $until) */
     public static function listingsPosted(User $user, $from, $until = null): int
     {
+        // (a listing reposted in the period counts too, once: a repost is posting it again)
+        $inPeriod = fn ($query, string $column) => $query->where($column, '>=', $from)->when($until, fn ($query) => $query->where($column, '<=', $until));
         $members = EduDonation::query()
             ->where('user_id', $user->id)
             ->where('mode', 'sale')
             ->where('approval_status', '!=', EduDonation::APPROVAL_DECLINED)
-            ->where('created_at', '>=', $from)
-            ->when($until, fn ($query) => $query->where('created_at', '<=', $until))
+            ->where(fn ($query) => $query->where(fn ($query) => $inPeriod($query, 'created_at'))->orWhere(fn ($query) => $inPeriod($query, 'reposted_at')))
             ->count();
 
         $shop = InstituteMaterial::query()

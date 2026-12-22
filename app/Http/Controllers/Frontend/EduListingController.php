@@ -8,7 +8,6 @@ use App\Models\EduFavourite;
 use App\Models\EduListingReport;
 use App\Models\InstituteMaterial;
 use App\Rules\SafeUploadedImage;
-use App\Services\PortalNotificationService;
 use App\Support\EduExchangeCategories;
 use App\Support\EduListingFee;
 use App\Support\EduSellerFee;
@@ -42,8 +41,14 @@ class EduListingController extends Controller
     {
         $type = (string) $request->input('listing_type');
 
+        // For Sale: the selling price can never be more than the original price (checked before what
+        // the listing costs is worked out)
+        if ($type === 'sale') {
+            $request->validate(['price' => [EduListingFee::notAboveOriginal($request->input('original_price'))]]);
+        }
+
         // For Sale without the seller membership: pay for this listing (the fee per listing, and the high
-        // price charge when the selling price is far above the original price; the payment screenshot
+        // price charge when the selling price is more than the set % of the original price; the payment screenshot
         // comes with it, from the page's payment popup, and the admin confirms it while approving the
         // listing), or, when only the membership is charged, take the membership first
         $paysForListing = false;
@@ -95,6 +100,8 @@ class EduListingController extends Controller
             'board' => ['nullable', 'string', 'max:120'],
             'description' => ['required', 'string', 'min:10', 'max:1000'],
             'quantity' => ['required', 'integer', 'min:1', 'max:999'],
+            // (how many days it is shown after approval; empty: the usual time)
+            'show_days' => ['nullable', 'integer', 'min:1', 'max:'.EduDonation::maxShowDaysFor($request->user())],
             'price' => [$type === 'sale' ? 'required' : 'nullable', 'numeric', 'min:0', 'max:9999999'],
             'original_price' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
             'exchange_for' => [$type === 'exchange' ? 'required' : 'nullable', 'string', 'max:160'],
@@ -128,6 +135,9 @@ class EduListingController extends Controller
             'description.required' => 'Please add a description.',
             'description.min' => 'Please add a few more details in the description (at least 10 characters).',
             'price.required' => 'Please enter the selling price, or choose Donate.',
+            'show_days.integer' => 'Please enter the number of days to show the listing.',
+            'show_days.min' => 'Show the listing for at least 1 day.',
+            'show_days.max' => 'You can show the listing for at most :max days.',
             'exchange_for.required' => 'Please write what you want in exchange.',
             'needed_by.after_or_equal' => 'The "needed by" date cannot be in the past.',
             'state.required' => 'Please select your state.',
@@ -172,6 +182,7 @@ class EduListingController extends Controller
             'description' => trim($validated['description']),
             'item_condition' => $validated['condition'],
             'quantity' => $validated['quantity'],
+            'show_days' => $validated['show_days'] ?? null,
             'price' => $mode === 'sale' ? $validated['price'] : null,
             'original_price' => $mode === 'sale' ? ($validated['original_price'] ?? null) : null,
             'negotiable' => $mode === 'sale' && $request->boolean('negotiable'),
@@ -203,18 +214,32 @@ class EduListingController extends Controller
         }));
 
         $feeLabel = $paysForListing ? $quote['formatted'] : null;
-        PortalNotificationService::notifyAdminsOfApprovalRequest(
-            'Edu Exchange '.$listing->kindNoun(),
-            $listing->title.' ('.($user->full_name ?: $user->name).')'.($feeLabel ? ' with a payment of '.$feeLabel.' to verify' : ''),
-            route('admin.edu-donations.show', $listing)
+        // The admins (portal and email), and the member's own "received" notice
+        \App\Services\EduExchangeNotifier::admins(
+            'Edu Exchange '.$listing->kindNoun().' awaiting approval',
+            $listing->title.' ('.($user->full_name ?: $user->name).') has been submitted and needs approval'.($feeLabel ? ', with a payment of '.$feeLabel.' to verify' : '').'.',
+            route('admin.edu-donations.show', $listing),
+            'approval',
+            array_filter(['Listing' => $listing->title, 'Type' => $listing->modeLabel(), 'Posted by' => $user->full_name ?: $user->name, 'Payment' => $feeLabel])
         );
 
         $message = match (true) {
             $mode === 'request' => 'Thank you! Your wanted request has been sent for review. It will show under Wanted Items once approved.',
             $paysForListing => 'Thank you! Your listing and its payment of '.$feeLabel.' have been sent for review. You will be notified once the admin verifies the payment and approves the listing.',
+            ! empty($validated['show_days']) => 'Thank you! Your listing has been sent for review. It will show in Edu Exchange for '.$validated['show_days'].' '.($validated['show_days'] == 1 ? 'day' : 'days').' once approved.',
             EduSellerFee::hasPaid($user) => 'Thank you! Your listing has been sent for review. It will show in Edu Exchange once approved.',
             default => 'Thank you! Your listing has been sent for review. It will show in Edu Exchange for '.EduDonation::SHOWN_FOR_DAYS.' days once approved.',
         };
+
+        \App\Services\EduExchangeNotifier::user(
+            $user,
+            ucfirst($listing->kindNoun()).' received',
+            str_replace('Thank you! ', '', $message),
+            route('user.edu-donations.index'),
+            'reviewed',
+            'My Listings',
+            array_filter(['Listing' => $listing->title, 'Type' => $listing->modeLabel(), 'Payment' => $feeLabel])
+        );
 
         if ($request->expectsJson()) {
             return response()->json(['message' => $message, 'redirect' => route('user.edu-donations.index')]);
@@ -281,11 +306,12 @@ class EduListingController extends Controller
             'status' => 'open',
         ]);
 
-        PortalNotificationService::notifyAdmins(
+        \App\Services\EduExchangeNotifier::admins(
             'Edu Exchange listing reported',
-            '"'.$listing->title.'": '.$report->reasonLabel().'.',
+            '"'.$listing->title.'" was reported: '.$report->reasonLabel().'.',
             route('admin.edu-exchange-reports.index'),
-            'approval'
+            'approval',
+            array_filter(['Listing' => $listing->title, 'Reason' => $report->reasonLabel(), 'Details' => $report->details])
         );
 
         return response()->json(['message' => 'Thank you. Our team will check this listing.']);

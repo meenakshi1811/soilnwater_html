@@ -372,6 +372,7 @@ Route::middleware('auth')->prefix('dashboard/edu-donations')->name('user.edu-don
     Route::get('/', [UserEduDonationController::class, 'index'])->name('index');
     Route::post('/{donation}/status', [UserEduDonationController::class, 'status'])->whereNumber('donation')->name('status');
     Route::post('/{donation}/renew', [UserEduDonationController::class, 'renew'])->whereNumber('donation')->name('renew');
+    Route::post('/{donation}/repost', [UserEduDonationController::class, 'repost'])->whereNumber('donation')->middleware('throttle:10,1')->name('repost');
     Route::delete('/saved/{favourite}', [UserEduDonationController::class, 'unsave'])->whereNumber('favourite')->name('unsave');
     Route::delete('/{donation}', [UserEduDonationController::class, 'destroy'])->whereNumber('donation')->name('destroy');
 });

@@ -7,7 +7,6 @@ use App\Models\InstituteMaterial;
 use App\Models\PremiumPaymentSubmission;
 use App\Models\PremiumPrice;
 use App\Models\User;
-use App\Services\PortalNotificationService;
 use Illuminate\Http\UploadedFile;
 
 /**
@@ -17,8 +16,8 @@ use Illuminate\Http\UploadedFile;
  * What they pay (quote()), set under Admin > Edu Exchange > Selling Fee:
  * - the fee per listing ("Edu Exchange Sale Listing" premium price; inactive: none)
  * - the high price charge: a percentage of the selling price when the selling price is more than the
- *   set limit (60%) above the original price / MRP (premium price rows "edu_sell_markup": the
- *   percentage, and "edu_sell_markup_limit": the limit in %; inactive: none). New items only: a used
+ *   set limit (60%) of the original price / MRP, e.g. more than ₹180 for ₹300 (premium price rows
+ *   "edu_sell_markup": the percentage, and "edu_sell_markup_limit": the limit in %; inactive: none). New items only: a used
  *   one (Like New, Good, Fair...) is never charged it.
  * With the fee per listing off but the membership charged, only the membership lets them sell.
  *
@@ -128,10 +127,11 @@ final class EduListingFee
 
     /**
      * The high price charge for this price: for a New item, when the selling price is more than the
-     * limit above the original price (e.g. 60%: above ₹1,600 for ₹1,000), the percentage of the
-     * selling price. Never for a used item (Like New, Good, Fair...).
+     * limit of the original price (more than limit × the original price: e.g. 60%, 0.60 × ₹300 = ₹180,
+     * so a selling price above ₹180 for ₹300), the percentage of the selling price. Never for a used
+     * item (Like New, Good, Fair...).
      *
-     * @return array{charge: float, percent: float, limit: float, above: float}|null
+     * @return array{charge: float, percent: float, limit: float, share: float}|null
      */
     public static function markupCharge(mixed $price, mixed $original, ?string $condition): ?array
     {
@@ -139,7 +139,7 @@ final class EduListingFee
         $price = is_numeric($price) ? (float) $price : 0.0;
         $original = is_numeric($original) ? (float) $original : 0.0;
         if (! $markup['active'] || $condition !== self::MARKUP_CONDITION
-            || $price <= 0 || $original <= 0 || $price <= round($original * (1 + $markup['limit'] / 100), 2)) {
+            || $price <= 0 || $original <= 0 || round($price, 2) <= round($original * $markup['limit'] / 100, 2)) {
             return null;
         }
 
@@ -147,7 +147,7 @@ final class EduListingFee
             'charge' => round($price * $markup['percent'] / 100, 2),
             'percent' => $markup['percent'],
             'limit' => $markup['limit'],
-            'above' => round(($price / $original - 1) * 100, 1),
+            'share' => round($price / $original * 100, 1),
         ];
     }
 
@@ -171,7 +171,7 @@ final class EduListingFee
                 $lines[] = [
                     'key' => 'markup',
                     'label' => 'High price charge: '.self::percentLabel($markup['percent']).' of the selling price '.PremiumPrice::formatAmount($price),
-                    'detail' => 'The selling price is '.self::percentLabel($markup['above']).' above the original price '.PremiumPrice::formatAmount($original)
+                    'detail' => 'The selling price is '.self::percentLabel($markup['share']).' of the original price '.PremiumPrice::formatAmount($original)
                         .' (more than '.self::percentLabel($markup['limit']).')'
                         .($markupPaid > 0 ? '; '.PremiumPrice::formatAmount($markupPaid).' of it was paid before' : ''),
                     'amount' => round($markup['charge'] - $markupPaid, 2),
@@ -187,6 +187,19 @@ final class EduListingFee
             'original' => is_numeric($original) && (float) $original > 0 ? (float) $original : null,
             'lines' => $lines,
         ];
+    }
+
+    /**
+     * A validation rule for the selling price: it can never be more than the original price / MRP
+     * (when one is given). Members' Post a Listing ("original_price") and book sellers' shop items ("mrp").
+     */
+    public static function notAboveOriginal(mixed $original, string $label = 'original price'): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail) use ($original, $label) {
+            if (is_numeric($value) && is_numeric($original) && (float) $original > 0 && (float) $value > (float) $original) {
+                $fail('The selling price cannot be more than the '.$label.' ('.PremiumPrice::formatAmount($original).').');
+            }
+        };
     }
 
     public static function percentLabel(float $percent): string
@@ -315,12 +328,13 @@ final class EduListingFee
         $title = $listing->title;
 
         if ($approved) {
-            PortalNotificationService::notifyUser(
+            \App\Services\EduExchangeNotifier::user(
                 $owner,
                 'Listing payment verified',
-                'Your payment for "'.$title.'" has been verified. The listing will show in Edu Exchange once it is approved.',
+                'Your payment of '.PremiumPrice::formatAmount($submission->expected_amount).' for "'.$title.'" has been verified. The listing will show in Edu Exchange once it is approved.',
                 self::ownerUrl($listing),
-                'reviewed'
+                'reviewed',
+                'My Listings'
             );
 
             return;
@@ -335,12 +349,13 @@ final class EduListingFee
                 'review_note' => mb_substr($reason, 0, 500),
             ]);
         }
-        PortalNotificationService::notifyUser(
+        \App\Services\EduExchangeNotifier::user(
             $owner,
             'Listing payment declined',
             $reason.' The listing "'.$title.'" was not published. Please post it again with a valid payment screenshot.',
             self::ownerUrl($listing),
-            'reviewed'
+            'reviewed',
+            'My Listings'
         );
     }
 

@@ -105,11 +105,21 @@
         updateDiscount();
     }
 
-    // "40% off the MRP" under the selling price
+    // For Sale: the selling price can never be more than the MRP (when one is given; the server checks it too)
+    function priceAboveMrp() {
+        var mrp = parseFloat($('#mat_mrp').val());
+        var price = parseFloat($('#mat_price').val());
+        return !isDonation() && mrp > 0 && price > mrp;
+    }
+
+    // "40% off the MRP" under the selling price, or that it is more than the MRP
     function updateDiscount() {
         var mrp = parseFloat($('#mat_mrp').val());
         var price = parseFloat($('#mat_price').val());
         var $off = $('.js-mat-off');
+        var tooHigh = priceAboveMrp();
+        $('#mat_price').toggleClass('is-invalid', tooHigh);
+        $('.js-mat-price-error').toggleClass('d-none', !tooHigh);
         if (isDonation() || !(mrp > 0) || isNaN(price) || price >= mrp) {
             $off.addClass('d-none').text('');
             return;
@@ -257,6 +267,12 @@
 
     $form.on('submit', function (event) {
         event.preventDefault();
+        if (priceAboveMrp()) {
+            updateDiscount();
+            notify('warning', 'The selling price cannot be more than the original price (MRP).');
+            $('#mat_price').trigger('focus');
+            return;
+        }
         send(null);
     });
 

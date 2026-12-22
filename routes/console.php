@@ -102,3 +102,12 @@ Artisan::command('edu-exchange:purge-chats', function () {
 })->purpose('Delete Edu Exchange Platform Chats older than 30 days');
 
 Schedule::command('edu-exchange:purge-chats')->dailyAt('03:15')->withoutOverlapping();
+
+// Edu Exchange: "your listing expires soon" / "has expired" (with Repost), and "your seller membership
+// ends soon" / "has ended": in the portal and by email, each once (App\Support\EduExchangeExpiryNotices)
+Artisan::command('edu-exchange:expiry-notices', function () {
+    $sent = \App\Support\EduExchangeExpiryNotices::run();
+    $this->info("Sent: {$sent['expiring']} expiring soon, {$sent['expired']} expired, {$sent['membership_ending']} memberships ending soon, {$sent['membership_ended']} memberships ended.");
+})->purpose('Send the Edu Exchange listing and seller membership expiry notices');
+
+Schedule::command('edu-exchange:expiry-notices')->hourly()->withoutOverlapping();

@@ -15,7 +15,7 @@ class PremiumPrice extends Model
         'edu_seller' => 99.00,
         'edu_sell_post' => 29.00,
         // (not prices: Edu Exchange's high price charge, a percentage of the selling price, and how far
-        // above the original price a selling price may go before it applies, in %; see EduListingFee)
+        // of the original price a selling price may reach before it applies, in %; see EduListingFee)
         'edu_sell_markup' => 5.00,
         'edu_sell_markup_limit' => 60.00,
     ];

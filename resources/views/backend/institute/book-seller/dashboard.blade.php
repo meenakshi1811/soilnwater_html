@@ -18,35 +18,8 @@
         </div>
     </div>
 
-    {{-- The Edu Exchange seller membership (the selling fee): only when it is charged --}}
-    @if($membership && ($membership['mode'] ?? '') !== 'paid')
-        <div class="chart-card mb-4 border-warning js-ex-membership-card">
-            @if($membership['mode'] === 'pending')
-                <div class="d-flex align-items-center gap-2"><i class="fa-solid fa-clock text-warning"></i><span>Your seller membership payment is under review. You will be notified once it is verified.</span></div>
-            @else
-                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
-                    <div class="d-flex align-items-start gap-3">
-                        <span class="text-warning fs-4"><i class="fa-solid fa-crown"></i></span>
-                        <div>
-                            <h5 class="mb-1">Edu Exchange Seller Membership</h5>
-                            <p class="mb-0 text-secondary small">{{ count($membership['plans'] ?? []) > 1 ? 'Plans '.$membership['from'] : $membership['formatted'] }}: post items For Sale on Edu Exchange with no charges while your plan lasts.@if(! empty($membership['current'])) Your {{ $membership['current']['plan'] }} membership's For Sale listings are used up.@endif</p>
-                        </div>
-                    </div>
-                    <button type="button" class="btn btn-warning js-ex-membership-open"><i class="fa-solid fa-crown me-1"></i> Take membership</button>
-                </div>
-            @endif
-        </div>
-    @elseif($membership && ! empty($membership['current']))
-        <div class="chart-card mb-4 border-success">
-            <div class="d-flex align-items-start gap-3">
-                <span class="text-success fs-4"><i class="fa-solid fa-crown"></i></span>
-                <div>
-                    <h5 class="mb-1">Edu Exchange Seller Membership: {{ $membership['current']['plan'] }}</h5>
-                    <p class="mb-0 text-secondary small">Valid {{ $membership['current']['validity'] }} · {{ ucfirst($membership['current']['listings']) }}. Post items For Sale with no charges.</p>
-                </div>
-            </div>
-        </div>
-    @endif
+    {{-- The Edu Exchange seller membership: only when it is offered --}}
+    @include('frontend.edu-exchange.partials.membership-card', ['membership' => $membership])
 
     <div class="row g-3 mb-4">
         @foreach($stats as $stat)

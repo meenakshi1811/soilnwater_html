@@ -2298,6 +2298,11 @@ a.ex-item__media { display: block; }
 .ex-duration > i { margin-top: 0.15rem; font-size: 1.1rem; color: var(--ex-amber); }
 .ex-duration strong { display: block; }
 .ex-duration span { color: var(--ex-text); }
+/* Post a Listing: "Show my listing for N days" */
+.ex-show-days__body { flex: 1 1 auto; min-width: 0; }
+.ex-show-days__field { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.ex-show-days__field .form-control { width: 110px; padding: 0.35rem 0.6rem; font-size: 0.85rem; }
+.ex-show-days .ex-field-error { margin-top: 0.3rem; }
 
 /* Post a Listing, For Sale: the posting charges, before submitting */
 .ex-charges__body { flex: 1 1 auto; min-width: 0; }
@@ -2308,6 +2313,8 @@ a.ex-item__media { display: block; }
 .ex-charges__list .ex-charges__total { border-bottom: 0; font-weight: 700; }
 .ex-charges__list .ex-charges__total small { display: inline; font-weight: 400; }
 .ex-charges__total b { font-size: 0.95rem; color: var(--ex-green-deep, #14532d); }
+/* (the seller membership's plans, in the popup: for any member) */
+.ex-charges__plans { display: inline-flex; margin-top: 0.55rem; padding: 0.35rem 0.8rem; font-size: 0.8rem; }
 
 @media (max-width: 575.98px) {
   .ex-contact-options { grid-template-columns: minmax(0, 1fr); }

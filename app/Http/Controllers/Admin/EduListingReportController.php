@@ -8,7 +8,6 @@ use App\Models\EduDonation;
 use App\Models\EduListingReport;
 use App\Models\InstituteMaterial;
 use App\Models\User;
-use App\Services\PortalNotificationService;
 use App\Support\ManagedInstitute;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -83,7 +82,15 @@ class EduListingReportController extends Controller
 
         if ($listing instanceof EduDonation) {
             $listing->loadMissing('user');
-            PortalNotificationService::notifyOwnerOfReview($listing->user, 'Your listing', '"'.$listing->title.'"', 'declined', route('user.edu-donations.index'), $reason);
+            \App\Services\EduExchangeNotifier::user(
+                $listing->user,
+                'Listing removed',
+                'Your listing "'.$listing->title.'" was reported and has been removed from Edu Exchange.'.($reason ? ' Reason: '.$reason : ''),
+                route('user.edu-donations.index'),
+                'reviewed',
+                'My Listings',
+                array_filter(['Listing' => $listing->title, 'Reason' => $reason])
+            );
 
             return;
         }
@@ -91,7 +98,15 @@ class EduListingReportController extends Controller
         $listing->loadMissing('institute.user');
         $owner = $listing->institute?->user;
         if ($owner && ! $listing->institute->is_associate) {
-            PortalNotificationService::notifyOwnerOfReview($owner, 'Listing', $listing->title, 'declined', $owner->portalRoute('materials.index'), $reason);
+            \App\Services\EduExchangeNotifier::user(
+                $owner,
+                'Listing removed',
+                'Your shop item "'.$listing->title.'" was reported and has been removed from Edu Exchange.'.($reason ? ' Reason: '.$reason : ''),
+                $owner->portalRoute('materials.index'),
+                'reviewed',
+                'Books & Uniforms',
+                array_filter(['Item' => $listing->title, 'Reason' => $reason])
+            );
         }
     }
 
