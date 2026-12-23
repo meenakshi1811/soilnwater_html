@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Yajra\DataTables\Facades\DataTables;
 
 /**
  * Admin > Education > Edu Exchange Reports: "Report listing" reports on schools', sellers' and
@@ -24,20 +25,63 @@ class EduListingReportController extends Controller
 {
     public function index(Request $request): View
     {
-        $status = $request->string('status')->toString();
-        $status = array_key_exists($status, EduListingReport::STATUSES) ? $status : ($request->has('status') ? '' : 'open');
-
-        $query = EduListingReport::query()->with(['user', 'listing'])->latest();
-        if ($status !== '') {
-            $query->where('status', $status);
-        }
-
+        // (the list comes from data(), in a DataTable, for the chosen tab)
         return view('backend.admin.edu-exchange-reports.index', [
-            'reports' => $query->paginate(20)->withQueryString(),
-            'status' => $status,
+            'status' => $this->statusFilter($request),
             'openCount' => EduListingReport::query()->where('status', 'open')->count(),
-            'canHandle' => $this->actorCan('approve'),
         ]);
+    }
+
+    /** The Reported Listings DataTable, for one tab: its search box looks in the reason, details, reporter and listing */
+    public function data(Request $request): JsonResponse
+    {
+        abort_unless($request->ajax(), 404);
+
+        $status = $this->statusFilter($request);
+        $search = trim((string) $request->input('search.value', ''));
+        $canHandle = $this->actorCan('approve');
+
+        $query = EduListingReport::query()->with(['user', 'listing'])
+            ->when($status !== '', fn ($query) => $query->where('status', $status));
+
+        $cell = fn (string $column) => fn (EduListingReport $report): string => view('backend.admin.edu-exchange-reports.partials.cell', compact('column', 'report', 'canHandle'))->render();
+
+        return DataTables::eloquent($query)
+            ->filter(function ($query) use ($search): void {
+                if ($search === '') {
+                    return;
+                }
+                $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search).'%';
+                // (a reason's label, e.g. "Scam", as its key)
+                $reasons = array_keys(array_filter(EduListingReport::REASONS, fn (string $label) => stripos($label, $search) !== false));
+                $query->where(fn ($q) => $q->where('details', 'like', $like)
+                    ->orWhere('admin_note', 'like', $like)
+                    ->when($reasons !== [], fn ($q) => $q->orWhereIn('reason', $reasons))
+                    ->orWhereHas('user', fn ($user) => $user->where('name', 'like', $like)->orWhere('full_name', 'like', $like)->orWhere('email', 'like', $like))
+                    ->orWhereHasMorph('listing', [EduDonation::class, InstituteMaterial::class], fn ($listing) => $listing->where('title', 'like', $like)));
+            })
+            ->order(function ($query) use ($request): void {
+                // (only "When" sorts; otherwise the newest first)
+                $query->orderBy('created_at', $request->filled('order.0.column') && $request->input('order.0.dir') === 'asc' ? 'asc' : 'desc');
+            })
+            ->addColumn('listing_cell', $cell('listing'))
+            ->addColumn('reason_cell', $cell('reason'))
+            ->addColumn('reporter', $cell('reporter'))
+            ->addColumn('when', $cell('when'))
+            ->addColumn('status_badge', $cell('status'))
+            ->addColumn('actions', $cell('actions'))
+            ->rawColumns(['listing_cell', 'reason_cell', 'reporter', 'when', 'status_badge', 'actions'])
+            // (only what the table shows)
+            ->only(['id', 'listing_cell', 'reason_cell', 'reporter', 'when', 'status_badge', 'actions'])
+            ->make(true);
+    }
+
+    /** The tab: open (the default), resolved, dismissed, or '' for all (?status= with nothing) */
+    private function statusFilter(Request $request): string
+    {
+        $status = $request->string('status')->toString();
+
+        return array_key_exists($status, EduListingReport::STATUSES) ? $status : ($request->has('status') ? '' : 'open');
     }
 
     public function handle(Request $request, EduListingReport $report): JsonResponse

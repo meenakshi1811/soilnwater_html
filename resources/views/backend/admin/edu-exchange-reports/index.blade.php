@@ -2,6 +2,7 @@
 @section('title', 'Edu Exchange Reported Listings')
 
 @push('styles')
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
 <style>
   .edr-thumb { width: 56px; height: 56px; border-radius: 8px; background: #f1f5f9; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; color: #64748b; flex: 0 0 56px; }
@@ -31,9 +32,9 @@
     @endforeach
   </ul>
 
-  <div class="chart-card p-3 p-lg-4">
+  <div class="chart-card">
     <div class="table-responsive">
-      <table class="table table-hover align-middle w-100 mb-0">
+      <table id="eduReportsTable" class="table table-bordered align-middle w-100">
         <thead>
           <tr>
             <th>Listing</th>
@@ -44,80 +45,45 @@
             <th class="text-end">Actions</th>
           </tr>
         </thead>
-        <tbody>
-          @forelse ($reports as $report)
-            @php
-              $listing = $report->listing;
-              $adminUrl = \App\Http\Controllers\Admin\EduListingReportController::adminUrl($listing);
-              $statusBadge = match ($report->status) { 'resolved' => 'success', 'dismissed' => 'secondary', default => 'danger' };
-            @endphp
-            <tr>
-              <td>
-                @if ($listing)
-                  <div class="d-flex align-items-center gap-2">
-                    <span class="edr-thumb">
-                      @if ($listing->coverUrl())
-                        <img src="{{ $listing->coverUrl() }}" alt="">
-                      @else
-                        <i class="fa-solid {{ $listing->categoryIcon() }}" aria-hidden="true"></i>
-                      @endif
-                    </span>
-                    <div>
-                      <a href="{{ $adminUrl ?? $listing->publicUrl() }}" class="fw-semibold">{{ $listing->title }}</a>
-                      <div class="small text-secondary">
-                        {{ $listing instanceof \App\Models\EduDonation ? 'Member · '.$listing->modeLabel() : 'School / seller listing' }}
-                        · {{ $listing->listerLine() }}
-                        @if ($listing->approval_status === 'declined') · <span class="text-danger">Hidden</span>@endif
-                      </div>
-                      <a href="{{ $listing->publicUrl() }}" target="_blank" rel="noopener" class="small">View on site <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
-                    </div>
-                  </div>
-                @else
-                  <span class="text-secondary">The listing was deleted.</span>
-                @endif
-              </td>
-              <td>
-                <strong>{{ $report->reasonLabel() }}</strong>
-                @if ($report->details)<div class="small text-secondary edr-details">{{ $report->details }}</div>@endif
-              </td>
-              <td>
-                {{ $report->user?->full_name ?: $report->user?->name ?: '—' }}
-                @if ($report->user?->email)<div class="small text-secondary">{{ $report->user->email }}</div>@endif
-              </td>
-              <td class="text-nowrap">{{ $report->created_at?->format('d M Y') }}<div class="small text-secondary">{{ $report->created_at?->diffForHumans() }}</div></td>
-              <td>
-                <span class="badge bg-{{ $statusBadge }}">{{ $report->statusLabel() }}</span>
-                @if ($report->admin_note)<div class="small text-secondary edr-details">{{ $report->admin_note }}</div>@endif
-                @if ($report->handled_at)<div class="small text-secondary">{{ $report->handled_at->format('d M Y') }}</div>@endif
-              </td>
-              <td class="text-end">
-                @if ($canHandle && $report->status === 'open')
-                  <div class="d-flex gap-2 justify-content-end flex-wrap">
-                    @if ($listing && $listing->approval_status !== 'declined')
-                      <button type="button" class="btn btn-sm btn-danger js-edr-action" data-action="hide" data-url="{{ route('admin.edu-exchange-reports.handle', $report) }}">Hide listing</button>
-                    @endif
-                    <button type="button" class="btn btn-sm btn-outline-success js-edr-action" data-action="resolve" data-url="{{ route('admin.edu-exchange-reports.handle', $report) }}">Mark handled</button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary js-edr-action" data-action="dismiss" data-url="{{ route('admin.edu-exchange-reports.handle', $report) }}">Dismiss</button>
-                  </div>
-                @else
-                  <span class="text-secondary small">—</span>
-                @endif
-              </td>
-            </tr>
-          @empty
-            <tr><td colspan="6" class="text-center text-secondary py-4">{{ $status === 'open' ? 'No open reports. All clear!' : 'Nothing here.' }}</td></tr>
-          @endforelse
-        </tbody>
       </table>
     </div>
-    @if ($reports->hasPages())
-      <div class="mt-3">{{ $reports->links() }}</div>
-    @endif
   </div>
 </div>
 @endsection
 
 @push('scripts')
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script>
+(function ($) {
+  if (!$ || !$.fn.DataTable) return;
+
+  // (handling a report reloads it, on the same page)
+  window.eduReportsTable = $('#eduReportsTable').DataTable({
+    processing: true,
+    serverSide: true,
+    ajax: {
+      url: @json(route('admin.edu-exchange-reports.data')),
+      // (the chosen tab: open, action taken, dismissed or all)
+      data: function (d) { d.status = @json($status); }
+    },
+    columns: [
+      { data: 'listing_cell', name: 'listing_id', orderable: false },
+      { data: 'reason_cell', name: 'reason', orderable: false },
+      { data: 'reporter', name: 'user_id', orderable: false },
+      { data: 'when', name: 'created_at', className: 'text-nowrap' },
+      { data: 'status_badge', name: 'status', orderable: false, searchable: false },
+      { data: 'actions', name: 'actions', orderable: false, searchable: false, className: 'text-end' }
+    ],
+    order: [[3, 'desc']],
+    language: {
+      search: 'Search:',
+      searchPlaceholder: 'Listing, reason, reporter',
+      emptyTable: @json($status === 'open' ? 'No open reports. All clear!' : 'Nothing here.')
+    }
+  });
+})(window.jQuery);
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
@@ -165,7 +131,8 @@
         });
       }).then(function (data) {
         notify('success', data.message || 'Updated.');
-        setTimeout(function () { window.location.reload(); }, 700);
+        if (window.eduReportsTable) window.eduReportsTable.ajax.reload(null, false);
+        else setTimeout(function () { window.location.reload(); }, 700);
       }).catch(function (e) {
         button.disabled = false;
         notify('error', e.message);

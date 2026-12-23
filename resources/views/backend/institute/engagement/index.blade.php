@@ -48,29 +48,15 @@
             <div class="chart-card">
                 <h5 class="mb-3">Followers</h5>
                 <div class="table-responsive">
-                    <table class="table table-bordered align-middle mb-0">
+                    <table id="instituteFollowersTable" class="table table-bordered align-middle w-100 mb-0 table-mobile-cards">
                         <thead>
                         <tr>
                             <th>Name</th>
                             <th>Contact</th>
                         </tr>
                         </thead>
-                        <tbody>
-                        @forelse($followers as $follower)
-                            <tr>
-                                <td>{{ $follower->name }}</td>
-                                <td>
-                                    @if($follower->email)<div>{{ $follower->email }}</div>@endif
-                                    @if($follower->phone_number)<div>{{ $follower->phone_number }}</div>@endif
-                                </td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="2" class="text-center text-secondary py-4">No followers yet.</td></tr>
-                        @endforelse
-                        </tbody>
                     </table>
                 </div>
-                {{ $followers->links() }}
             </div>
         </div>
         <div class="col-lg-6">
@@ -98,3 +84,32 @@
     </div>
 </div>
 @endsection
+
+@push('styles')
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">
+@endpush
+
+@push('scripts')
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script>
+(function ($) {
+    if (!$ || !$.fn.DataTable) return;
+
+    // (its rows come from this same page's URL: InstituteEngagementPortalController::index)
+    $('#instituteFollowersTable').DataTable({
+        processing: true,
+        serverSide: true,
+        ajax: @json(url()->current()),
+        columns: [
+            { data: 'name', name: 'users.name' },
+            { data: 'contact', name: 'users.email', orderable: false }
+        ],
+        order: [],
+        pageLength: 15,
+        lengthMenu: [15, 25, 50, 100],
+        language: { search: 'Search:', searchPlaceholder: 'Name, email, phone', emptyTable: 'No followers yet.' }
+    });
+})(window.jQuery);
+</script>
+@endpush

@@ -83,6 +83,8 @@ class EduDonationController extends Controller
             ->addColumn('sent', fn (EduDonation $donation): string => $donation->created_at?->format('d M Y') ?? '—')
             ->addColumn('actions', $cell('actions'))
             ->rawColumns(['item', 'type', 'member', 'status_badge', 'actions'])
+            // (only what the table shows)
+            ->only(['id', 'item', 'type', 'member', 'location', 'status_badge', 'messages', 'sent', 'actions'])
             ->make(true);
     }
 

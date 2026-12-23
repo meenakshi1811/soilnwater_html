@@ -71,6 +71,8 @@ class EduDonationCampaignController extends Controller
             ->addColumn('status_badge', $cell('status'))
             ->addColumn('actions', $cell('actions'))
             ->rawColumns(['campaign', 'progress', 'status_badge', 'actions'])
+            // (only what the table shows)
+            ->only(['id', 'campaign', 'items', 'progress', 'dates', 'status_badge', 'actions'])
             ->make(true);
     }
 

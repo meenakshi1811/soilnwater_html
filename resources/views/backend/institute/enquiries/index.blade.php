@@ -13,7 +13,7 @@
 
     <div class="chart-card">
         <div class="table-responsive">
-            <table class="table table-bordered align-middle">
+            <table id="instituteEnquiriesTable" class="table table-bordered align-middle w-100 table-mobile-cards">
                 <thead>
                 <tr>
                     <th>Date</th>
@@ -24,45 +24,39 @@
                     <th>Contact</th>
                 </tr>
                 </thead>
-                <tbody>
-                @forelse($enquiries as $enquiry)
-                    <tr>
-                        <td>{{ $enquiry->created_at?->format('Y-m-d H:i') }}</td>
-                        <td>
-                            @if($enquiry->status === 'new')
-                                <span class="badge bg-warning text-dark">New</span>
-                            @else
-                                <span class="badge bg-light text-secondary border">Seen</span>
-                            @endif
-                        </td>
-                        <td>
-                            {{ $enquiry->name }}
-                            @if($enquiry->user)
-                                <div class="small text-muted">Account: {{ $enquiry->user->name }}</div>
-                            @endif
-                        </td>
-                        <td>
-                            {{ $enquiry->subject ?: '—' }}
-                            {{-- (an "I'm interested" about a book, uniform or other item: a link to it) --}}
-                            @if($enquiry->material)
-                                <div class="small mt-1">
-                                    <a href="{{ $portalRoute('materials.index') }}" class="text-decoration-none"><i class="fa-solid fa-book-open-reader me-1" aria-hidden="true"></i>Books &amp; Uniforms listing</a>
-                                </div>
-                            @endif
-                        </td>
-                        <td style="white-space:pre-wrap">{{ $enquiry->message }}</td>
-                        <td>
-                            @if($enquiry->email)<div>{{ $enquiry->email }}</div>@endif
-                            @if($enquiry->phone)<div>{{ $enquiry->phone }}</div>@endif
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td colspan="6" class="text-center text-secondary py-4">No enquiries yet.</td></tr>
-                @endforelse
-                </tbody>
             </table>
         </div>
-        {{ $enquiries->links() }}
     </div>
 </div>
 @endsection
+
+@push('styles')
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">
+@endpush
+
+@push('scripts')
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script>
+(function ($) {
+    if (!$ || !$.fn.DataTable) return;
+
+    // (its rows come from this same page's URL: InstituteEnquiryController::index)
+    $('#instituteEnquiriesTable').DataTable({
+        processing: true,
+        serverSide: true,
+        ajax: @json(url()->current()),
+        columns: [
+            { data: 'date', name: 'created_at', className: 'text-nowrap' },
+            { data: 'status_badge', name: 'status', orderable: false, searchable: false },
+            { data: 'from', name: 'name', orderable: false },
+            { data: 'subject_cell', name: 'subject', orderable: false },
+            { data: 'message_cell', name: 'message', orderable: false },
+            { data: 'contact', name: 'email', orderable: false }
+        ],
+        order: [[0, 'desc']],
+        language: { search: 'Search:', searchPlaceholder: 'Name, subject, message', emptyTable: 'No enquiries yet.' }
+    });
+})(window.jQuery);
+</script>
+@endpush
