@@ -100,9 +100,10 @@ class EducatorTuitionDelivery
 
     /**
      * @param  array<string, mixed>  $raw
+     * @param  callable(string): bool  $requestEnabled  is this mode ticked? (its key, e.g. "online")
      * @return array<string, array{enabled: bool, label: string, offerings: list<array<string, string|bool>>}>
      */
-    public static function fromRequest(array $raw, bool $requestEnabled): array
+    public static function fromRequest(array $raw, callable $requestEnabled): array
     {
         $clean = [];
 
