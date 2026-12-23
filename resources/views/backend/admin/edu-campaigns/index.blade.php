@@ -2,6 +2,7 @@
 @section('title', 'Edu Exchange Donation Campaigns')
 
 @push('styles')
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">
 <style>
   .edc-thumb { width: 56px; height: 56px; border-radius: 8px; background: #f1f5f9; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; color: #64748b; flex: 0 0 auto; }
   .edc-thumb img { width: 100%; height: 100%; object-fit: cover; }
@@ -29,22 +30,9 @@
     <div class="alert alert-success">{{ session('status') }}</div>
   @endif
 
-  <form method="GET" class="chart-card p-3 mb-3">
-    <div class="row g-2 align-items-end">
-      <div class="col-md-6">
-        <label for="edcQ" class="form-label mb-1">Search</label>
-        <input type="search" id="edcQ" name="q" value="{{ $search }}" class="form-control" placeholder="Title, beneficiary or location">
-      </div>
-      <div class="col-md-3 d-flex gap-2">
-        <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
-        <a href="{{ route('admin.edu-campaigns.index') }}" class="btn btn-light">Reset</a>
-      </div>
-    </div>
-  </form>
-
-  <div class="chart-card p-3 p-lg-4">
+  <div class="chart-card">
     <div class="table-responsive">
-      <table class="table table-hover align-middle w-100 mb-0">
+      <table id="eduCampaignsTable" class="table table-bordered align-middle w-100">
         <thead>
           <tr>
             <th>Campaign</th>
@@ -55,64 +43,35 @@
             <th class="text-end">Actions</th>
           </tr>
         </thead>
-        <tbody>
-          @forelse ($campaigns as $campaign)
-            @php
-              $status = $campaign->statusLabel();
-              $badge = $status === 'Open' ? 'bg-success' : ($status === 'Hidden' ? 'bg-secondary' : ($status === 'Ended' ? 'bg-dark' : 'bg-info text-dark'));
-            @endphp
-            <tr>
-              <td>
-                <div class="d-flex align-items-center gap-2">
-                  <span class="edc-thumb">
-                    @if ($campaign->imageUrl())
-                      <img src="{{ $campaign->imageUrl() }}" alt="">
-                    @else
-                      <i class="fa-solid {{ $campaign->itemTypeIcon() }}" aria-hidden="true"></i>
-                    @endif
-                  </span>
-                  <div>
-                    <a href="{{ $campaign->publicUrl() }}" target="_blank" rel="noopener" class="fw-semibold">{{ $campaign->title }}</a>
-                    <div class="small text-secondary">{{ collect([$campaign->beneficiary, $campaign->location])->filter()->implode(' · ') ?: \Illuminate\Support\Str::limit($campaign->summary, 70) }}</div>
-                  </div>
-                </div>
-              </td>
-              <td>{{ $campaign->itemTypeLabel() }}</td>
-              <td>
-                <div class="small mb-1">{{ number_format($campaign->donatedQuantity()) }} / {{ number_format($campaign->target_quantity) }} items ({{ $campaign->progressPercent() }}%)</div>
-                <div class="progress edc-progress"><div class="progress-bar bg-success" style="width: {{ $campaign->progressPercent() }}%"></div></div>
-                @if ($campaign->pending_count > 0)
-                  <a href="{{ route('admin.edu-donations.index', ['status' => 'pending']) }}" class="small text-warning">{{ $campaign->pending_count }} waiting for review</a>
-                @endif
-              </td>
-              <td class="text-nowrap small">
-                {{ $campaign->starts_on?->format('d M Y') ?? 'Now' }} – {{ $campaign->ends_on?->format('d M Y') ?? 'No end date' }}
-              </td>
-              <td><span class="badge {{ $badge }}">{{ $status }}</span></td>
-              <td class="text-end">
-                <div class="d-flex gap-2 justify-content-end flex-wrap">
-                  @if ($canWrite)
-                    <a href="{{ route('admin.edu-campaigns.edit', $campaign->id) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
-                  @endif
-                  @if ($canDelete)
-                    <form method="POST" action="{{ route('admin.edu-campaigns.destroy', $campaign->id) }}" onsubmit="return confirm('Delete this campaign? Donations given to it are kept.');">
-                      @csrf
-                      @method('DELETE')
-                      <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
-                    </form>
-                  @endif
-                </div>
-              </td>
-            </tr>
-          @empty
-            <tr><td colspan="6" class="text-center text-secondary py-4">No campaigns yet.</td></tr>
-          @endforelse
-        </tbody>
       </table>
     </div>
-    @if ($campaigns->hasPages())
-      <div class="mt-3">{{ $campaigns->links() }}</div>
-    @endif
   </div>
 </div>
 @endsection
+
+@push('scripts')
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script>
+(function ($) {
+  if (!$ || !$.fn.DataTable) return;
+
+  $('#eduCampaignsTable').DataTable({
+    processing: true,
+    serverSide: true,
+    ajax: @json(route('admin.edu-campaigns.data')),
+    columns: [
+      { data: 'campaign', name: 'title', orderable: false },
+      { data: 'items', name: 'item_type', orderable: false, searchable: false },
+      { data: 'progress', name: 'target_quantity', orderable: false, searchable: false },
+      { data: 'dates', name: 'starts_on', className: 'text-nowrap small' },
+      { data: 'status_badge', name: 'is_active', orderable: false, searchable: false },
+      { data: 'actions', name: 'actions', orderable: false, searchable: false, className: 'text-end' }
+    ],
+    // (none at first: the newest first)
+    order: [],
+    language: { search: 'Search:', searchPlaceholder: 'Title, beneficiary, location', emptyTable: 'No campaigns yet.' }
+  });
+})(window.jQuery);
+</script>
+@endpush

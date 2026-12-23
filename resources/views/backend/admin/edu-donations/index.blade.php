@@ -2,9 +2,10 @@
 @section('title', 'Edu Exchange Member Listings')
 
 @push('styles')
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
 <style>
-  .edd-thumb { width: 56px; height: 56px; border-radius: 8px; background: #f1f5f9; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; color: #64748b; }
+  .edd-thumb { width: 56px; height: 56px; border-radius: 8px; background: #f1f5f9; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; color: #64748b; flex: 0 0 56px; }
   .edd-thumb img { width: 100%; height: 100%; object-fit: cover; }
 </style>
 @endpush
@@ -22,40 +23,36 @@
     @endif
   </div>
 
-  <form method="GET" class="chart-card p-3 mb-3">
+  {{-- Filters (the table's own search box looks in the title, city and member) --}}
+  <div class="chart-card p-3 mb-3">
     <div class="row g-2 align-items-end">
       <div class="col-md-4">
-        <label for="eddQ" class="form-label mb-1">Search</label>
-        <input type="search" id="eddQ" name="q" value="{{ $filters['q'] }}" class="form-control" placeholder="Title, city, member name or email">
-      </div>
-      <div class="col-md-3">
         <label for="eddStatus" class="form-label mb-1">Status</label>
-        <select id="eddStatus" name="status" class="form-select">
+        <select id="eddStatus" class="form-select js-edd-filter">
           <option value="">All</option>
           <option value="pending" @selected($filters['status'] === 'pending')>Waiting for approval</option>
           <option value="approved" @selected($filters['status'] === 'approved')>Approved</option>
           <option value="declined" @selected($filters['status'] === 'declined')>Declined</option>
         </select>
       </div>
-      <div class="col-md-3">
+      <div class="col-md-4">
         <label for="eddMode" class="form-label mb-1">Type</label>
-        <select id="eddMode" name="mode" class="form-select">
+        <select id="eddMode" class="form-select js-edd-filter">
           <option value="">All types</option>
           @foreach (\App\Models\EduDonation::MODES as $key => $label)
             <option value="{{ $key }}" @selected($filters['mode'] === $key)>{{ $label }}</option>
           @endforeach
         </select>
       </div>
-      <div class="col-md-2 d-flex gap-2">
-        <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
-        <a href="{{ route('admin.edu-donations.index') }}" class="btn btn-light">Reset</a>
+      <div class="col-md-2">
+        <button type="button" class="btn btn-light w-100 js-edd-reset">Reset</button>
       </div>
     </div>
-  </form>
+  </div>
 
-  <div class="chart-card p-3 p-lg-4">
+  <div class="chart-card">
     <div class="table-responsive">
-      <table class="table table-hover align-middle w-100 mb-0 js-edd-list">
+      <table id="eduDonationsTable" class="table table-bordered align-middle w-100 js-edd-list">
         <thead>
           <tr>
             <th>Item</th>
@@ -68,68 +65,55 @@
             <th class="text-end">Actions</th>
           </tr>
         </thead>
-        <tbody>
-          @forelse ($donations as $donation)
-            @php
-              $approval = $donation->approval_status;
-              $badge = $approval === 'approved' ? 'success' : ($approval === 'declined' ? 'danger' : 'warning');
-            @endphp
-            <tr>
-              <td>
-                <div class="d-flex align-items-center gap-2">
-                  <span class="edd-thumb">
-                    @if ($donation->coverUrl())
-                      <img src="{{ $donation->coverUrl() }}" alt="">
-                    @else
-                      <i class="fa-solid {{ $donation->categoryIcon() }}" aria-hidden="true"></i>
-                    @endif
-                  </span>
-                  <div>
-                    <a href="{{ route('admin.edu-donations.show', $donation) }}" class="fw-semibold">{{ $donation->title }}</a>
-                    <div class="small text-secondary">{{ $donation->categoryLine() }} · {{ $donation->conditionLabel() }} · {{ $donation->cardPrice()[0] }} · Qty {{ $donation->quantity }}</div>
-                  </div>
-                </div>
-              </td>
-              <td><span class="badge {{ $donation->isRequest() ? 'bg-info text-dark' : 'bg-success' }}">{{ $donation->modeLabel() }}</span>@if ($donation->isFromPostListing())<div class="small text-secondary">Post a Listing</div>@endif</td>
-              <td>
-                {{ $donation->user?->full_name ?: $donation->user?->name ?: '—' }}
-                @if ($donation->user?->email)<div class="small text-secondary">{{ $donation->user->email }}</div>@endif
-              </td>
-              <td>{{ collect([$donation->city, $donation->state])->filter()->implode(', ') }}</td>
-              <td>
-                <span class="badge bg-{{ $badge }}{{ $badge === 'warning' ? ' text-dark' : '' }}">{{ $donation->approvalLabel() }}</span>
-                @if ($donation->status !== 'open')<span class="badge bg-secondary">{{ $donation->statusLabel() }}</span>@elseif ($approval === 'approved' && $donation->isExpired())<span class="badge bg-secondary">Expired</span>@endif
-              </td>
-              <td>{{ $donation->enquiries_count }}</td>
-              <td class="text-nowrap">{{ $donation->created_at?->format('d M Y') }}</td>
-              <td class="text-end">
-                <div class="d-flex gap-2 justify-content-end flex-wrap">
-                  <a href="{{ route('admin.edu-donations.show', $donation) }}" class="btn btn-sm btn-outline-secondary">View</a>
-                  @if ($canApprove && $approval !== 'approved')
-                    <button type="button" class="btn btn-sm btn-success js-edd-approve" data-url="{{ route('admin.edu-donations.approve', $donation) }}">Approve</button>
-                  @endif
-                  @if ($canApprove && $approval !== 'declined')
-                    <button type="button" class="btn btn-sm btn-outline-warning js-edd-decline" data-url="{{ route('admin.edu-donations.decline', $donation) }}">Decline</button>
-                  @endif
-                  @if ($canDelete)
-                    <button type="button" class="btn btn-sm btn-outline-danger js-edd-delete" data-url="{{ route('admin.edu-donations.destroy', $donation) }}">Delete</button>
-                  @endif
-                </div>
-              </td>
-            </tr>
-          @empty
-            <tr><td colspan="8" class="text-center text-secondary py-4">Nothing here yet.</td></tr>
-          @endforelse
-        </tbody>
       </table>
     </div>
-    @if ($donations->hasPages())
-      <div class="mt-3">{{ $donations->links() }}</div>
-    @endif
   </div>
 </div>
 @endsection
 
 @push('scripts')
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script>
+(function ($) {
+  if (!$ || !$.fn.DataTable) return;
+
+  var status = document.getElementById('eddStatus');
+  var mode = document.getElementById('eddMode');
+
+  // (approving, declining or deleting reloads it, on the same page: review-script)
+  window.eduListTable = $('#eduDonationsTable').DataTable({
+    processing: true,
+    serverSide: true,
+    ajax: {
+      url: @json(route('admin.edu-donations.data')),
+      data: function (d) {
+        d.status = status.value;
+        d.mode = mode.value;
+      }
+    },
+    columns: [
+      { data: 'item', name: 'title', orderable: false },
+      { data: 'type', name: 'mode', orderable: false, searchable: false },
+      { data: 'member', name: 'user_id', orderable: false },
+      { data: 'location', name: 'city', orderable: false },
+      { data: 'status_badge', name: 'approval_status', orderable: false, searchable: false },
+      { data: 'messages', name: 'enquiries_count', orderable: false, searchable: false },
+      { data: 'sent', name: 'created_at', className: 'text-nowrap' },
+      { data: 'actions', name: 'actions', orderable: false, searchable: false, className: 'text-end' }
+    ],
+    // (none at first: the ones waiting for approval come first)
+    order: [],
+    language: { search: 'Search:', searchPlaceholder: 'Title, city, member', emptyTable: 'Nothing here yet.' }
+  });
+
+  $('.js-edd-filter').on('change', function () { window.eduListTable.ajax.reload(); });
+  $('.js-edd-reset').on('click', function () {
+    status.value = '';
+    mode.value = '';
+    window.eduListTable.search('').ajax.reload();
+  });
+})(window.jQuery);
+</script>
 @include('backend.admin.edu-donations.partials.review-script')
 @endpush

@@ -7,11 +7,13 @@ use App\Models\EduDonation;
 use App\Models\EduDonationCampaign;
 use App\Rules\SafeUploadedImage;
 use App\Support\InstituteFileUploader;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Yajra\DataTables\Facades\DataTables;
 
 /**
  * Admin > Edu Exchange > Donation Campaigns ("Create donation campaigns" in the spec): campaigns
@@ -20,28 +22,56 @@ use Illuminate\View\View;
  */
 class EduDonationCampaignController extends Controller
 {
-    public function index(Request $request): View
+    public function index(): View
     {
-        $search = trim($request->string('q')->toString());
-
-        $campaigns = EduDonationCampaign::query()
-            ->withDonatedQuantity()
-            ->withCount(['donations as pending_count' => fn ($q) => $q->where('approval_status', EduDonation::APPROVAL_PENDING)])
-            ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q
-                ->where('title', 'like', '%'.$search.'%')
-                ->orWhere('beneficiary', 'like', '%'.$search.'%')
-                ->orWhere('location', 'like', '%'.$search.'%')))
-            ->latest()
-            ->paginate(20)
-            ->withQueryString();
-
+        // (the list comes from data(), in a DataTable)
         return view('backend.admin.edu-campaigns.index', [
-            'campaigns' => $campaigns,
-            'search' => $search,
             'canAdd' => $this->actorCan('add'),
-            'canWrite' => $this->actorCan('write'),
-            'canDelete' => $this->actorCan('delete'),
         ]);
+    }
+
+    /** The Donation Campaigns DataTable: its search box looks in the title, beneficiary and location */
+    public function data(Request $request): JsonResponse
+    {
+        abort_unless($request->ajax(), 404);
+
+        $search = trim((string) $request->input('search.value', ''));
+        $canWrite = $this->actorCan('write');
+        $canDelete = $this->actorCan('delete');
+
+        $query = EduDonationCampaign::query()
+            ->withDonatedQuantity()
+            ->withCount(['donations as pending_count' => fn ($q) => $q->where('approval_status', EduDonation::APPROVAL_PENDING)]);
+
+        $cell = fn (string $column) => fn (EduDonationCampaign $campaign): string => view('backend.admin.edu-campaigns.partials.cell', compact('column', 'campaign', 'canWrite', 'canDelete'))->render();
+
+        return DataTables::eloquent($query)
+            ->filter(function ($query) use ($search): void {
+                if ($search === '') {
+                    return;
+                }
+                $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search).'%';
+                $query->where(fn ($q) => $q->where('title', 'like', $like)
+                    ->orWhere('beneficiary', 'like', $like)
+                    ->orWhere('location', 'like', $like));
+            })
+            ->order(function ($query) use ($request): void {
+                // (only "Dates" sorts, by the start date; otherwise the newest first)
+                if ($request->filled('order.0.column')) {
+                    $query->orderBy('starts_on', $request->input('order.0.dir') === 'asc' ? 'asc' : 'desc');
+
+                    return;
+                }
+                $query->latest();
+            })
+            ->addColumn('campaign', $cell('campaign'))
+            ->addColumn('items', fn (EduDonationCampaign $campaign): string => $campaign->itemTypeLabel())
+            ->addColumn('progress', $cell('progress'))
+            ->addColumn('dates', fn (EduDonationCampaign $campaign): string => ($campaign->starts_on?->format('d M Y') ?? 'Now').' – '.($campaign->ends_on?->format('d M Y') ?? 'No end date'))
+            ->addColumn('status_badge', $cell('status'))
+            ->addColumn('actions', $cell('actions'))
+            ->rawColumns(['campaign', 'progress', 'status_badge', 'actions'])
+            ->make(true);
     }
 
     public function create(): View

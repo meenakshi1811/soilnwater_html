@@ -28,8 +28,12 @@
 
   function done(data) {
     notify('success', data.message || 'Updated.');
+    // (the list page's DataTable reloads where it is, with its filters and page)
+    if (window.eduListTable) {
+      window.eduListTable.ajax.reload(null, false);
+      return;
+    }
     setTimeout(function () {
-      // (the list page stays where it is, with its filters)
       if (data.redirect && !document.querySelector('.js-edd-list')) window.location.href = data.redirect;
       else window.location.reload();
     }, 700);

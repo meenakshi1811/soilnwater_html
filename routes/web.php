@@ -1064,6 +1064,7 @@ Route::prefix('admin')->name('admin.')->middleware('admin.or.module')->group(fun
         // Members' donations and requests from /edu-exchange/donate
         Route::prefix('edu-donations')->name('edu-donations.')->group(function () {
             Route::get('/', [AdminEduDonationController::class, 'index'])->name('index');
+            Route::get('/data', [AdminEduDonationController::class, 'data'])->name('data');
             Route::get('/{donation}', [AdminEduDonationController::class, 'show'])->whereNumber('donation')->name('show');
             // A request's verification documents (private files)
             Route::get('/{donation}/documents/{index}', [AdminEduDonationController::class, 'document'])->whereNumber(['donation', 'index'])->name('document');
@@ -1075,6 +1076,7 @@ Route::prefix('admin')->name('admin.')->middleware('admin.or.module')->group(fun
         // Give Back donation campaigns, shown under /edu-exchange/campaigns
         Route::prefix('edu-campaigns')->name('edu-campaigns.')->group(function () {
             Route::get('/', [AdminEduDonationCampaignController::class, 'index'])->name('index');
+            Route::get('/data', [AdminEduDonationCampaignController::class, 'data'])->name('data');
             Route::get('/create', [AdminEduDonationCampaignController::class, 'create'])->name('create');
             Route::post('/', [AdminEduDonationCampaignController::class, 'store'])->name('store');
             Route::get('/{campaign:id}/edit', [AdminEduDonationCampaignController::class, 'edit'])->whereNumber('campaign')->name('edit');
@@ -1095,6 +1097,7 @@ Route::prefix('admin')->name('admin.')->middleware('admin.or.module')->group(fun
 
         Route::prefix('edu-exchange-reports')->name('edu-exchange-reports.')->group(function () {
             Route::get('/', [EduListingReportController::class, 'index'])->name('index');
+            Route::get('/data', [EduListingReportController::class, 'data'])->name('data');
             Route::post('/{report}/handle', [EduListingReportController::class, 'handle'])->whereNumber('report')->name('handle');
         });
 
