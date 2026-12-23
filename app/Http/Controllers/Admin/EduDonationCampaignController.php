@@ -43,7 +43,8 @@ class EduDonationCampaignController extends Controller
             ->withDonatedQuantity()
             ->withCount(['donations as pending_count' => fn ($q) => $q->where('approval_status', EduDonation::APPROVAL_PENDING)]);
 
-        $cell = fn (string $column) => fn (EduDonationCampaign $campaign): string => view('backend.admin.edu-campaigns.partials.cell', compact('column', 'campaign', 'canWrite', 'canDelete'))->render();
+        // (the variables by name, not compact(): an arrow function only takes in those it names)
+        $cell = fn (string $column) => fn (EduDonationCampaign $campaign): string => view('backend.admin.edu-campaigns.partials.cell', ['column' => $column, 'campaign' => $campaign, 'canWrite' => $canWrite, 'canDelete' => $canDelete])->render();
 
         return DataTables::eloquent($query)
             ->filter(function ($query) use ($search): void {

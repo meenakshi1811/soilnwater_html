@@ -44,7 +44,8 @@ class EduListingReportController extends Controller
         $query = EduListingReport::query()->with(['user', 'listing'])
             ->when($status !== '', fn ($query) => $query->where('status', $status));
 
-        $cell = fn (string $column) => fn (EduListingReport $report): string => view('backend.admin.edu-exchange-reports.partials.cell', compact('column', 'report', 'canHandle'))->render();
+        // (the variables by name, not compact(): an arrow function only takes in those it names)
+        $cell = fn (string $column) => fn (EduListingReport $report): string => view('backend.admin.edu-exchange-reports.partials.cell', ['column' => $column, 'report' => $report, 'canHandle' => $canHandle])->render();
 
         return DataTables::eloquent($query)
             ->filter(function ($query) use ($search): void {

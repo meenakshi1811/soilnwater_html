@@ -53,7 +53,8 @@ class EduDonationController extends Controller
             $query->where('mode', $mode);
         }
 
-        $cell = fn (string $column) => fn (EduDonation $donation): string => view('backend.admin.edu-donations.partials.cell', compact('column', 'donation', 'canApprove', 'canDelete'))->render();
+        // (the variables by name, not compact(): an arrow function only takes in those it names)
+        $cell = fn (string $column) => fn (EduDonation $donation): string => view('backend.admin.edu-donations.partials.cell', ['column' => $column, 'donation' => $donation, 'canApprove' => $canApprove, 'canDelete' => $canDelete])->render();
 
         return DataTables::eloquent($query)
             ->filter(function (Builder $query) use ($search): void {

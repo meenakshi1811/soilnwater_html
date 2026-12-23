@@ -44,7 +44,8 @@ class InstituteEnquiryController extends Controller
             ->where('institute_id', $institute->id)
             ->with(['user:id,name,email', 'material:id,title']);
 
-        $cell = fn (string $column) => fn (InstituteEnquiry $enquiry): string => view('backend.institute.enquiries.partials.cell', compact('column', 'enquiry'))->render();
+        // (the variables by name, not compact(): an arrow function only takes in those it names)
+        $cell = fn (string $column) => fn (InstituteEnquiry $enquiry): string => view('backend.institute.enquiries.partials.cell', ['column' => $column, 'enquiry' => $enquiry])->render();
 
         return DataTables::eloquent($query)
             ->filter(function ($query) use ($search): void {
