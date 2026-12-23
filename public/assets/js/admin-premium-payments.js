@@ -18,6 +18,7 @@
             { data: 'status_badge', name: 'status', orderable: false },
             { data: 'submitted_at', name: 'submitted_at' },
             { data: 'reviewed_display', name: 'reviewed_at', orderable: false, searchable: false },
+            { data: 'expires_display', name: 'membership_ends_at', orderable: false, searchable: false },
             { data: 'actions', name: 'actions', orderable: false, searchable: false, className: 'text-end' }
         ],
         order: [[8, 'desc']]

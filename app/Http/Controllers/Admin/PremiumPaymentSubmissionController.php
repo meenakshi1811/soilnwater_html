@@ -29,11 +29,13 @@ class PremiumPaymentSubmissionController extends Controller
                 'profile_type',
                 'profile_id',
                 'expected_amount',
+                'breakdown',
                 'transaction_reference',
                 'status',
                 'submitted_at',
                 'reviewed_at',
                 'reviewed_by',
+                'membership_ends_at',
                 'created_at',
             ]);
 
@@ -89,6 +91,8 @@ class PremiumPaymentSubmissionController extends Controller
 
                 return '<div class="small">'.$when.($reviewer ? '<br><span class="text-muted">by '.e($reviewer).'</span>' : '').'</div>';
             })
+            // (until when it lasts: a membership's end, a listing's expiry; "Expired" once past)
+            ->addColumn('expires_display', fn (PremiumPaymentSubmission $submission): string => $submission->validityHtml())
             ->addColumn('actions', function (PremiumPaymentSubmission $submission): string {
                 return '<div class="d-flex gap-2 justify-content-end">'
                     .'<a href="'.route('admin.premium-payments.show', $submission).'" class="btn btn-sm btn-outline-primary" title="View payment">'
@@ -106,7 +110,7 @@ class PremiumPaymentSubmissionController extends Controller
                     $query->where('status', PremiumPaymentSubmission::STATUS_PENDING);
                 }
             })
-            ->rawColumns(['profile_type_label', 'expected_amount_display', 'status_badge', 'reviewed_display', 'actions'])
+            ->rawColumns(['profile_type_label', 'expected_amount_display', 'status_badge', 'reviewed_display', 'expires_display', 'actions'])
             ->make(true);
     }
 

@@ -5,17 +5,31 @@ namespace App\Support;
 use App\Models\EduDonation;
 use App\Models\PremiumPaymentSubmission;
 use App\Services\EduExchangeNotifier;
+use Carbon\CarbonInterface;
 
 /**
  * Edu Exchange's notices about time running out, each in the portal and by email, sent once
  * (php artisan edu-exchange:expiry-notices, every hour by the scheduler):
- * - a listing about to expire (REMIND_DAYS before), and one that has expired (with Repost)
+ * - a listing about to expire, and one that has expired (with Repost)
  * - a seller membership about to end, and one that has ended
+ * How early the "ends soon" reminder goes depends on how long it lasts (remindDaysFor()): a yearly
+ * plan a month before, a monthly plan or a 30-day listing a week before, and so on.
  * Notices for things that ended long ago (more than LATE_DAYS) are not sent, e.g. on the first run.
  */
 final class EduExchangeExpiryNotices
 {
-    public const REMIND_DAYS = 3;
+    /**
+     * How many days before the end the reminder goes, by how long it lasts (in days): the first
+     * row it reaches, e.g. a yearly plan (365) 30 days before, a monthly one (30) 7 days before
+     */
+    public const REMIND_BEFORE = [
+        365 => 30, // yearly or longer: 1 month before
+        180 => 15, // half-yearly: 15 days before
+        90 => 10,  // quarterly: 10 days before
+        28 => 7,   // monthly (and a 30-day listing): 1 week before
+        14 => 3,   // 2 weeks or more: 3 days before
+        0 => 1,    // shorter: 1 day before
+    ];
 
     public const LATE_DAYS = 7;
 
@@ -39,20 +53,57 @@ final class EduExchangeExpiryNotices
             ->whereNotNull('expires_at');
     }
 
+    /** How many days before the end to send the reminder, for something that lasts $periodDays */
+    public static function remindDaysFor(?float $periodDays): int
+    {
+        foreach (self::REMIND_BEFORE as $atLeast => $before) {
+            if (($periodDays ?? 0) >= $atLeast) {
+                return $before;
+            }
+        }
+
+        return 1;
+    }
+
+    /** Is it time for the "ends soon" reminder? (the period ran from $from to $endsAt) */
+    private static function dueForReminder(CarbonInterface $endsAt, ?CarbonInterface $from, ?float $periodDays = null): bool
+    {
+        $periodDays ??= $from ? $from->diffInDays($endsAt, true) : null;
+
+        return $endsAt->copy()->subDays(self::remindDaysFor($periodDays))->lessThanOrEqualTo(now());
+    }
+
+    /** e.g. "in 7 days", "tomorrow", "today" */
+    private static function inDays(CarbonInterface $endsAt): string
+    {
+        $days = (int) ceil(now()->diffInHours($endsAt, true) / 24);
+
+        return match (true) {
+            $days <= 0 => 'today',
+            $days === 1 => 'tomorrow',
+            default => 'in '.$days.' days',
+        };
+    }
+
     private static function expiringListings(): int
     {
         $count = 0;
         self::listings()
             ->whereNull('expiry_reminded_at')
             ->where('expires_at', '>', now())
-            ->where('expires_at', '<=', now()->addDays(self::REMIND_DAYS))
+            ->where('expires_at', '<=', now()->addDays(max(self::REMIND_BEFORE)))
             ->chunkById(100, function ($listings) use (&$count) {
                 foreach ($listings as $listing) {
+                    // (shown since it was approved or last reposted)
+                    $from = collect([$listing->reviewed_at, $listing->reposted_at])->filter()->max();
+                    if (! self::dueForReminder($listing->expires_at, $from, $from ? null : 30)) {
+                        continue;
+                    }
                     $when = $listing->expires_at->format('j M Y, g:i A');
                     EduExchangeNotifier::user(
                         $listing->user,
                         'Your listing expires soon',
-                        'Your '.$listing->kindNoun().' "'.$listing->title.'" will stop showing in Edu Exchange on '.$when.'. '
+                        'Your '.$listing->kindNoun().' "'.$listing->title.'" will stop showing in Edu Exchange '.self::inDays($listing->expires_at).', on '.$when.'. '
                             .'After that you can repost it from My Listings'.self::costNote($listing).'.',
                         route('user.edu-donations.index'),
                         'reminder',
@@ -122,14 +173,19 @@ final class EduExchangeExpiryNotices
         self::memberships()
             ->whereNull('membership_reminded_at')
             ->where('membership_ends_at', '>', now())
-            ->where('membership_ends_at', '<=', now()->addDays(self::REMIND_DAYS))
+            ->where('membership_ends_at', '<=', now()->addDays(max(self::REMIND_BEFORE)))
             ->chunkById(100, function ($payments) use (&$count) {
                 foreach ($payments as $payment) {
+                    // (how long the plan lasts; or from when it was verified)
+                    $days = $payment->sellerPlan()['duration_days'] ?? null;
+                    if (! self::dueForReminder($payment->membership_ends_at, $payment->reviewed_at, $days ? (float) $days : null)) {
+                        continue;
+                    }
                     $plan = $payment->sellerPlan()['name'] ?? 'Seller Membership';
                     EduExchangeNotifier::user(
                         $payment->user,
                         'Your seller membership ends soon',
-                        'Your Edu Exchange seller membership ('.$plan.') ends on '.$payment->membership_ends_at->format('j M Y').'. '
+                        'Your Edu Exchange seller membership ('.$plan.') ends '.self::inDays($payment->membership_ends_at).', on '.$payment->membership_ends_at->format('j M Y').'. '
                             .'After that, For Sale listings are charged again: take a plan again to keep posting with no charges.',
                         route('user.edu-donations.index'),
                         'reminder',

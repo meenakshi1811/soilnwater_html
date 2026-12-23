@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -110,7 +111,22 @@ class PremiumPaymentSubmission extends Model
         };
     }
 
+    /** (resolveProfile(), looked up once) */
+    private bool $profileResolved = false;
+
+    private Vendor|Consultant|ServiceProvider|User|EduDonation|InstituteMaterial|null $resolvedProfile = null;
+
     public function resolveProfile(): Vendor|Consultant|ServiceProvider|User|EduDonation|InstituteMaterial|null
+    {
+        if (! $this->profileResolved) {
+            $this->resolvedProfile = $this->findProfile();
+            $this->profileResolved = true;
+        }
+
+        return $this->resolvedProfile;
+    }
+
+    private function findProfile(): Vendor|Consultant|ServiceProvider|User|EduDonation|InstituteMaterial|null
     {
         return match ($this->profile_type) {
             'vendor' => Vendor::query()->find($this->profile_id),
@@ -148,6 +164,105 @@ class PremiumPaymentSubmission extends Model
         }
 
         return $profile->display_name ?? $profile->company_name ?? 'Unknown profile';
+    }
+
+    /**
+     * Until when what this payment bought lasts, for the admin's Payments list and page:
+     * - Premium (vendor, consultant, service provider): no end date
+     * - Edu Exchange seller membership: its end (membership_ends_at), set when it is verified
+     * - a For Sale listing's payment: until the listing stops showing (its expires_at); once the
+     *   listing is reposted with a new payment, that payment covers it from then on
+     * - a book seller's shop item: no end date (shown while the item is listed)
+     * state: pending | declined | active | expired | no_end | replaced | waiting | closed | gone
+     *
+     * @return array{state: string, label: string, date: ?CarbonInterface, note: ?string}
+     */
+    public function validity(): array
+    {
+        $out = fn (string $state, string $label, ?CarbonInterface $date = null, ?string $note = null): array => compact('state', 'label', 'date', 'note');
+        $dated = fn (?CarbonInterface $date, ?string $note = null): array => $date
+            ? ($date->isPast() ? $out('expired', 'Expired', $date, $note) : $out('active', 'Active', $date, $note))
+            : $out('no_end', 'No end date', null, $note);
+
+        if ($this->status === self::STATUS_REJECTED) {
+            return $out('declined', 'Not applicable (declined)');
+        }
+
+        if ($this->isEduSellerFee()) {
+            if ($this->isPending()) {
+                $days = $this->sellerPlan()['duration_days'] ?? null;
+
+                return $out('pending', $days ? 'Starts once verified ('.EduSellerPlan::validityLabel((int) $days).')' : 'Starts once verified (no end date)');
+            }
+
+            return $dated($this->membership_ends_at);
+        }
+
+        if ($this->isEduListingFee()) {
+            $listing = $this->resolveProfile();
+            if (! $listing) {
+                return $out('gone', 'Listing deleted');
+            }
+            if ($listing instanceof InstituteMaterial) {
+                return $this->isPending()
+                    ? $out('pending', 'Starts once verified (no end date)')
+                    : $out('no_end', 'No end date', null, 'Shown while the item is listed');
+            }
+            if ($this->isPending()) {
+                return $out('pending', 'Set when the listing is approved');
+            }
+            $newer = self::query()
+                ->where('profile_type', $this->profile_type)
+                ->where('profile_id', $this->profile_id)
+                ->where('status', self::STATUS_APPROVED)
+                ->where('id', '>', $this->id)
+                ->value('id');
+            if ($newer) {
+                return $out('replaced', 'Ended (reposted)', null, 'Reposted with payment #'.$newer);
+            }
+            if ($listing->approval_status === EduDonation::APPROVAL_PENDING) {
+                return $out('waiting', 'Listing awaiting approval');
+            }
+            if ($listing->approval_status === EduDonation::APPROVAL_DECLINED) {
+                return $out('declined', 'Listing declined');
+            }
+            if ($listing->status === 'closed') {
+                return $out('closed', 'Listing completed', $listing->expires_at, 'Marked as Sold / completed');
+            }
+
+            return $dated($listing->expires_at, 'When the listing stops showing');
+        }
+
+        // Premium profiles: no end date
+        return $this->isPending() ? $out('pending', 'Starts once verified (no end date)') : $out('no_end', 'No end date');
+    }
+
+    /** The validity as a badge and date, for the admin's Payments list and page */
+    public function validityHtml(bool $withNote = false): string
+    {
+        $validity = $this->validity();
+        $badge = match ($validity['state']) {
+            'active' => 'success',
+            'expired', 'replaced' => 'danger',
+            'no_end' => 'info',
+            'pending', 'waiting' => 'warning',
+            default => 'secondary',
+        };
+        $date = $validity['date'];
+        $when = $date ? $date->copy()->timezone(config('app.timezone'))->format('d M Y') : null;
+        $ago = match (true) {
+            ! $date => null,
+            $validity['state'] === 'expired' => 'ended '.$date->diffForHumans(),
+            $validity['state'] === 'active' => $date->diffForHumans(['syntax' => CarbonInterface::DIFF_ABSOLUTE, 'parts' => 1]).' left',
+            default => null,
+        };
+
+        return '<div class="small">'
+            .($when ? '<div class="fw-semibold">'.e($when).'</div>' : '')
+            .'<span class="badge text-bg-'.$badge.'">'.e($validity['label']).'</span>'
+            .($ago ? '<div class="text-muted">'.e($ago).'</div>' : '')
+            .($withNote && $validity['note'] ? '<div class="text-muted">'.e($validity['note']).'</div>' : '')
+            .'</div>';
     }
 
     public function screenshotUrl(): string

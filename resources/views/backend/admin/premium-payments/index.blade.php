@@ -34,6 +34,7 @@
                     <th>Status</th>
                     <th>Submitted</th>
                     <th>Reviewed</th>
+                    <th>Expires</th>
                     <th class="text-end">Actions</th>
                 </tr>
                 </thead>

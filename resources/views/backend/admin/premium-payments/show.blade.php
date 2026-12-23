@@ -37,6 +37,10 @@
                         @endif
                     </dd>
 
+                    {{-- (until when it lasts: a membership's end, a listing's expiry; "Expired" once past) --}}
+                    <dt class="col-sm-4">Valid until</dt>
+                    <dd class="col-sm-8">{!! $submission->validityHtml(true) !!}</dd>
+
                     <dt class="col-sm-4">Profile type</dt>
                     <dd class="col-sm-8">{{ $submission->profileTypeLabel() }}</dd>
 
@@ -51,9 +55,6 @@
                         <dt class="col-sm-4">Membership plan</dt>
                         <dd class="col-sm-8">
                             {{ $submission->sellerPlanLabel() }}
-                            @if($submission->status === \App\Models\PremiumPaymentSubmission::STATUS_APPROVED)
-                                <br><span class="text-muted">{{ $submission->membership_ends_at ? 'Ends '.$submission->membership_ends_at->format('j M Y') : 'No end date' }}</span>
-                            @endif
                         </dd>
                     @endif
 
