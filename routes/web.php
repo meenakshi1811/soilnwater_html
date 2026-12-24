@@ -150,6 +150,9 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [OfferPageController::class, 'home'])->name('frontend.index');
+// The XML sitemap: static files written by php artisan sitemap:generate (these only run while one is missing)
+Route::get('/sitemap.xml', [\App\Http\Controllers\Frontend\SitemapController::class, 'index'])->name('sitemap.index');
+Route::get('/sitemaps/{file}.xml', [\App\Http\Controllers\Frontend\SitemapController::class, 'section'])->where('file', '[a-z0-9-]+')->name('sitemap.section');
 Route::get('/offers-market', [OfferPageController::class, 'index'])->name('frontend.offers.index');
 Route::get('/offers-market/{offer}', [OfferPageController::class, 'show'])->name('frontend.offers.show');
 Route::post('/offers-market/{offer}/report', [OfferReportController::class, 'store'])->middleware(['auth', 'verified'])->name('frontend.offers.report');

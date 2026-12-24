@@ -111,3 +111,56 @@ Artisan::command('edu-exchange:expiry-notices', function () {
 })->purpose('Send the Edu Exchange listing and seller membership expiry notices');
 
 Schedule::command('edu-exchange:expiry-notices')->hourly()->withoutOverlapping();
+
+// The XML sitemap for Google: public/sitemap.xml (an index) and public/sitemaps/*.xml, one per section
+// (App\Support\Sitemap\SitemapGenerator). --check then opens every URL and lists any that is not HTTP 200.
+Artisan::command('sitemap:generate {--url= : The canonical site address, e.g. https://soilnwater.in (default: SITEMAP_URL, else APP_URL)} {--check : Then request every URL and report any that does not answer HTTP 200}', function () {
+    $started = microtime(true);
+    $result = (new \App\Support\Sitemap\SitemapGenerator($this->option('url') ?: null))->generate();
+
+    $this->table(['Section', 'URLs'], collect($result['sections'])->map(fn ($count, $section) => [$section, $count])->values()->all());
+    $this->info('Sitemap written: '.$result['total'].' URLs in '.round(microtime(true) - $started, 1).'s');
+    $this->line('Index: '.$result['index']);
+
+    if (! $this->option('check')) {
+        return 0;
+    }
+
+    // Every URL, 10 at a time (a site behind a bot check may answer this server with 403: check those in a browser)
+    $urls = [];
+    foreach (\Illuminate\Support\Facades\File::files(public_path(\App\Support\Sitemap\SitemapGenerator::DIRECTORY)) as $file) {
+        $xml = simplexml_load_file($file->getPathname());
+        foreach ($xml->url ?? [] as $url) {
+            $urls[] = (string) $url->loc;
+        }
+    }
+    $bad = [];
+    $bar = $this->output->createProgressBar(count($urls));
+    foreach (array_chunk($urls, 10) as $chunk) {
+        $responses = \Illuminate\Support\Facades\Http::pool(fn ($pool) => array_map(
+            fn ($url) => $pool->as($url)->withoutRedirecting()->timeout(30)->withHeaders(['User-Agent' => 'SoilnWater sitemap check'])->get($url),
+            $chunk
+        ));
+        foreach ($responses as $url => $response) {
+            $status = $response instanceof \Illuminate\Http\Client\Response ? $response->status() : 'error';
+            if ($status !== 200) {
+                $bad[] = [$status, $url];
+            }
+        }
+        $bar->advance(count($chunk));
+    }
+    $bar->finish();
+    $this->newLine(2);
+
+    if ($bad === []) {
+        $this->info('All '.count($urls).' URLs answered HTTP 200.');
+
+        return 0;
+    }
+    $this->warn(count($bad).' of '.count($urls).' URLs did not answer HTTP 200:');
+    $this->table(['Status', 'URL'], $bad);
+
+    return 1;
+})->purpose('Write the XML sitemap (public/sitemap.xml) from the live, public pages');
+
+Schedule::command('sitemap:generate')->everySixHours()->withoutOverlapping();

@@ -17,6 +17,9 @@
 /public/hot
 /public/storage
 /public/thumbs
+# (written by php artisan sitemap:generate on each server)
+/public/sitemap.xml
+/public/sitemaps/
 /storage/*.key
 /storage/pail
 /vendor

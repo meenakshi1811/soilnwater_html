@@ -66,4 +66,10 @@ return [
         'enabled' => env('ANALYTICS_ENABLED'),
     ],
 
+    // The XML sitemap (php artisan sitemap:generate): the canonical site address its URLs use;
+    // left unset, APP_URL (always https), e.g. https://soilnwater.in
+    'sitemap' => [
+        'url' => env('SITEMAP_URL'),
+    ],
+
 ];
