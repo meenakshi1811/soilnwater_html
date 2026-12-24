@@ -35,11 +35,8 @@
       <section class="vendors-hero vendors-hero--compact">
         <div class="vendors-hero__intro">
           <div class="snw-back-line">@include('frontend.partials.back-button', ['fallback' => route('education.hub')])</div>
-          <span class="vendors-hero__eyebrow">
-            <span class="vendors-hero__eyebrow-icon" aria-hidden="true"><i class="fa-solid fa-school"></i></span>
-            {{ $pageTitle }} Marketplace
-          </span>
-          <h1>All {{ $pageTitle }}</h1>
+          {{-- (just the page's name, e.g. "Schools": a short header, no "… Marketplace" line above it) --}}
+          <h1>{{ $pageTitle }}</h1>
           <p>{{ $allKinds ? 'Browse every approved school, college and institute on SoilnWater.' : 'Browse every approved '.strtolower($pageTitle).' listing on SoilnWater.' }}</p>
         </div>
       </section>
