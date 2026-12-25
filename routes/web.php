@@ -339,6 +339,10 @@ Route::get('/education-hub/jobs', [EducationHubController::class, 'jobs'])->name
 Route::get('/education-hub/courses', [EducationHubController::class, 'courses'])->name('education.courses');
 Route::get('/education-hub/scholarships', [EducationHubController::class, 'scholarships'])->name('education.scholarships');
 Route::get('/education-hub/search', [EducationHubController::class, 'search'])->name('education.search');
+// The hub's "Who are you?" pages: for students & parents, teachers & tutors, and institutions
+Route::get('/education-hub/students', [EducationHubController::class, 'audience'])->defaults('audience', 'students')->name('education.for-students');
+Route::get('/education-hub/teachers', [EducationHubController::class, 'audience'])->defaults('audience', 'teachers')->name('education.for-teachers');
+Route::get('/education-hub/institutions', [EducationHubController::class, 'audience'])->defaults('audience', 'institutions')->name('education.for-institutions');
 
 // Edu Exchange: books, uniforms and other items schools, colleges and institutes sell or donate
 // (the Give Back, Post a Listing and donation forms are still static pages)

@@ -144,7 +144,7 @@ final class SitemapGenerator
             'frontend.service_providers.index', 'frontend.service_providers.listings', 'frontend.service_providers.categories', 'frontend.service_providers.premium',
             'frontend.offers.index', 'frontend.ads.index',
             // Education
-            'education.hub', 'education.notices', 'education.jobs', 'education.courses', 'education.scholarships',
+            'education.hub', 'education.for-students', 'education.for-teachers', 'education.for-institutions', 'education.notices', 'education.jobs', 'education.courses', 'education.scholarships',
             'institutions.index',
             'schools.index', 'schools.listings',
             'colleges.index', 'colleges.listings',

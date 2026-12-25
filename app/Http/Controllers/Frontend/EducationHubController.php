@@ -113,6 +113,187 @@ class EducationHubController extends Controller
     }
 
     /**
+     * The hub's "Who are you?" pages (the hero's cards): for students and parents, teachers and
+     * tutors, and schools, colleges and institutes. Each has a hero, why join (a row of what the
+     * hub offers them), how to sign up, a video, contact, quick links and, for teachers and
+     * institutions, a few questions answered.
+     * ($audience: students | teachers | institutions, from the route)
+     *
+     * A link is ['url' => ...], or ['contact' => subject] for the contact window (there is no
+     * contact page: phone and email), or ['url' => '#ehApFaqs'] for the questions further down.
+     */
+    public function audience(string $audience): View
+    {
+        $viewer = auth()->user();
+        $dashboard = $viewer ? \App\Support\UserDashboard::url($viewer) : null;
+        // signed in: their dashboard; otherwise the sign-up form for that role
+        $join = fn (string $role): string => $dashboard ?? route('register', ['role' => $role]);
+        $video = fn (string $key): ?string => config('services.education_hub.videos.'.$key) ?: null;
+
+        $pages = [
+            'students' => [
+                'crumb' => 'For Students',
+                'meta_title' => 'For Students & Parents',
+                'meta_description' => 'Study materials, previous year papers, courses, schools, colleges, teachers and tutors, Edu Exchange and scholarships for students and parents on SoilnWater.',
+                'tone' => 'students',
+                'photo' => 'assets/images/education-hub/audience-students.webp',
+                'title' => 'Are You a Student?',
+                'brand_line' => 'Discover, Learn, Grow and Succeed with',
+                'why_title' => 'Why Join as a Student?',
+                'why' => [
+                    ['label' => 'Access Study Materials', 'text' => 'Notes, worksheets and reference resources', 'icon' => 'fa-book', 'tone' => 'red', 'url' => route('study-materials.notes')],
+                    ['label' => 'Previous Year Papers', 'text' => 'Question papers and solved papers', 'icon' => 'fa-file-lines', 'tone' => 'blue', 'url' => route('study-materials.notes', ['material_type' => 'question_papers'])],
+                    ['label' => 'Explore Courses', 'text' => 'Discover learning and skill courses', 'icon' => 'fa-laptop', 'tone' => 'blue', 'url' => route('education.courses')],
+                    ['label' => 'Find Institutions', 'text' => 'Search schools, colleges and institutes', 'icon' => 'fa-school', 'tone' => 'green', 'url' => route('institutions.index')],
+                    ['label' => 'Find Teachers & Tutors', 'text' => 'Connect for academic support and guidance', 'icon' => 'fa-chalkboard-user', 'tone' => 'purple', 'url' => route('educator.index')],
+                    ['label' => 'Edu Exchange', 'text' => 'Buy, sell, donate or exchange books, uniforms and more', 'icon' => 'fa-arrows-rotate', 'tone' => 'orange', 'url' => route('edu-exchange.index')],
+                    ['label' => 'Ask a Question', 'text' => 'Get help from teachers and the community', 'icon' => 'fa-users', 'tone' => 'blue', 'badge' => '?', 'url' => route('community.index')],
+                    ['label' => 'Events & Opportunities', 'text' => 'Competitions, workshops, scholarships and more', 'icon' => 'fa-calendar-check', 'tone' => 'orange', 'url' => route('education.scholarships')],
+                ],
+                'cta' => [
+                    'primary' => ['label' => $viewer ? 'Go to My Dashboard' : 'Register as a Student / Parent', 'icon' => $viewer ? 'fa-gauge' : 'fa-user-plus', 'url' => $join('student')],
+                    'secondary' => $viewer ? null : ['label' => 'Login', 'icon' => 'fa-right-to-bracket', 'url' => route('login')],
+                ],
+                'video' => ['title' => 'How SoilnWater Helps Students', 'url' => $video('students')],
+                'help' => ['title' => 'Need Help?', 'text' => 'Have a question or need assistance? Get in touch with us.', 'subject' => 'Education Hub: a question from a student / parent'],
+                'quick_title' => 'Quick Links',
+                'quick' => [
+                    ['label' => 'Study Materials', 'icon' => 'fa-book-open', 'tone' => 'blue', 'url' => route('study-materials.notes')],
+                    ['label' => 'Find Institutions', 'icon' => 'fa-building-columns', 'tone' => 'purple', 'url' => route('institutions.index')],
+                    ['label' => 'Find Teachers', 'icon' => 'fa-users', 'tone' => 'green', 'url' => route('educator.index')],
+                    ['label' => 'Edu Exchange', 'icon' => 'fa-arrows-rotate', 'tone' => 'orange', 'url' => route('edu-exchange.index')],
+                    ['label' => 'Events & Opportunities', 'icon' => 'fa-calendar-days', 'tone' => 'green', 'url' => route('education.scholarships')],
+                ],
+            ],
+
+            'teachers' => [
+                'crumb' => 'For Teachers / Tutors',
+                'meta_title' => 'For Teachers & Tutors',
+                'meta_description' => 'Join SoilnWater to teach, share resources, reach more learners and collaborate with schools and colleges.',
+                'tone' => 'teachers',
+                'photo' => 'assets/images/education-hub/audience-teachers.webp',
+                'title' => 'Are You a Teacher / Tutor?',
+                'lead' => 'Share Your Knowledge. Expand Your Reach.',
+                'text' => 'Join SoilnWater to teach, share resources, reach more learners and collaborate with schools and colleges.',
+                'why_title' => 'Benefits for Teachers & Tutors',
+                'why' => [
+                    ['label' => 'Create Your Professional Profile', 'text' => 'Showcase your qualifications, subjects and experience.', 'icon' => 'fa-id-card', 'tone' => 'blue', 'url' => $join('teacher')],
+                    ['label' => 'Promote Your Classes', 'text' => 'Increase visibility and reach more students (online or offline).', 'icon' => 'fa-bullhorn', 'tone' => 'purple', 'url' => $join('teacher')],
+                    ['label' => 'Share Study Resources', 'text' => 'Upload notes, assignments, question papers, solved papers and more.', 'icon' => 'fa-book-open', 'tone' => 'purple', 'url' => $join('teacher')],
+                    ['label' => 'Connect with Learners', 'text' => 'Be discovered by students, parents and educational institutes.', 'icon' => 'fa-users', 'tone' => 'blue', 'url' => route('educator.index')],
+                    ['label' => 'Grow Your Opportunities', 'text' => 'Explore teaching, content creation and collaboration opportunities.', 'icon' => 'fa-calendar-check', 'tone' => 'orange', 'url' => route('education.jobs')],
+                ],
+                'collab' => [
+                    'title' => 'Let\'s Work Together to Support Better Learning!',
+                    'intro' => 'Partner with SoilnWater as an educator to:',
+                    'items' => [
+                        'Promote your classes, courses and teaching services.',
+                        'Contribute and upload school / college question papers, assignments, notes, solved papers and study material.',
+                        'Create subject resources and topic-wise learning content.',
+                        'Participate in webinars, workshops and educational initiatives.',
+                    ],
+                ],
+                'cta' => [
+                    'primary' => ['label' => $viewer ? 'Go to My Dashboard' : 'Register as a Teacher / Tutor', 'icon' => $viewer ? 'fa-gauge' : 'fa-user-plus', 'url' => $join('teacher')],
+                    'secondary' => ['label' => 'Become a Collaboration Partner', 'icon' => 'fa-handshake', 'contact' => 'Education Hub: becoming a collaboration partner (teacher / tutor)'],
+                ],
+                'video' => ['title' => 'SoilnWater Education Hub for Teachers', 'url' => $video('teachers')],
+                'help' => ['title' => 'Need Help or Have a Proposal?', 'text' => 'Discuss your classes, content contributions or collaboration ideas with our team.', 'subject' => 'Education Hub: a question or proposal from a teacher / tutor'],
+                'quick_title' => 'Quick Links',
+                'quick' => [
+                    ['label' => 'Teacher Registration', 'icon' => 'fa-user', 'tone' => 'blue', 'url' => $join('teacher')],
+                    ['label' => 'Upload Study Material', 'icon' => 'fa-book-open', 'tone' => 'purple', 'url' => $join('teacher')],
+                    ['label' => 'Promote Your Classes', 'icon' => 'fa-bullhorn', 'tone' => 'red', 'url' => $join('teacher')],
+                    ['label' => 'Events & Webinars', 'icon' => 'fa-calendar-check', 'tone' => 'orange', 'url' => route('community.index')],
+                    ['label' => 'Collaboration Enquiry', 'icon' => 'fa-handshake', 'tone' => 'blue', 'contact' => 'Education Hub: collaboration enquiry (teacher / tutor)'],
+                    ['label' => 'FAQs', 'icon' => 'fa-circle-question', 'tone' => 'purple', 'url' => '#ehApFaqs'],
+                ],
+                'faqs' => [
+                    ['q' => 'How do I register as a teacher or tutor?', 'a' => 'Tap "Register as a Teacher / Tutor", fill in your details and verify your email and mobile number. Your profile appears on SoilnWater once our team has approved it.'],
+                    ['q' => 'What can I show on my profile?', 'a' => 'Your subjects and classes, qualifications and experience, and your tuition: home, online or at your centre, with fees and timings.'],
+                    ['q' => 'How do I share notes and question papers?', 'a' => 'From your dashboard, open Study Materials and upload notes, worksheets, assignments, question papers or solved papers. They are checked before they appear in the library.'],
+                    ['q' => 'How will students contact me?', 'a' => 'Students and parents can send an enquiry from your profile. You see and answer them in your dashboard.'],
+                    ['q' => 'How can I collaborate with SoilnWater?', 'a' => 'Tap "Become a Collaboration Partner" or "Contact Us" and tell us about your classes, content or idea. Our team will get back to you.'],
+                ],
+            ],
+
+            'institutions' => [
+                'crumb' => 'For Institutions',
+                'meta_title' => 'For Schools, Colleges & Institutes',
+                'meta_description' => 'A dedicated platform for schools, colleges, coaching centres and educational institutes: showcase, promote, engage and grow with SoilnWater.',
+                'tone' => 'institutions',
+                'photo' => 'assets/images/education-hub/audience-institutions.webp',
+                'title' => 'Are You an Educational Institution?',
+                'words' => ['Showcase', 'Promote', 'Engage', 'Grow'],
+                'text' => 'A dedicated platform for Schools, Colleges, Coaching Centres and Educational Institutes.',
+                'why_title' => 'Why List Your Institution on SoilnWater?',
+                'why' => [
+                    ['label' => 'Create Your Profile', 'text' => 'A dedicated page for your institution.', 'icon' => 'fa-id-card', 'tone' => 'blue', 'url' => $join('school')],
+                    ['label' => 'Showcase Programmes', 'text' => 'Highlight courses, facilities and unique offerings.', 'icon' => 'fa-book', 'tone' => 'red', 'url' => route('education.courses')],
+                    ['label' => 'Promote Admissions', 'text' => 'Share admission updates, notices and opportunities.', 'icon' => 'fa-bullhorn', 'tone' => 'red', 'url' => route('education.notices')],
+                    ['label' => 'Connect with Students & Parents', 'text' => 'Increase visibility and build a stronger community.', 'icon' => 'fa-users', 'tone' => 'blue', 'url' => route('institutions.index')],
+                    ['label' => 'Share Events & Activities', 'text' => 'Publish events, workshops, achievements and more.', 'icon' => 'fa-calendar-check', 'tone' => 'orange', 'url' => route('education.notices')],
+                ],
+                'panels' => [
+                    [
+                        'tone' => 'green',
+                        'icon' => 'fa-school',
+                        'title' => 'Institutional Listing',
+                        'intro' => 'Create your institution\'s profile and showcase what makes it special.',
+                        'items' => [
+                            'Institution details, infrastructure & facilities',
+                            'Courses, programmes and specialisations',
+                            'Photos, videos and brochures',
+                            'Contact information and location',
+                            'Announcements, circulars and updates',
+                        ],
+                        'button' => ['label' => $viewer ? 'Go to My Dashboard' : 'Register Your Institution', 'icon' => 'fa-pen-to-square', 'url' => $join('school')],
+                    ],
+                    [
+                        'tone' => 'purple',
+                        'icon' => 'fa-handshake',
+                        'title' => 'Education Partnership Programme',
+                        'intro' => 'Let\'s collaborate to create greater learning opportunities and wider impact.',
+                        'items' => [
+                            'Promote courses, programmes and admissions',
+                            'Share question papers, assignments, notes & resources',
+                            'Co-create learning content and educational projects',
+                            'Organise webinars, workshops and events',
+                            'Featured articles, success stories and initiatives',
+                        ],
+                        'button' => ['label' => 'Explore Partnership Opportunities', 'icon' => 'fa-handshake', 'contact' => 'Education Hub: Education Partnership Programme'],
+                    ],
+                ],
+                'video' => ['title' => 'How SoilnWater Supports Educational Institutions', 'url' => $video('institutions')],
+                'help' => ['title' => 'Discuss & Collaborate with Us', 'text' => 'Have a question, partnership proposal or need assistance? Our team is here to help.', 'subject' => 'Education Hub: a question from an institution'],
+                'quick_title' => 'Explore More',
+                'quick' => [
+                    ['label' => 'Institution Registration', 'icon' => 'fa-building-columns', 'tone' => 'blue', 'url' => $join('school')],
+                    ['label' => 'Upload Study Resources', 'icon' => 'fa-book-open', 'tone' => 'purple', 'url' => $join('school')],
+                    ['label' => 'Events & Announcements', 'icon' => 'fa-calendar-check', 'tone' => 'orange', 'url' => route('education.notices')],
+                    ['label' => 'Promotional Opportunities', 'icon' => 'fa-bullhorn', 'tone' => 'red', 'contact' => 'Education Hub: promotional opportunities for an institution'],
+                    ['label' => 'Partnership Enquiry', 'icon' => 'fa-users', 'tone' => 'blue', 'contact' => 'Education Hub: partnership enquiry (institution)'],
+                    ['label' => 'FAQs', 'icon' => 'fa-circle-question', 'tone' => 'purple', 'url' => '#ehApFaqs'],
+                ],
+                'faqs' => [
+                    ['q' => 'Who can list on SoilnWater?', 'a' => 'Schools, colleges, coaching centres and educational institutes. Choose your type (school, college or institute) on the sign-up form.'],
+                    ['q' => 'What can we show on our page?', 'a' => 'Notices, courses, facilities, faculty, a photo gallery, achievements, results, events, jobs and scholarships, with your contact details and location.'],
+                    ['q' => 'When does our page go live?', 'a' => 'After you sign up and fill in your details, our team reviews your institution. Your page appears once it is approved.'],
+                    ['q' => 'How do we share admission updates and notices?', 'a' => 'Post them from your dashboard. They appear on your page and in the Education Hub\'s notices.'],
+                    ['q' => 'How does the Education Partnership Programme work?', 'a' => 'Tap "Explore Partnership Opportunities" or "Contact Us" and tell us what you have in mind. Our team will get back to you.'],
+                ],
+            ],
+        ];
+
+        abort_unless(isset($pages[$audience]), 404);
+
+        return view('frontend.education-hub.audience', [
+            'audience' => $audience,
+            'page' => $pages[$audience],
+        ]);
+    }
+
+    /**
      * The hero's search: the listing with the most matches for the words (study materials,
      * teachers, schools, colleges, institutes or jobs), searched there.
      */

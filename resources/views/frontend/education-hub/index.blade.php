@@ -59,11 +59,12 @@
         ? [\App\Support\UserDashboard::url($hubViewer), 'My Book Seller Portal']
         : [route('register', ['role' => 'book_seller']), 'Sell as a Book Seller'];
 
-    $heroChips = [
-        ['label' => 'Study Materials', 'icon' => 'fa-book-open', 'tone' => 'blue', 'url' => route('study-materials.notes')],
-        ['label' => 'Find Teachers', 'icon' => 'fa-users', 'tone' => 'purple', 'url' => route('educator.index')],
-        ['label' => 'Find Institutions', 'icon' => 'fa-building-columns', 'tone' => 'indigo', 'url' => route('institutions.index')],
-        ['label' => 'Ask a Question', 'icon' => 'fa-circle-question', 'tone' => 'orange', 'url' => route('discussions.index')],
+    // "Who are you?": the hub is for students and parents, teachers and tutors, and institutions alike;
+    // each card opens that one's page (EducationHubController::audience)
+    $audiences = [
+        ['title' => 'Are You a Student?', 'button' => 'Learn & Explore', 'icon' => 'fa-graduation-cap', 'tone' => 'blue', 'url' => route('education.for-students')],
+        ['title' => 'Are You a Teacher / Tutor?', 'button' => 'Teach & Connect', 'icon' => 'fa-chalkboard-user', 'tone' => 'purple', 'url' => route('education.for-teachers')],
+        ['title' => 'Are You an Institution?', 'button' => 'Promote & Grow', 'icon' => 'fa-school', 'tone' => 'green', 'url' => route('education.for-institutions')],
     ];
 
     // (art: public/assets/images/education-hub/art-*.webp)
@@ -132,28 +133,40 @@
         </div>
     </nav>
 
-    {{-- Hero: heading, search, quick links, a photo of students and the numbers --}}
+    {{-- Hero: heading, who are you (students, teachers, institutions), search, a photo of students and the numbers --}}
     <section class="eh-hero" aria-labelledby="ehHeroTitle">
         {{-- the photo across the right, fading into the light background behind the text --}}
         <div class="eh-hero__bg" style="--eh-hero-photo: url('{{ $heroPhoto }}')" aria-hidden="true"></div>
         <div class="eh-container eh-hero__inner">
             <div class="eh-hero__copy">
                 <div class="snw-back-line">@include('frontend.partials.back-button', ['fallback' => route('frontend.index')])</div>
-                <h1 class="eh-hero__title" id="ehHeroTitle">Your Learning Journey <span>Starts Here!</span></h1>
-                <p class="eh-hero__text">Discover quality study materials, connect with teachers, explore institutions and build your future with SoilnWater.</p>
+                <span class="eh-hero__badge"><i class="fa-solid fa-book-open" aria-hidden="true"></i> Education Hub</span>
+                <h1 class="eh-hero__title eh-hero__title--tagline" id="ehHeroTitle">Connect <span class="eh-hero__dot" aria-hidden="true">&bull;</span> Learn <span class="eh-hero__dot" aria-hidden="true">&bull;</span> Teach <span class="eh-hero__dot" aria-hidden="true">&bull;</span> Collaborate</h1>
+                <p class="eh-hero__lead">A Unified Platform for Students, Educators and Educational Institutions</p>
+                <p class="eh-hero__text">Access study resources, showcase your expertise, promote your institution and be part of a growing education community with SoilnWater.</p>
+
+                {{-- Who are you? A card each for students, teachers and institutions, to their own page --}}
+                <nav class="eh-audience" aria-labelledby="ehAudienceTitle">
+                    <h2 class="eh-audience__title" id="ehAudienceTitle">Who Are You?</h2>
+                    <ul class="eh-audience__list">
+                        @foreach($audiences as $audience)
+                            <li>
+                                <a href="{{ $audience['url'] }}" class="eh-audience__card eh-audience__card--{{ $audience['tone'] }}">
+                                    <span class="eh-audience__icon" aria-hidden="true"><i class="fa-solid {{ $audience['icon'] }}"></i></span>
+                                    <strong class="eh-audience__name">{{ $audience['title'] }}</strong>
+                                    <span class="eh-audience__btn">{{ $audience['button'] }} <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></span>
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </nav>
 
                 <form class="eh-search" action="{{ route('education.search') }}" method="GET" role="search">
                     <i class="fa-solid fa-magnifying-glass eh-search__icon" aria-hidden="true"></i>
                     <label for="ehSearch" class="visually-hidden">Search the Education Hub</label>
-                    <input type="search" id="ehSearch" name="q" class="eh-search__input" placeholder="Search notes, teachers, courses, schools, colleges, jobs..." maxlength="150" autocomplete="off">
+                    <input type="search" id="ehSearch" name="q" class="eh-search__input" placeholder="Search notes, teachers, courses..." maxlength="150" autocomplete="off">
                     <button type="submit" class="eh-search__btn"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Search</button>
                 </form>
-
-                <div class="eh-chips">
-                    @foreach($heroChips as $chip)
-                        <a href="{{ $chip['url'] }}" class="eh-chip eh-chip--{{ $chip['tone'] }}"><i class="fa-solid {{ $chip['icon'] }}" aria-hidden="true"></i> {{ $chip['label'] }}</a>
-                    @endforeach
-                </div>
             </div>
 
             <ul class="eh-stats" aria-label="On SoilnWater">

@@ -72,4 +72,14 @@ return [
         'url' => env('SITEMAP_URL'),
     ],
 
+    // The Education Hub's "Who are you?" pages (education-hub/students, /teachers, /institutions):
+    // the link of each one's video (e.g. on YouTube); until there is one its card says "Coming soon"
+    'education_hub' => [
+        'videos' => [
+            'students' => env('EDU_HUB_VIDEO_STUDENTS'),
+            'teachers' => env('EDU_HUB_VIDEO_TEACHERS'),
+            'institutions' => env('EDU_HUB_VIDEO_INSTITUTIONS'),
+        ],
+    ],
+
 ];
