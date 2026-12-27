@@ -893,6 +893,15 @@ Route::prefix('admin')->name('admin.')->middleware('admin.or.module')->group(fun
         Route::get('/homepage-settings', [HomepageSettingController::class, 'edit'])->name('homepage-settings.edit');
         Route::put('/homepage-settings', [HomepageSettingController::class, 'update'])->name('homepage-settings.update');
 
+        // The Education Hub's "Who are you?" pages (students, teachers, institutions), their hub cards
+        // and contact window: everything on them (admins only: no module maps to these routes)
+        Route::prefix('education-hub-pages')->name('education-hub-pages.')->group(function () {
+            $pages = \App\Http\Controllers\Admin\EducationHubPageController::keys();
+            Route::get('/{page?}', [\App\Http\Controllers\Admin\EducationHubPageController::class, 'edit'])->whereIn('page', $pages)->name('edit');
+            Route::put('/{page}', [\App\Http\Controllers\Admin\EducationHubPageController::class, 'update'])->whereIn('page', $pages)->name('update');
+            Route::delete('/{page}', [\App\Http\Controllers\Admin\EducationHubPageController::class, 'reset'])->whereIn('page', $pages)->name('reset');
+        });
+
         Route::prefix('homepage-section-order')->name('homepage-section-order.')->group(function () {
             Route::get('/', [HomepageSectionOrderController::class, 'index'])->name('index');
             Route::get('/data', [HomepageSectionOrderController::class, 'data'])->name('data');

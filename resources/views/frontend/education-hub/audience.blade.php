@@ -1,7 +1,8 @@
-{{-- The Education Hub's "Who are you?" pages: students & parents, teachers & tutors, institutions
-     (EducationHubController::audience, where each page's words and links are). Top to bottom: a
-     green breadcrumb bar, the hero (title and a photo), why join, the teachers' "Collaborate with
-     Us" or the institutions' two panels, sign up, a video and contact, quick links and questions. --}}
+{{-- The Education Hub's "Who are you?" pages: students & parents, teachers & tutors, institutions.
+     Everything on them is edited by the admin (Admin → Education Hub Pages; App\Support\EducationHubPages
+     turns it into $page, and $contact for the contact window). Top to bottom: a green breadcrumb bar,
+     the hero (title and a photo), why join, "Collaborate with Us", the panels, sign up, a video and
+     contact, quick links and questions. A section left empty is not shown. --}}
 @extends('frontend.layouts.app')
 @section('meta_title', $page['meta_title'].' | Education Hub | SoilnWater')
 @section('meta_description', $page['meta_description'])
@@ -12,14 +13,19 @@
 
 @section('content')
 @php
-    $contactEmail = 'soilnwaterworld@gmail.com';
+    $contactEmail = $contact['email'];
     // a link: to its page, or (['contact' => subject]) the contact window, an email without JavaScript
     $linkAttrs = fn (array $item): string => isset($item['contact'])
-        ? 'href="mailto:'.$contactEmail.'?subject='.rawurlencode($item['contact']).'" data-eh-contact="'.e($item['contact']).'"'
+        ? 'href="mailto:'.e($contactEmail).'?subject='.rawurlencode($item['contact']).'" data-eh-contact="'.e($item['contact']).'"'
         : 'href="'.e($item['url']).'"';
-    $whyCount = count($page['why']);
-    $photo = asset($page['photo']);
+    $photo = $page['photo'];
     $video = $page['video'];
+    $help = $page['help'];
+    $why = $page['why'];
+    $whyGrid = \App\Support\EducationHubPages::whyGrid(count($why));
+    $quickCount = count($page['quick']);
+    // phones under 420px: more than five tiles in two rows
+    $quickSmall = $quickCount > 5 ? (int) ceil($quickCount / 2) : max(1, $quickCount);
 @endphp
 
 <div class="eh-page eh-ap eh-ap--{{ $page['tone'] }}">
@@ -43,71 +49,78 @@
         <div class="eh-ap-container eh-ap-hero__inner">
             <div class="eh-ap-hero__copy">
                 <h1 class="eh-ap-hero__title">{{ $page['title'] }}</h1>
-                @isset($page['brand_line'])
-                    <p class="eh-ap-hero__brandline">{{ $page['brand_line'] }} <span class="eh-ap-hero__brand">SoilnWater</span></p>
-                @endisset
-                @isset($page['lead'])
+                @if($page['brand_line'] !== '' || $page['brand_word'] !== '')
+                    <p class="eh-ap-hero__brandline">{{ $page['brand_line'] }} @if($page['brand_word'] !== '')<span class="eh-ap-hero__brand">{{ $page['brand_word'] }}</span>@endif</p>
+                @endif
+                @if($page['lead'] !== '')
                     <p class="eh-ap-hero__lead">{{ $page['lead'] }}</p>
-                @endisset
-                @isset($page['words'])
+                @endif
+                @if($page['words'])
                     <p class="eh-ap-hero__words">
                         @foreach($page['words'] as $word)
                             <span>{{ $word }}</span>@if(! $loop->last)<i class="eh-ap-hero__dot" aria-hidden="true">&bull;</i>@endif
                         @endforeach
                     </p>
-                @endisset
-                @isset($page['text'])
+                @endif
+                @if($page['text'] !== '')
                     <p class="eh-ap-hero__text">{{ $page['text'] }}</p>
-                @endisset
+                @endif
             </div>
         </div>
     </header>
 
     <div class="eh-ap-container eh-ap-body">
         {{-- Why join: what the hub offers them, each to its page --}}
-        <section class="eh-ap-why" aria-labelledby="ehApWhyTitle">
-            <h2 class="eh-ap-why__title" id="ehApWhyTitle">{{ $page['why_title'] }}</h2>
-            <ul class="eh-ap-why__list eh-ap-why__list--{{ $whyCount }}">
-                @foreach($page['why'] as $item)
-                    <li>
-                        <a href="{{ $item['url'] }}" class="eh-ap-why__item eh-ap-tone--{{ $item['tone'] }}">
-                            <span class="eh-ap-why__icon" aria-hidden="true">
-                                <i class="fa-solid {{ $item['icon'] }}"></i>
-                                @isset($item['badge'])<b>{{ $item['badge'] }}</b>@endisset
-                            </span>
-                            <strong>{{ $item['label'] }}</strong>
-                            <small>{{ $item['text'] }}</small>
-                        </a>
-                    </li>
-                @endforeach
-            </ul>
-        </section>
+        @if($why)
+            <section class="eh-ap-why" @if($page['why_title'] !== '') aria-labelledby="ehApWhyTitle" @endif>
+                @if($page['why_title'] !== '')
+                    <h2 class="eh-ap-why__title" id="ehApWhyTitle">{{ $page['why_title'] }}</h2>
+                @endif
+                <ul class="eh-ap-why__list" style="--why-cols-s: {{ $whyGrid['cols']['s'] }}; --why-cols-m: {{ $whyGrid['cols']['m'] }}; --why-cols-w: {{ $whyGrid['cols']['w'] }}">
+                    @foreach($why as $item)
+                        <li style="{{ $whyGrid['cells'][$loop->index] }}">
+                            <a {!! $linkAttrs($item) !!} class="eh-ap-why__item eh-ap-tone--{{ $item['tone'] }}">
+                                <span class="eh-ap-why__icon" aria-hidden="true">
+                                    <i class="fa-solid {{ $item['icon'] }}"></i>
+                                    @if($item['badge'] !== '')<b>{{ $item['badge'] }}</b>@endif
+                                </span>
+                                <strong>{{ $item['label'] }}</strong>
+                                @if($item['text'] !== '')<small>{{ $item['text'] }}</small>@endif
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
 
-        {{-- Teachers: Collaborate with Us --}}
-        @isset($page['collab'])
+        {{-- Collaborate with Us --}}
+        @if($page['collab'])
+            @php $collab = $page['collab']; @endphp
             <section class="eh-ap-collab" aria-labelledby="ehApCollabTitle">
                 <div class="eh-ap-collab__label">
                     <span class="eh-ap-collab__icon" aria-hidden="true"><i class="fa-solid fa-handshake"></i></span>
-                    <h2 id="ehApCollabTitle">Collaborate <span>with Us</span></h2>
+                    <h2 id="ehApCollabTitle">{{ $collab['label'] }} @if($collab['label_accent'] !== '')<span>{{ $collab['label_accent'] }}</span>@endif</h2>
                 </div>
                 <div class="eh-ap-collab__body">
-                    <h3>{{ $page['collab']['title'] }}</h3>
-                    <p>{{ $page['collab']['intro'] }}</p>
-                    <ul class="eh-ap-checks">
-                        @foreach($page['collab']['items'] as $point)
-                            <li><i class="fa-solid fa-circle-check" aria-hidden="true"></i> <span>{{ $point }}</span></li>
-                        @endforeach
-                    </ul>
+                    @if($collab['title'] !== '')<h3>{{ $collab['title'] }}</h3>@endif
+                    @if($collab['intro'] !== '')<p>{{ $collab['intro'] }}</p>@endif
+                    @if($collab['items'])
+                        <ul class="eh-ap-checks">
+                            @foreach($collab['items'] as $point)
+                                <li><i class="fa-solid fa-circle-check" aria-hidden="true"></i> <span>{{ $point }}</span></li>
+                            @endforeach
+                        </ul>
+                    @endif
                 </div>
                 <div class="eh-ap-collab__art" aria-hidden="true">
                     <i class="fa-solid fa-laptop"></i>
                     <span><i class="fa-solid fa-arrow-up"></i></span>
                 </div>
             </section>
-        @endisset
+        @endif
 
-        {{-- Institutions: the listing, and the partnership programme --}}
-        @isset($page['panels'])
+        {{-- Panels, e.g. the institutions' listing and partnership programme --}}
+        @if($page['panels'])
             <div class="eh-ap-panels">
                 @foreach($page['panels'] as $panel)
                     <section class="eh-ap-panel eh-ap-panel--{{ $panel['tone'] }}" aria-labelledby="ehApPanel{{ $loop->index }}">
@@ -115,89 +128,108 @@
                             <span class="eh-ap-panel__icon" aria-hidden="true"><i class="fa-solid {{ $panel['icon'] }}"></i></span>
                             <div>
                                 <h2 id="ehApPanel{{ $loop->index }}">{{ $panel['title'] }}</h2>
-                                <p>{{ $panel['intro'] }}</p>
+                                @if($panel['intro'] !== '')<p>{{ $panel['intro'] }}</p>@endif
                             </div>
                         </div>
-                        <ul class="eh-ap-checks">
-                            @foreach($panel['items'] as $point)
-                                <li><i class="fa-solid fa-circle-check" aria-hidden="true"></i> <span>{{ $point }}</span></li>
-                            @endforeach
-                        </ul>
-                        <a {!! $linkAttrs($panel['button']) !!} class="eh-ap-panel__btn">
-                            <i class="fa-solid {{ $panel['button']['icon'] }}" aria-hidden="true"></i>
-                            <span>{{ $panel['button']['label'] }}</span>
-                            <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
-                        </a>
+                        @if($panel['items'])
+                            <ul class="eh-ap-checks">
+                                @foreach($panel['items'] as $point)
+                                    <li><i class="fa-solid fa-circle-check" aria-hidden="true"></i> <span>{{ $point }}</span></li>
+                                @endforeach
+                            </ul>
+                        @endif
+                        @if($panel['button'])
+                            <a {!! $linkAttrs($panel['button']) !!} class="eh-ap-panel__btn">
+                                @if($panel['button']['icon'] !== '')<i class="fa-solid {{ $panel['button']['icon'] }}" aria-hidden="true"></i>@endif
+                                <span>{{ $panel['button']['label'] }}</span>
+                                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                            </a>
+                        @endif
                     </section>
                 @endforeach
             </div>
-        @endisset
+        @endif
 
         {{-- Sign up (or their dashboard), and log in or become a partner --}}
-        @isset($page['cta'])
+        @if($page['cta'])
+            @php $primary = $page['cta']['primary']; $secondary = $page['cta']['secondary']; @endphp
             <div class="eh-ap-cta">
-                <a href="{{ $page['cta']['primary']['url'] }}" class="eh-ap-cta__primary">
-                    <i class="fa-solid {{ $page['cta']['primary']['icon'] }} eh-ap-cta__icon" aria-hidden="true"></i>
-                    <span>{{ $page['cta']['primary']['label'] }}</span>
-                    <span class="eh-ap-cta__chev" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></span>
-                </a>
-                @if($page['cta']['secondary'])
+                @if($primary)
+                    <a {!! $linkAttrs($primary) !!} class="eh-ap-cta__primary">
+                        @if($primary['icon'] !== '')<i class="fa-solid {{ $primary['icon'] }} eh-ap-cta__icon" aria-hidden="true"></i>@endif
+                        <span>{{ $primary['label'] }}</span>
+                        <span class="eh-ap-cta__chev" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></span>
+                    </a>
+                @endif
+                @if($primary && $secondary)
                     <span class="eh-ap-cta__divider" aria-hidden="true"></span>
-                    <a {!! $linkAttrs($page['cta']['secondary']) !!} class="eh-ap-cta__secondary">
-                        <i class="fa-solid {{ $page['cta']['secondary']['icon'] }}" aria-hidden="true"></i>
-                        <span>{{ $page['cta']['secondary']['label'] }}</span>
-                        @isset($page['cta']['secondary']['contact'])<i class="fa-solid fa-chevron-right eh-ap-cta__small-chev" aria-hidden="true"></i>@endisset
+                @endif
+                @if($secondary)
+                    <a {!! $linkAttrs($secondary) !!} class="eh-ap-cta__secondary">
+                        @if($secondary['icon'] !== '')<i class="fa-solid {{ $secondary['icon'] }}" aria-hidden="true"></i>@endif
+                        <span>{{ $secondary['label'] }}</span>
+                        @isset($secondary['contact'])<i class="fa-solid fa-chevron-right eh-ap-cta__small-chev" aria-hidden="true"></i>@endisset
                     </a>
                 @endif
             </div>
-        @endisset
+        @endif
 
-        {{-- The video (config services.education_hub.videos; "Coming soon" until there is one) and contact --}}
-        <div class="eh-ap-media">
-            @if($video['url'])
-                <a href="{{ $video['url'] }}" class="eh-ap-video" target="_blank" rel="noopener">
-            @else
-                <div class="eh-ap-video is-soon">
-            @endif
-                <span class="eh-ap-video__thumb" style="--eh-ap-photo: url('{{ $photo }}')" aria-hidden="true"></span>
-                <span class="eh-ap-video__play" aria-hidden="true"><i class="fa-solid fa-play"></i></span>
-                <span class="eh-ap-video__title">{{ $video['title'] }}</span>
-                <span class="eh-ap-video__badge">{{ $video['url'] ? 'Watch video' : 'Coming soon' }}</span>
-            @if($video['url'])
-                </a>
-            @else
-                </div>
-            @endif
-
-            <section class="eh-ap-help" aria-labelledby="ehApHelpTitle">
-                <span class="eh-ap-help__icon" aria-hidden="true"><i class="fa-solid fa-headset"></i></span>
-                <div class="eh-ap-help__copy">
-                    <h2 id="ehApHelpTitle">{{ $page['help']['title'] }}</h2>
-                    <p>{{ $page['help']['text'] }}</p>
-                    <a {!! $linkAttrs(['contact' => $page['help']['subject']]) !!} class="eh-ap-help__btn">
-                        <i class="fa-regular fa-envelope" aria-hidden="true"></i> Contact Us <i class="fa-solid fa-chevron-right eh-ap-cta__small-chev" aria-hidden="true"></i>
-                    </a>
-                </div>
-            </section>
-        </div>
-
-        <section class="eh-ap-quick" aria-labelledby="ehApQuickTitle">
-            <h2 class="eh-ap-heading" id="ehApQuickTitle">{{ $page['quick_title'] }}</h2>
-            <ul class="eh-ap-quick__list" style="--eh-ap-cols: {{ count($page['quick']) }}">
-                @foreach($page['quick'] as $item)
-                    <li>
-                        <a {!! $linkAttrs($item) !!} class="eh-ap-quick__item eh-ap-tone--{{ $item['tone'] }}">
-                            <i class="fa-solid {{ $item['icon'] }}" aria-hidden="true"></i>
-                            <span>{{ $item['label'] }}</span>
+        {{-- The video ("Coming soon" until it has a link) and contact --}}
+        @if($video || $help)
+            <div class="eh-ap-media{{ $video && $help ? '' : ' eh-ap-media--single' }}">
+                @if($video)
+                    @if($video['url'])
+                        <a href="{{ $video['url'] }}" class="eh-ap-video" target="_blank" rel="noopener">
+                    @else
+                        <div class="eh-ap-video is-soon">
+                    @endif
+                        <span class="eh-ap-video__thumb" style="--eh-ap-photo: url('{{ $photo }}')" aria-hidden="true"></span>
+                        <span class="eh-ap-video__play" aria-hidden="true"><i class="fa-solid fa-play"></i></span>
+                        <span class="eh-ap-video__title">{{ $video['title'] }}</span>
+                        <span class="eh-ap-video__badge">{{ $video['url'] ? 'Watch video' : 'Coming soon' }}</span>
+                    @if($video['url'])
                         </a>
-                    </li>
-                @endforeach
-            </ul>
-        </section>
+                    @else
+                        </div>
+                    @endif
+                @endif
 
-        @isset($page['faqs'])
+                @if($help)
+                    <section class="eh-ap-help" aria-labelledby="ehApHelpTitle">
+                        <span class="eh-ap-help__icon" aria-hidden="true"><i class="fa-solid fa-headset"></i></span>
+                        <div class="eh-ap-help__copy">
+                            <h2 id="ehApHelpTitle">{{ $help['title'] }}</h2>
+                            @if($help['text'] !== '')<p>{{ $help['text'] }}</p>@endif
+                            <a {!! $linkAttrs(['contact' => $help['subject']]) !!} class="eh-ap-help__btn">
+                                <i class="fa-regular fa-envelope" aria-hidden="true"></i> {{ $help['button'] }} <i class="fa-solid fa-chevron-right eh-ap-cta__small-chev" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                    </section>
+                @endif
+            </div>
+        @endif
+
+        @if($page['quick'])
+            <section class="eh-ap-quick" @if($page['quick_title'] !== '') aria-labelledby="ehApQuickTitle" @endif>
+                @if($page['quick_title'] !== '')
+                    <h2 class="eh-ap-heading" id="ehApQuickTitle">{{ $page['quick_title'] }}</h2>
+                @endif
+                <ul class="eh-ap-quick__list{{ $quickCount > 5 ? ' is-split' : '' }}" style="--eh-ap-cols: {{ $quickCount }}; --eh-ap-cols-s: {{ $quickSmall }}">
+                    @foreach($page['quick'] as $item)
+                        <li>
+                            <a {!! $linkAttrs($item) !!} class="eh-ap-quick__item eh-ap-tone--{{ $item['tone'] }}">
+                                <i class="fa-solid {{ $item['icon'] }}" aria-hidden="true"></i>
+                                <span>{{ $item['label'] }}</span>
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
+
+        @if($page['faqs'])
             <section class="eh-ap-faqs" id="ehApFaqs" aria-labelledby="ehApFaqsTitle">
-                <h2 class="eh-ap-heading" id="ehApFaqsTitle">Frequently Asked Questions</h2>
+                <h2 class="eh-ap-heading" id="ehApFaqsTitle">{{ $page['faqs_title'] }}</h2>
                 @foreach($page['faqs'] as $faq)
                     <details class="eh-ap-faq">
                         <summary>{{ $faq['q'] }} <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
@@ -205,24 +237,30 @@
                     </details>
                 @endforeach
             </section>
-        @endisset
+        @endif
     </div>
 
     {{-- Contact Us, Become a Partner, enquiries: phone and email (there is no contact page) --}}
     <dialog class="eh-ap-dialog" id="ehApContact" aria-labelledby="ehApContactTitle">
         <div class="eh-ap-dialog__box">
             <form method="dialog"><button type="submit" class="eh-ap-dialog__close" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></form>
-            <h2 id="ehApContactTitle">Contact SoilnWater</h2>
+            <h2 id="ehApContactTitle">{{ $contact['title'] }}</h2>
             <p class="eh-ap-dialog__subject js-eh-ap-subject"></p>
-            <a class="eh-ap-dialog__row" href="tel:+917055533011">
-                <i class="fa-solid fa-phone" aria-hidden="true"></i>
-                <span><strong>Call us</strong><small>+91 7055533011</small></span>
-            </a>
-            <a class="eh-ap-dialog__row js-eh-ap-mail" href="mailto:{{ $contactEmail }}">
-                <i class="fa-solid fa-envelope" aria-hidden="true"></i>
-                <span><strong>Email us</strong><small>{{ $contactEmail }}</small></span>
-            </a>
-            <p class="eh-ap-dialog__hours"><i class="fa-solid fa-clock" aria-hidden="true"></i> Mon&ndash;Sat, 9 AM &ndash; 6 PM IST</p>
+            @if($contact['tel'] !== '')
+                <a class="eh-ap-dialog__row" href="tel:{{ $contact['tel'] }}">
+                    <i class="fa-solid fa-phone" aria-hidden="true"></i>
+                    <span><strong>Call us</strong><small>{{ $contact['phone'] }}</small></span>
+                </a>
+            @endif
+            @if($contactEmail !== '')
+                <a class="eh-ap-dialog__row js-eh-ap-mail" href="mailto:{{ $contactEmail }}">
+                    <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+                    <span><strong>Email us</strong><small>{{ $contactEmail }}</small></span>
+                </a>
+            @endif
+            @if($contact['hours'] !== '')
+                <p class="eh-ap-dialog__hours"><i class="fa-solid fa-clock" aria-hidden="true"></i> {{ $contact['hours'] }}</p>
+            @endif
         </div>
     </dialog>
 </div>
@@ -244,7 +282,10 @@
         var subject = trigger.getAttribute('data-eh-contact') || '';
         var about = subject.replace(/^Education Hub:\s*/, '');
         dialog.querySelector('.js-eh-ap-subject').textContent = about ? 'About: ' + about.charAt(0).toUpperCase() + about.slice(1) : '';
-        dialog.querySelector('.js-eh-ap-mail').href = 'mailto:' + email + '?subject=' + encodeURIComponent(subject);
+        var mail = dialog.querySelector('.js-eh-ap-mail');
+        if (mail) {
+            mail.href = 'mailto:' + email + '?subject=' + encodeURIComponent(subject);
+        }
         dialog.showModal();
     });
 

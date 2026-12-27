@@ -60,12 +60,9 @@
         : [route('register', ['role' => 'book_seller']), 'Sell as a Book Seller'];
 
     // "Who are you?": the hub is for students and parents, teachers and tutors, and institutions alike;
-    // each card opens that one's page (EducationHubController::audience)
-    $audiences = [
-        ['title' => 'Are You a Student?', 'button' => 'Learn & Explore', 'icon' => 'fa-graduation-cap', 'tone' => 'blue', 'url' => route('education.for-students')],
-        ['title' => 'Are You a Teacher / Tutor?', 'button' => 'Teach & Connect', 'icon' => 'fa-chalkboard-user', 'tone' => 'purple', 'url' => route('education.for-teachers')],
-        ['title' => 'Are You an Institution?', 'button' => 'Promote & Grow', 'icon' => 'fa-school', 'tone' => 'green', 'url' => route('education.for-institutions')],
-    ];
+    // each card opens that one's page (edited by the admin: Admin → Education Hub Pages)
+    $audiences = \App\Support\EducationHubPages::cards();
+    $audienceTitle = \App\Support\EducationHubPages::common()['who_title'] ?? 'Who Are You?';
 
     // (art: public/assets/images/education-hub/art-*.webp)
     $features = [
@@ -147,7 +144,7 @@
 
                 {{-- Who are you? A card each for students, teachers and institutions, to their own page --}}
                 <nav class="eh-audience" aria-labelledby="ehAudienceTitle">
-                    <h2 class="eh-audience__title" id="ehAudienceTitle">Who Are You?</h2>
+                    <h2 class="eh-audience__title" id="ehAudienceTitle">{{ $audienceTitle }}</h2>
                     <ul class="eh-audience__list">
                         @foreach($audiences as $audience)
                             <li>

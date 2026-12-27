@@ -3279,12 +3279,13 @@
   transform: translateY(-3px);
 }
 
-.eh-audience__card--blue { --eh-aud-fg: #2563eb; --eh-aud-soft: #eaf3ff; --eh-aud-line: #b9d3fb; }
-.eh-audience__card--purple { --eh-aud-fg: #7c3aed; --eh-aud-soft: #f3edff; --eh-aud-line: #d3c2fb; }
-.eh-audience__card--green { --eh-aud-fg: #15803d; --eh-aud-soft: #eaf8ee; --eh-aud-line: #b5e2c2; }
+.eh-audience__card--blue { --eh-aud-fg: #2563eb; --eh-aud-soft: #eaf3ff; --eh-aud-line: #b9d3fb; --eh-aud-icon: #ea580c; }
+.eh-audience__card--purple { --eh-aud-fg: #7c3aed; --eh-aud-soft: #f3edff; --eh-aud-line: #d3c2fb; --eh-aud-icon: #db2777; }
+.eh-audience__card--green { --eh-aud-fg: #15803d; --eh-aud-soft: #eaf8ee; --eh-aud-line: #b5e2c2; --eh-aud-icon: #0891b2; }
 
+/* each icon has its own colour, apart from its card's */
 .eh-audience__icon {
-  color: var(--eh-aud-fg);
+  color: var(--eh-aud-icon, var(--eh-aud-fg));
   font-size: 2.1rem;
   line-height: 1;
 }
@@ -3807,27 +3808,18 @@
 
 .eh-ap-why__list {
   display: grid;
-  grid-template-columns: repeat(var(--eh-ap-why-cols, 5), minmax(0, 1fr));
+  grid-template-columns: repeat(var(--why-cols-m, 5), minmax(0, 1fr));
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.eh-ap-why__list--8 {
-  --eh-ap-why-cols: 4;
-}
-
+/* the lines between the tiles: each tile says (--bl-*, --bt-*) whether it has one on its left and
+   top, for the grid's columns at each width (EducationHubPages::whyGrid) */
 .eh-ap-why__list li {
-  border-left: 1px solid #d9e2ec;
-}
-
-.eh-ap-why__list li:first-child,
-.eh-ap-why__list--8 li:nth-child(4n + 1) {
-  border-left: 0;
-}
-
-.eh-ap-why__list--8 li:nth-child(n + 5) {
-  border-top: 1px solid #d9e2ec;
+  border: 0 solid #d9e2ec;
+  border-left-width: var(--bl-m, 0);
+  border-top-width: var(--bt-m, 0);
 }
 
 .eh-ap-why__item {
@@ -4044,6 +4036,27 @@
   --p-btn-hover: #5b21b6;
 }
 
+.eh-ap-panel--blue {
+  --p-fg: #1d4ed8;
+  --p-bg: linear-gradient(180deg, #eef5ff 0%, #fafcff 100%);
+  --p-line: #cfe0fb;
+  --p-btn: #1d4ed8;
+  --p-btn-hover: #1e40af;
+}
+
+.eh-ap-panel--orange {
+  --p-fg: #c2410c;
+  --p-bg: linear-gradient(180deg, #fff5ec 0%, #fffcf9 100%);
+  --p-line: #fbd9bd;
+  --p-btn: #c2410c;
+  --p-btn-hover: #9a3412;
+}
+
+/* a single panel: the whole width */
+.eh-ap-panel:only-child {
+  grid-column: 1 / -1;
+}
+
 .eh-ap-panel__head {
   display: flex;
   align-items: flex-start;
@@ -4200,6 +4213,11 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.55rem;
+}
+
+/* only the video, or only the contact box: the whole width */
+.eh-ap-media--single {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .eh-ap-video {
@@ -4398,13 +4416,14 @@ a.eh-ap-video:hover .eh-ap-video__play {
   line-height: 1.15;
 }
 
-/* phones under 420px: six tiles in two rows of three (their words, e.g. "Announcements", fit) */
+/* phones under 420px: more than five tiles in two rows, e.g. six in two rows of three (their
+   words, e.g. "Announcements", fit) */
 @media (max-width: 419px) {
-  .eh-ap-quick__list[style*="--eh-ap-cols: 6"] {
-    --eh-ap-cols: 3 !important;
+  .eh-ap-quick__list {
+    grid-template-columns: repeat(var(--eh-ap-cols-s, var(--eh-ap-cols, 5)), minmax(0, 1fr));
   }
 
-  .eh-ap-quick__list[style*="--eh-ap-cols: 6"] .eh-ap-quick__item span {
+  .eh-ap-quick__list.is-split .eh-ap-quick__item span {
     font-size: 0.68rem;
   }
 }
@@ -4786,37 +4805,27 @@ a.eh-ap-video:hover .eh-ap-video__play {
   }
 }
 
-/* wide screens: the students' eight reasons in one row */
+/* wide screens: up to eight reasons in one row */
 @media (min-width: 1200px) {
-  .eh-ap-why__list--8 {
-    --eh-ap-why-cols: 8;
+  .eh-ap-why__list {
+    grid-template-columns: repeat(var(--why-cols-w, 5), minmax(0, 1fr));
   }
 
-  .eh-ap-why__list--8 li:nth-child(4n + 1) {
-    border-left: 1px solid #d9e2ec;
-  }
-
-  .eh-ap-why__list--8 li:first-child {
-    border-left: 0;
-  }
-
-  .eh-ap-why__list--8 li:nth-child(n + 5) {
-    border-top: 0;
+  .eh-ap-why__list li {
+    border-left-width: var(--bl-w, 0);
+    border-top-width: var(--bt-w, 0);
   }
 }
 
-/* the narrowest phones: the five reasons in three columns, the laptop left out */
+/* the narrowest phones: five reasons in three columns, the laptop left out */
 @media (max-width: 359px) {
-  .eh-ap-why__list--5 {
-    --eh-ap-why-cols: 3;
+  .eh-ap-why__list {
+    grid-template-columns: repeat(var(--why-cols-s, 3), minmax(0, 1fr));
   }
 
-  .eh-ap-why__list--5 li:nth-child(4) {
-    border-left: 0;
-  }
-
-  .eh-ap-why__list--5 li:nth-child(n + 4) {
-    border-top: 1px solid #d9e2ec;
+  .eh-ap-why__list li {
+    border-left-width: var(--bl-s, 0);
+    border-top-width: var(--bt-s, 0);
   }
 
   .eh-ap-collab {
