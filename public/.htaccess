@@ -26,6 +26,15 @@
     # /public/index.php/... redirect to it).
     # THE_REQUEST is the address the browser asked for; the project's root .htaccess adds /public to the
     # others. Only for page views (a redirected form would lose its data), and not for certificate checks.
+    # First: an address that also ends in a slash goes to the final page in one redirect, not two. Real
+    # folders are left out, because the server adds their slash back (that would be an endless redirect).
+    RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+    RewriteCond %{HTTP_HOST} ^(?:www\.)?soilnwater\.in(?::\d+)?$ [NC]
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{THE_REQUEST} !\s/+\.well-known/
+    RewriteCond %{THE_REQUEST} \s/+(?:public(?=[/?\s])/*)?(?:index\.php(?=[/?\s])/*)?([^?\s]*?)/+[?\s]
+    RewriteRule ^ https://soilnwater.in/%1 [L,R=301,NE]
+
     RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
     RewriteCond %{HTTP_HOST} ^www\.soilnwater\.in(?::\d+)?$ [NC]
     RewriteCond %{THE_REQUEST} !\s/+\.well-known/
