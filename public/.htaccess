@@ -22,10 +22,25 @@
     # Uploads are named by the app with safe extensions; anything else here is hostile.
     RewriteRule ^uploads/.*\.(?:php[0-9]?|phtml|phar|pht|phps|cgi|pl|py|asp|aspx|jsp|sh|shtml|s?html?|xhtml|svgz?|js|htaccess)(?:\.|$) - [F,NC]
 
-    # Redirect Trailing Slashes If Not A Folder...
+    # One address per page on the live site: https://soilnwater.in/... (www. and /public/... redirect to it).
+    # THE_REQUEST is the address the browser asked for; the project's root .htaccess adds /public to the
+    # others. Only for page views (a redirected form would lose its data), and not for certificate checks.
+    RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+    RewriteCond %{HTTP_HOST} ^www\.soilnwater\.in(?::\d+)?$ [NC]
+    RewriteCond %{THE_REQUEST} !\s/+\.well-known/
+    RewriteCond %{THE_REQUEST} \s/+(?:public(?=[/?\s])/*)?([^?\s]*)
+    RewriteRule ^ https://soilnwater.in/%1 [L,R=301,NE]
+
+    RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+    RewriteCond %{HTTP_HOST} ^soilnwater\.in(?::\d+)?$ [NC]
+    RewriteCond %{THE_REQUEST} \s/+public(?=[/?\s])/*([^?\s]*)
+    RewriteRule ^ https://soilnwater.in/%1 [L,R=301,NE]
+
+    # Redirect Trailing Slashes If Not A Folder... (to the address asked for, without the /public that
+    # the root .htaccess adds; never to "//other-site")
     RewriteCond %{REQUEST_FILENAME} !-d
-    RewriteCond %{REQUEST_URI} (.+)/$
-    RewriteRule ^ %1 [L,R=301]
+    RewriteCond %{THE_REQUEST} \s/+([^/\\?\s][^?\s]*?)/+(?:\?|\s)
+    RewriteRule ^ /%1 [L,R=301,NE]
 
     # Send Requests To Front Controller...
     RewriteCond %{REQUEST_FILENAME} !-d

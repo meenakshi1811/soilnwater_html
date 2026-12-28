@@ -4,7 +4,6 @@ namespace App\Support\Sitemap;
 
 use App\Models\CommunityPost;
 use App\Models\Consultant;
-use App\Models\ConsultantService;
 use App\Models\EduDonation;
 use App\Models\EduDonationCampaign;
 use App\Models\Educator;
@@ -12,7 +11,6 @@ use App\Models\Institute;
 use App\Models\InstituteMaterial;
 use App\Models\Offer;
 use App\Models\ServiceProvider;
-use App\Models\ServiceProviderService;
 use App\Models\StudyMaterial;
 use App\Models\TermsAndCondition;
 use App\Models\User;
@@ -32,7 +30,8 @@ use Illuminate\Support\Facades\URL;
  *
  * Only what a visitor who is not signed in can open (HTTP 200) and what the page itself would give as
  * its canonical address: the same rules as each page's controller (approved, published, not expired,
- * public), never admin, dashboard, sign-in, search or filtered pages. Demo / test accounts (emails on
+ * public), never admin, dashboard, sign-in, search or filtered pages, nor addresses that only redirect
+ * (schools/listings, store/{slug}/about, service/{slug}/services...). Demo / test accounts (emails on
  * .test or .invalid) and "(Demo)" listings are left out. lastmod: when the item last changed.
  * Every URL uses the canonical https address (services.sitemap.url, else APP_URL).
  */
@@ -146,11 +145,8 @@ final class SitemapGenerator
             // Education
             'education.hub', 'education.for-students', 'education.for-teachers', 'education.for-institutions', 'education.notices', 'education.jobs', 'education.courses', 'education.scholarships',
             'institutions.index',
-            'schools.index', 'schools.listings',
-            'colleges.index', 'colleges.listings',
-            'institutes.index', 'institutes.listings',
-            'educator.index', 'educator.listings',
-            'study-materials.library', 'study-materials.notes',
+            'schools.index', 'colleges.index', 'institutes.index', 'educator.index',
+            'study-materials.notes',
             'edu-exchange.index', 'edu-exchange.give-back', 'edu-exchange.wanted', 'edu-exchange.campaigns.index', 'edu-exchange.stories',
             // Community
             'community.index', 'community.community-issues.index',
@@ -184,7 +180,6 @@ final class SitemapGenerator
         foreach ($this->profiles(Vendor::query()) as $vendor) {
             $slug = $this->profileSlug($vendor);
             yield $this->entry(route('store.show', $slug), $vendor->updated_at);
-            yield $this->entry(route('store.about', $slug), $vendor->updated_at);
             if ($withProducts->has($vendor->id)) {
                 yield $this->entry(route('store.products.index', $slug), $vendor->updated_at);
             }
@@ -213,29 +208,15 @@ final class SitemapGenerator
 
     private function consultants(): iterable
     {
-        $withServices = ConsultantService::query()->where('status', 'approved')->distinct()->pluck('consultant_id')->flip();
-
         foreach ($this->profiles(Consultant::query()) as $consultant) {
-            $slug = $this->profileSlug($consultant);
-            yield $this->entry(route('consultant.show', $slug), $consultant->updated_at);
-            yield $this->entry(route('consultant.about', $slug), $consultant->updated_at);
-            if ($withServices->has($consultant->id)) {
-                yield $this->entry(route('consultant.public-services.index', $slug), $consultant->updated_at);
-            }
+            yield $this->entry(route('consultant.show', $this->profileSlug($consultant)), $consultant->updated_at);
         }
     }
 
     private function serviceProviders(): iterable
     {
-        $withServices = ServiceProviderService::query()->where('status', 'approved')->distinct()->pluck('service_provider_id')->flip();
-
         foreach ($this->profiles(ServiceProvider::query()) as $provider) {
-            $slug = $this->profileSlug($provider);
-            yield $this->entry(route('service_provider.show', $slug), $provider->updated_at);
-            yield $this->entry(route('service_provider.about', $slug), $provider->updated_at);
-            if ($withServices->has($provider->id)) {
-                yield $this->entry(route('service_provider.public-services.index', $slug), $provider->updated_at);
-            }
+            yield $this->entry(route('service_provider.show', $this->profileSlug($provider)), $provider->updated_at);
         }
     }
 
