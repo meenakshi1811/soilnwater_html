@@ -22,18 +22,19 @@
     # Uploads are named by the app with safe extensions; anything else here is hostile.
     RewriteRule ^uploads/.*\.(?:php[0-9]?|phtml|phar|pht|phps|cgi|pl|py|asp|aspx|jsp|sh|shtml|s?html?|xhtml|svgz?|js|htaccess)(?:\.|$) - [F,NC]
 
-    # One address per page on the live site: https://soilnwater.in/... (www. and /public/... redirect to it).
+    # One address per page on the live site: https://soilnwater.in/... (www., /public/..., /index.php/... and
+    # /public/index.php/... redirect to it).
     # THE_REQUEST is the address the browser asked for; the project's root .htaccess adds /public to the
     # others. Only for page views (a redirected form would lose its data), and not for certificate checks.
     RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
     RewriteCond %{HTTP_HOST} ^www\.soilnwater\.in(?::\d+)?$ [NC]
     RewriteCond %{THE_REQUEST} !\s/+\.well-known/
-    RewriteCond %{THE_REQUEST} \s/+(?:public(?=[/?\s])/*)?([^?\s]*)
+    RewriteCond %{THE_REQUEST} \s/+(?:public(?=[/?\s])/*)?(?:index\.php(?=[/?\s])/*)?([^?\s]*)
     RewriteRule ^ https://soilnwater.in/%1 [L,R=301,NE]
 
     RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
     RewriteCond %{HTTP_HOST} ^soilnwater\.in(?::\d+)?$ [NC]
-    RewriteCond %{THE_REQUEST} \s/+public(?=[/?\s])/*([^?\s]*)
+    RewriteCond %{THE_REQUEST} \s/+(?:public(?=[/?\s])/*(?:index\.php(?=[/?\s])/*)?|index\.php(?=[/?\s])/*)([^?\s]*)
     RewriteRule ^ https://soilnwater.in/%1 [L,R=301,NE]
 
     # Redirect Trailing Slashes If Not A Folder... (to the address asked for, without the /public that
