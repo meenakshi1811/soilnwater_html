@@ -1,5 +1,5 @@
 @extends('frontend.layouts.app')
-@section('meta_title', $material->title.' | Study Materials')
+@section('meta_title', $material->seoTitle().' | Study Materials')
 @section('meta_description', \Illuminate\Support\Str::limit(strip_tags((string) $material->description), 150) ?: 'Study material on SoilnWater')
 
 @push('styles')

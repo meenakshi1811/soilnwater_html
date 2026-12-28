@@ -463,6 +463,7 @@
                 </div>
 
                 <div id="communityScrollSentinel" class="community-scroll-sentinel" aria-hidden="true"></div>
+                @include('frontend.partials.page-links', ['page' => $posts, 'grid' => '#communityPostsGrid'])
             </div>
 
             @include('community.partials.hub-sidebar', [

@@ -263,3 +263,9 @@
     transition: none;
   }
 }
+
+/* Page links under a listing (partials/page-links) */
+.listing-page-links { margin: 1.25rem 0; }
+.listing-page-links .page-link { color: #1f7a3d; }
+.listing-page-links .page-item.active .page-link { background: #1f7a3d; border-color: #1f7a3d; color: #fff; }
+.listing-page-links .page-item.disabled .page-link { color: #6c757d; }

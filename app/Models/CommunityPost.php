@@ -158,12 +158,27 @@ class CommunityPost extends Model
         $this->attributes['body'] = $value === null ? null : RichText::clean(InlineImages::extract($value));
     }
 
+    /** The pages of a book layout hold the text a second time: their pasted pictures become files too */
+    public function setMetaAttribute(mixed $value): void
+    {
+        if (is_array($value) && is_array($value['book_pages'] ?? null)) {
+            foreach ($value['book_pages'] as &$page) {
+                if (is_array($page) && is_string($page['content'] ?? null)) {
+                    $page['content'] = InlineImages::extract($page['content']);
+                }
+            }
+            unset($page);
+        }
+
+        $this->attributes['meta'] = $value === null ? null : $this->castAttributeAsJson('meta', $value);
+    }
+
     /**
      * Post HTML that is safe to print raw (also cleans rows saved before sanitizing existed).
      */
     public function bodyHtml(): string
     {
-        return RichText::clean($this->body);
+        return InlineImages::lazy(RichText::clean($this->body));
     }
 
     protected function casts(): array

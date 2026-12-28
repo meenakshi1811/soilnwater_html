@@ -245,4 +245,5 @@
         <p class="community-pagination-loading d-none" id="communityLoadingText">Loading more {{ strtolower($portalLabelShort) }}…</p>
     </div>
     <div id="communityScrollSentinel" class="community-scroll-sentinel" aria-hidden="true"></div>
+    @include('frontend.partials.page-links', ['page' => $posts, 'grid' => '#communityNewsList'])
 </div>

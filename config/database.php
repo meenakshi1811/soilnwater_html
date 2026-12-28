@@ -62,6 +62,10 @@ return [
             'timezone' => env('DB_TIMEZONE', '+05:30'),
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 (PHP_VERSION_ID >= 80500 ? Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA) => env('MYSQL_ATTR_SSL_CA'),
+                // The live host (Hostinger) allows 20 new connections a second for the whole plan and refuses
+                // the rest ("[2002] Operation not permitted"): each PHP process keeps its connection for the
+                // next page instead of opening one per page. DB_PERSISTENT=false in .env turns it off.
+                PDO::ATTR_PERSISTENT => (bool) env('DB_PERSISTENT', true),
             ]) : [],
         ],
 

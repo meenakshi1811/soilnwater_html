@@ -217,6 +217,7 @@
           <p class="offer-pagination-loading mb-0 d-none" id="educatorsLoadingText">Loading educators…</p>
         </div>
         <div id="educatorsScrollSentinel" class="offer-scroll-sentinel" aria-hidden="true"></div>
+        @include('frontend.partials.page-links', ['page' => $educators, 'grid' => '#educatorsGrid'])
       </section>
 
       <section class="vendors-cta">

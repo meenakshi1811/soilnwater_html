@@ -20,6 +20,9 @@ final class ImageThumbnail
     /** Images larger than this (in pixels) are left alone: too much memory to resize. */
     private const MAX_SOURCE_PIXELS = 25_000_000;
 
+    /** The same for shrink(), which first checks that there is enough memory */
+    private const MAX_SHRINK_PIXELS = 60_000_000;
+
     private static int $made = 0;
 
     /**
@@ -70,17 +73,55 @@ final class ImageThumbnail
     }
 
     /**
+     * Writes a WebP of $source at most $width pixels wide to $target (both full paths). False, and no
+     * file, when that is not possible or not smaller than the original: use the original then.
+     */
+    public static function shrink(string $source, string $target, int $width): bool
+    {
+        if (! self::needsCopy($source, $width, self::MAX_SHRINK_PIXELS) || ! self::hasMemoryFor($source)) {
+            return false;
+        }
+
+        // (without exif, a phone photo saved on its side couldn't be turned upright)
+        if (! function_exists('exif_read_data') && (getimagesize($source)[2] ?? null) === IMAGETYPE_JPEG) {
+            return false;
+        }
+
+        if (! self::make($source, $target, $width)) {
+            return false;
+        }
+
+        clearstatcache(true, $target);
+        if (filesize($target) < filesize($source)) {
+            return true;
+        }
+        @unlink($target);
+
+        return false;
+    }
+
+    /** Running out of memory would stop the whole request, so a picture too big for what is left is skipped */
+    private static function hasMemoryFor(string $source): bool
+    {
+        $limit = ini_parse_quantity((string) ini_get('memory_limit'));
+        [$width, $height] = getimagesize($source);
+
+        // (4 bytes a pixel, twice while it is turned or resized, and some room)
+        return $limit <= 0 || memory_get_usage(true) + $width * $height * 4 * 2.5 < $limit;
+    }
+
+    /**
      * Whether a smaller copy is worth making: not for an image already about that small, nor
      * one too large to resize safely, nor without WebP support. Reads only the file's header.
      */
-    private static function needsCopy(string $source, int $width): bool
+    private static function needsCopy(string $source, int $width, int $maxPixels = self::MAX_SOURCE_PIXELS): bool
     {
         if (! function_exists('imagewebp')) {
             return false;
         }
 
         $info = @getimagesize($source);
-        if ($info === false || $info[0] * $info[1] > self::MAX_SOURCE_PIXELS) {
+        if ($info === false || $info[0] * $info[1] > $maxPixels) {
             return false;
         }
 
@@ -138,6 +179,16 @@ final class ImageThumbnail
         }
 
         imagepalettetotruecolor($image);
+
+        // A phone photo is often stored on its side with a note to turn it; the WebP has no such note
+        if ($type === IMAGETYPE_JPEG && function_exists('exif_read_data')) {
+            $angle = [3 => 180, 6 => -90, 8 => 90][(@exif_read_data($source) ?: [])['Orientation'] ?? 0] ?? 0;
+            if ($angle !== 0 && ($turned = imagerotate($image, $angle, 0))) {
+                imagedestroy($image);
+                $image = $turned;
+                [$sourceWidth, $sourceHeight] = [imagesx($image), imagesy($image)];
+            }
+        }
 
         if ($sourceWidth > $width) {
             // Onto a transparent canvas (imagescale() would lose a PNG logo's transparency)

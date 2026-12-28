@@ -10,10 +10,11 @@ use Throwable;
 /**
  * Opens the MySQL connection, trying again for about a second when the server refuses it.
  *
- * The live site's shared hosting refuses new connections for a moment when many requests arrive at
- * once ("[2002] Operation not permitted"). Laravel does not retry that error, so each one was an
- * HTTP 500 for a visitor or Googlebot. Only refusals wait and try again: any other error, such as an unknown
- * database, is handled by Laravel as before.
+ * The live site's hosting plan may open 20 new connections a second and refuses the rest ("[2002]
+ * Operation not permitted"). Pages normally reuse a connection (PDO::ATTR_PERSISTENT in
+ * config/database.php), so this is only for a burst that starts many PHP processes at once. Laravel
+ * does not retry that error, so each one was an HTTP 500 for a visitor or Googlebot. Any other error,
+ * such as an unknown database, is handled by Laravel as before.
  */
 class RetryingMySqlConnector extends MySqlConnector
 {

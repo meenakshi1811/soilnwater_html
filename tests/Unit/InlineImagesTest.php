@@ -64,4 +64,56 @@ class InlineImagesTest extends TestCase
         $this->assertStringNotContainsString('data:image', $post->body);
         $this->assertStringContainsString('/uploads/community-posts/inline/', $post->body);
     }
+
+    public function test_a_large_photo_is_saved_as_a_smaller_webp(): void
+    {
+        $image = imagecreatetruecolor(2400, 1200);
+        for ($x = 0; $x < 2400; $x += 8) {
+            imagefilledrectangle($image, $x, 0, $x + 7, 1200, imagecolorallocate($image, $x % 256, ($x * 7) % 256, 90));
+        }
+        ob_start();
+        imagejpeg($image, null, 95);
+        $photo = ob_get_clean();
+
+        $html = InlineImages::extract('<img src="data:image/jpeg;base64,'.base64_encode($photo).'">');
+
+        $files = File::files($this->public.'/uploads/community-posts/inline');
+        $this->assertCount(1, $files);
+        $this->assertStringEndsWith('.webp">', $html);
+        $this->assertSame([1600, 800], array_slice(getimagesize($files[0]->getPathname()), 0, 2));
+        $this->assertLessThan(strlen($photo), $files[0]->getSize());
+
+        // Pasted again: the same file
+        $this->assertSame($html, InlineImages::extract('<img src="data:image/jpeg;base64,'.base64_encode($photo).'">'));
+        $this->assertCount(1, File::files($this->public.'/uploads/community-posts/inline'));
+    }
+
+    public function test_a_phone_photo_saved_on_its_side_stays_upright(): void
+    {
+        ob_start();
+        imagejpeg(imagecreatetruecolor(2000, 1000));
+        $jpeg = ob_get_clean();
+        // EXIF with only "Orientation: 6" (turn it a quarter clockwise)
+        $exif = "Exif\0\0MM\0*\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01\0\x06\0\0\0\0\0\0";
+        $photo = "\xFF\xD8\xFF\xE1".pack('n', strlen($exif) + 2).$exif.substr($jpeg, 2);
+
+        InlineImages::extract('<img src="data:image/jpeg;base64,'.base64_encode($photo).'">');
+
+        $file = File::files($this->public.'/uploads/community-posts/inline')[0]->getPathname();
+        if (function_exists('exif_read_data')) {
+            $this->assertSame([1000, 2000], array_slice(getimagesize($file), 0, 2));
+        } else {
+            $this->assertStringEndsWith('.jpg', $file);
+        }
+    }
+
+    public function test_pictures_after_the_first_load_lazily(): void
+    {
+        $post = new CommunityPost;
+        $post->body = '<p><img src="https://example.test/a.png" alt="A"><img src="https://example.test/b.png" alt="B"></p>';
+
+        $html = $post->bodyHtml();
+        $this->assertSame(1, substr_count($html, 'loading="lazy"'));
+        $this->assertGreaterThan(strpos($html, 'a.png'), strpos($html, 'loading="lazy"'));
+    }
 }

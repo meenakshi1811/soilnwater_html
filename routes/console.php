@@ -118,31 +118,59 @@ Artisan::command('community:extract-inline-images {--apply : Change the articles
     \Illuminate\Support\Facades\URL::forceRootUrl(\App\Support\Sitemap\SitemapGenerator::canonicalBase());
     $apply = (bool) $this->option('apply');
     $posts = \Illuminate\Support\Facades\DB::table('community_posts');
-    $ids = (clone $posts)->where('body', 'like', '%data:image/%')->orderBy('id')->pluck('id');
+    // (a book layout's pages, in meta, hold the text a second time)
+    $ids = (clone $posts)->where(fn ($query) => $query->where('body', 'like', '%data:image%')->orWhere('meta', 'like', '%data:image%'))->orderBy('id')->pluck('id');
     $rows = [];
 
     foreach ($ids as $id) {
-        $post = (clone $posts)->where('id', $id)->first(['id', 'slug', 'body']);
-        $before = (string) $post->body;
+        $post = (clone $posts)->where('id', $id)->first(['id', 'slug', 'body', 'meta']);
+        $before = ['body' => (string) $post->body, 'meta' => (string) $post->meta];
         $after = null;
 
         if ($apply) {
-            $after = \App\Support\InlineImages::extract($before);
-            if ($after !== $before) {
-                $backup = storage_path('app/community-body-backup/'.$id.'-'.now()->format('Ymd-His').'.html');
+            $after = $before;
+            $after['body'] = \App\Support\InlineImages::extract($before['body']);
+            // (decoded as objects, so that an empty {} stays {})
+            $meta = json_decode($before['meta']);
+            $changed = false;
+            foreach (is_object($meta) && is_iterable($meta->book_pages ?? null) ? $meta->book_pages : [] as $page) {
+                if (is_object($page) && is_string($page->content ?? null) && ($content = \App\Support\InlineImages::extract($page->content)) !== $page->content) {
+                    $page->content = $content;
+                    $changed = true;
+                }
+            }
+            if ($changed) {
+                $after['meta'] = json_encode($meta, JSON_THROW_ON_ERROR);
+            }
+
+            $changes = array_diff_assoc($after, $before);
+            $stamp = now()->format('Ymd-His');
+            foreach (array_keys($changes) as $column) {
+                $backup = storage_path('app/community-body-backup/'.$id.'-'.$stamp.($column === 'body' ? '.html' : '-meta.json'));
                 \Illuminate\Support\Facades\File::ensureDirectoryExists(dirname($backup));
-                if (\Illuminate\Support\Facades\File::put($backup, $before) !== strlen($before)) {
+                if (\Illuminate\Support\Facades\File::put($backup, $before[$column]) !== strlen($before[$column])) {
                     $this->error("Post {$id}: the backup could not be written, so it was not changed.");
+
+                    continue 2;
+                }
+            }
+            if ($changes !== []) {
+                // (only if nobody edited it meanwhile; updated_at stays)
+                $update = (clone $posts)->where('id', $id);
+                foreach (array_keys($changes) as $column) {
+                    $update->whereRaw("LENGTH({$column}) = ?", [strlen($before[$column])]);
+                }
+                if ($update->update($changes) === 0) {
+                    $this->error("Post {$id}: it was edited just now, so it was not changed. Run the command again.");
 
                     continue;
                 }
-                // (only if nobody edited it meanwhile; updated_at stays)
-                (clone $posts)->where('id', $id)->whereRaw('LENGTH(body) = ?', [strlen($before)])->update(['body' => $after]);
             }
         }
 
-        $size = fn (string $text): string => number_format(strlen($text) / 1048576, 2).' MB';
-        $rows[] = [$id, \Illuminate\Support\Str::limit($post->slug, 60), substr_count($before, 'data:image/'), $size($before), $after === null ? '-' : $size($after)];
+        $size = fn (array $texts): string => number_format(strlen(implode('', $texts)) / 1048576, 2).' MB';
+        $pictures = substr_count($before['body'], 'data:image/') ?: substr_count($before['meta'], 'data:image');
+        $rows[] = [$id, \Illuminate\Support\Str::limit($post->slug, 60), $pictures, $size($before), $after === null ? '-' : $size($after)];
     }
 
     $this->table(['Post', 'Address', 'Pasted pictures', 'Size', 'New size'], $rows);
@@ -201,3 +229,47 @@ Artisan::command('sitemap:generate {--url= : The canonical site address, e.g. ht
 })->purpose('Write the XML sitemap (public/sitemap.xml) from the live, public pages');
 
 Schedule::command('sitemap:generate')->everySixHours()->withoutOverlapping();
+
+/*
+ * The database connection on the live host: is it reused, what are the limits, and which connections
+ * were refused (the site's log and the host's own log). Changes nothing.
+ */
+Artisan::command('db:connection-check', function () {
+    $config = config('database.connections.'.config('database.default'));
+    $check = new \App\Database\ConnectionCheck($config);
+    $this->info('Connections are '.(($config['options'][\PDO::ATTR_PERSISTENT] ?? false) ? 'REUSED between pages (persistent).' : 'NOT reused: every page opens a new one.'));
+
+    $rows = [];
+    foreach ($check->routes() as $name => $dsn) {
+        $rows[] = [$name, $check->try($dsn)];
+    }
+    $this->table(['Connection', 'Result'], $rows);
+
+    foreach ($check->routes() as $dsn) {
+        try {
+            $this->table(['Server limit or counter', 'Value'], collect($check->limits($dsn))->map(fn (string $value, string $name): array => [$name, $value])->values()->all());
+            break;
+        } catch (\PDOException) {
+            // (refused this time: the other address may answer)
+        }
+    }
+
+    $files = collect(\Illuminate\Support\Facades\File::glob(storage_path('logs/laravel*.log')))->sortBy(fn (string $file): int => filemtime($file));
+    $log = \App\Database\ConnectionCheck::log((string) $files->last());
+    $this->info('Errors in '.basename((string) $files->last()).', last 7 days with errors:');
+    $this->table(['Day', 'Error', 'Times'], collect($log['days'])->flatMap(fn (array $kinds, string $day) => collect($kinds)->map(fn (int $times, string $kind): array => [$day, $kind, $times])->values())->all());
+    $this->info('Latest refused connections in it:');
+    $this->line($log['last'] === [] ? '  none' : '  '.implode("\n  ", $log['last']));
+
+    $hostLog = \App\Database\ConnectionCheck::hostLog(array_filter([(string) getenv('HOME'), base_path()]));
+    $this->info("The host's own log of refused connections (.logs/mysql_connection_limit.log):");
+    if ($hostLog === null) {
+        $this->line('  not found from here: open it in the File Manager of the hosting panel');
+    } else {
+        $lines = file($hostLog, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
+        $this->line('  '.count($lines).' lines, last changed '.date('Y-m-d H:i:s', filemtime($hostLog)).'. The last 15:');
+        foreach (array_slice($lines, -15) as $line) {
+            $this->line('  '.mb_strimwidth($line, 0, 180, '…'));
+        }
+    }
+})->purpose('Check the database connection and the connections the host refused (changes nothing)');

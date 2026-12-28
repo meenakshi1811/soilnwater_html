@@ -8,10 +8,14 @@ use Illuminate\Support\Facades\File;
  * Pictures pasted into the editor (e.g. from Word) arrive inside the text itself, as
  * src="data:image/png;base64,...". A few photos make an article tens of megabytes, which the database,
  * the sanitizer and the visitor then load on every view. This saves each one as a file in
- * uploads/community-posts/inline and puts its address in the text instead.
+ * uploads/community-posts/inline, as a WebP no wider than an article needs, and puts its address in the
+ * text instead.
  */
 final class InlineImages
 {
+    /** About twice the width of the text on a computer, for sharp screens */
+    private const MAX_WIDTH = 1600;
+
     private const EXTENSIONS = [
         'image/jpeg' => 'jpg',
         'image/png' => 'png',
@@ -52,6 +56,24 @@ final class InlineImages
         return $result.substr($html, $offset);
     }
 
+    /**
+     * Pictures after the first load when the reader gets near them ($first: the text is at the top of
+     * the page). Not for a text that still holds its pictures: they are already part of the page.
+     */
+    public static function lazy(string $html, bool $first = true): string
+    {
+        if (self::contains($html)) {
+            return $html;
+        }
+
+        return preg_replace_callback('/<img\b(?![^>]*\bloading=)/i', function (array $tag) use (&$first): string {
+            $now = $first;
+            $first = false;
+
+            return $now ? $tag[0] : $tag[0].' loading="lazy" decoding="async"';
+        }, $html) ?? $html;
+    }
+
     /** Saves the picture and returns its address, or null when it is not one we accept */
     private static function store(string $uri): ?string
     {
@@ -68,17 +90,28 @@ final class InlineImages
         }
 
         // (named by its content: the same picture is saved once)
-        $path = CommunityPostFileUploader::BASE_PATH.'/inline/'.sha1($bytes).'.'.$extension;
-        $file = public_path($path);
-        if (! is_file($file)) {
-            File::ensureDirectoryExists(dirname($file));
-            if (File::put($file, $bytes) !== strlen($bytes)) {
-                File::delete($file);
-
-                return null;
+        $name = CommunityPostFileUploader::BASE_PATH.'/inline/'.sha1($bytes);
+        foreach (array_unique([$name.'.webp', $name.'.'.$extension]) as $path) {
+            if (is_file(public_path($path))) {
+                return CommunityPostFileUploader::url($path);
             }
         }
 
-        return CommunityPostFileUploader::url($path);
+        $original = public_path($name.'.'.$extension);
+        File::ensureDirectoryExists(dirname($original));
+        if (File::put($original, $bytes) !== strlen($bytes)) {
+            File::delete($original);
+
+            return null;
+        }
+
+        // (a GIF may move, and a WebP that is already small enough stays as it is)
+        if (in_array($extension, ['jpg', 'png'], true) && ImageThumbnail::shrink($original, public_path($name.'.webp'), self::MAX_WIDTH)) {
+            File::delete($original);
+
+            return CommunityPostFileUploader::url($name.'.webp');
+        }
+
+        return CommunityPostFileUploader::url($name.'.'.$extension);
     }
 }

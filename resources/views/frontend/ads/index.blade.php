@@ -62,6 +62,7 @@
         <p class="offer-pagination-loading mb-0 d-none" id="adsLoadingText">Loading more ads…</p>
     </div>
     <div id="adsScrollSentinel" class="offer-scroll-sentinel" aria-hidden="true"></div>
+    @include('frontend.partials.page-links', ['page' => $ads, 'grid' => '#adsGrid'])
 </div>
 @endsection
 

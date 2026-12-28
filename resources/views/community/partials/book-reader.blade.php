@@ -160,7 +160,7 @@
                     @else
                         <div class="community-book-page-number">Page {{ $index + 1 }}</div>
                     @endif
-                    <div class="community-book-page-content" data-community-body-protected lang="{{ $page['language'] ?? 'en' }}">{!! \App\Support\RichText::clean($page['content']) !!}</div>
+                    <div class="community-book-page-content" data-community-body-protected lang="{{ $page['language'] ?? 'en' }}">{!! \App\Support\InlineImages::lazy(\App\Support\RichText::clean($page['content']), $index === 0) !!}</div>
                 </article>
             @endforeach
         </div>

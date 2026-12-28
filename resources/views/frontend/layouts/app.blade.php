@@ -1,3 +1,7 @@
+@php
+    // Page 2 onwards of a listing has its own address and title; a page after the last one is not indexed
+    $listingPage = \App\Support\ListingPage::meta(get_defined_vars(), html_entity_decode($__env->yieldContent('meta_canonical', url()->current()), ENT_QUOTES), request());
+@endphp
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5,19 +9,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <script src="{{ asset('assets/js/csrf-refresh.js') }}?v={{ filemtime(public_path('assets/js/csrf-refresh.js')) }}"></script>
-  <title>@yield('meta_title', 'SoilnWater – Local & National Marketplace')</title>
+  <title>@yield('meta_title', 'SoilnWater – Local & National Marketplace'){{ $listingPage['suffix'] }}</title>
   <meta name="description" content="@yield('meta_description', 'Discover local and national deals on SoilnWater.')">
   @hasSection('meta_keywords')
     <meta name="keywords" content="@yield('meta_keywords')">
   @endif
   @hasSection('meta_robots')
     <meta name="robots" content="@yield('meta_robots')">
+  @elseif($listingPage['missing'])
+    <meta name="robots" content="noindex, follow">
   @endif
-  <link rel="canonical" href="@yield('meta_canonical', url()->current())">
+  <link rel="canonical" href="{{ $listingPage['canonical'] }}">
   <meta property="og:type" content="@yield('meta_type', 'website')">
-  <meta property="og:title" content="@yield('meta_title', 'SoilnWater – Local & National Marketplace')">
+  <meta property="og:title" content="@yield('meta_title', 'SoilnWater – Local & National Marketplace'){{ $listingPage['suffix'] }}">
   <meta property="og:description" content="@yield('meta_description', 'Discover local and national deals on SoilnWater.')">
-  <meta property="og:url" content="@yield('meta_url', url()->current())">
+  <meta property="og:url" content="@if($listingPage['suffix'] !== ''){{ $listingPage['canonical'] }}@else@yield('meta_url', url()->current())@endif">
   <meta property="og:image" content="@yield('meta_image', asset('assets/images/logo_soilnwater.webp'))">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="@yield('meta_title', 'SoilnWater – Local & National Marketplace')">

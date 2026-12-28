@@ -71,6 +71,7 @@
         </div>
 
         <div id="institutesScrollSentinel" class="vendors-scroll-sentinel" aria-hidden="true"></div>
+        @include('frontend.partials.page-links', ['page' => $institutes, 'grid' => '#institutesGrid'])
       </section>
     </main>
   </div>

@@ -790,6 +790,18 @@ class StudyMaterial extends Model
         return $query->whereIn('material_type', self::COURSE_MATERIAL_TYPES);
     }
 
+    /**
+     * The title for search engines. Different papers are often uploaded under one title ("... | ModelPaper |
+     * Class 10 | 2022"): those are numbered in the order they were added.
+     */
+    public function seoTitle(): string
+    {
+        $sameTitle = static::query()->approved()->publiclyListed()->where('title', $this->title)->orderBy('id')->limit(100)->pluck('id');
+        $position = $sameTitle->search($this->id);
+
+        return $this->title.($sameTitle->count() > 1 && $position !== false ? ' | '.($this->material_type === 'question_papers' ? 'Paper ' : 'No. ').($position + 1) : '');
+    }
+
     public static function generateUniqueSlug(string $title): string
     {
         $base = Str::slug($title) ?: 'study-material';

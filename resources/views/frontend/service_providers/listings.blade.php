@@ -195,6 +195,7 @@
         </div>
 
         <div id="servicesScrollSentinel" class="offer-scroll-sentinel" aria-hidden="true"></div>
+        @include('frontend.partials.page-links', ['page' => $service_providers, 'grid' => '#servicesGrid'])
       </section>
 
       <section class="vendors-cta">

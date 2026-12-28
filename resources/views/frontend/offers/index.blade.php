@@ -72,6 +72,7 @@
         </div>
 
         <div id="offersScrollSentinel" class="offer-scroll-sentinel" aria-hidden="true"></div>
+        @include('frontend.partials.page-links', ['page' => $offers, 'grid' => '#offersGrid'])
     </section>
 </div>
 

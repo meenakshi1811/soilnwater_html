@@ -123,6 +123,7 @@
           <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Loading {{ $page['noun'][1] }}…
         </p>
         <div class="vendors-scroll-sentinel" aria-hidden="true" data-listing-sentinel></div>
+        @include('frontend.partials.page-links', ['page' => $items, 'grid' => '[data-listing-grid]'])
       </section>
     </main>
   </div>
