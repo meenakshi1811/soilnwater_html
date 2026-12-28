@@ -112,6 +112,43 @@ Artisan::command('edu-exchange:expiry-notices', function () {
 
 Schedule::command('edu-exchange:expiry-notices')->hourly()->withoutOverlapping();
 
+// Articles saved with pasted pictures inside their text (see App\Support\InlineImages): lists them, and with
+// --apply saves the pictures as files. The text before the change is kept in storage/app/community-body-backup.
+Artisan::command('community:extract-inline-images {--apply : Change the articles (otherwise only list them)}', function () {
+    \Illuminate\Support\Facades\URL::forceRootUrl(\App\Support\Sitemap\SitemapGenerator::canonicalBase());
+    $apply = (bool) $this->option('apply');
+    $posts = \Illuminate\Support\Facades\DB::table('community_posts');
+    $ids = (clone $posts)->where('body', 'like', '%data:image/%')->orderBy('id')->pluck('id');
+    $rows = [];
+
+    foreach ($ids as $id) {
+        $post = (clone $posts)->where('id', $id)->first(['id', 'slug', 'body']);
+        $before = (string) $post->body;
+        $after = null;
+
+        if ($apply) {
+            $after = \App\Support\InlineImages::extract($before);
+            if ($after !== $before) {
+                $backup = storage_path('app/community-body-backup/'.$id.'-'.now()->format('Ymd-His').'.html');
+                \Illuminate\Support\Facades\File::ensureDirectoryExists(dirname($backup));
+                if (\Illuminate\Support\Facades\File::put($backup, $before) !== strlen($before)) {
+                    $this->error("Post {$id}: the backup could not be written, so it was not changed.");
+
+                    continue;
+                }
+                // (only if nobody edited it meanwhile; updated_at stays)
+                (clone $posts)->where('id', $id)->whereRaw('LENGTH(body) = ?', [strlen($before)])->update(['body' => $after]);
+            }
+        }
+
+        $size = fn (string $text): string => number_format(strlen($text) / 1048576, 2).' MB';
+        $rows[] = [$id, \Illuminate\Support\Str::limit($post->slug, 60), substr_count($before, 'data:image/'), $size($before), $after === null ? '-' : $size($after)];
+    }
+
+    $this->table(['Post', 'Address', 'Pasted pictures', 'Size', 'New size'], $rows);
+    $this->info(count($rows).' articles'.($apply ? ' done.' : ' found. Nothing was changed: add --apply to save their pictures as files.'));
+})->purpose('Save the pictures pasted into community articles as files');
+
 // The XML sitemap for Google: public/sitemap.xml (an index) and public/sitemaps/*.xml, one per section
 // (App\Support\Sitemap\SitemapGenerator). --check then opens every URL and lists any that is not HTTP 200.
 Artisan::command('sitemap:generate {--url= : The canonical site address, e.g. https://soilnwater.in (default: SITEMAP_URL, else APP_URL)} {--check : Then request every URL and report any that does not answer HTTP 200}', function () {

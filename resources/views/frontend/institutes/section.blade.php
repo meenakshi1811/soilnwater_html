@@ -1,6 +1,21 @@
 @extends('frontend.layouts.app')
 
-@section('meta_title', $profile->displayName().' · '.$sectionTitle.' | SoilnWater')
+@php
+  // The facilities page says whose they are and what they are (only what the institution listed)
+  $facilityNames = $section === 'facilities'
+      ? collect($institute->facilities ?? [])->map(fn ($name) => trim((string) $name))->filter()->unique()->values()
+      : collect();
+  if ($facilityNames->isNotEmpty()) {
+      $placeName = $profile->displayName();
+      if (filled($institute->city) && ! str_contains(mb_strtolower($placeName), mb_strtolower(trim($institute->city)))) {
+          $placeName .= ', '.trim($institute->city);
+      }
+      $sectionTitle = 'Facilities at '.$placeName;
+      $sectionLead = $facilityNames->count().' '.\Illuminate\Support\Str::plural('facility', $facilityNames->count()).' listed: '.$facilityNames->join(', ', ' and ').'.';
+  }
+@endphp
+
+@section('meta_title', $facilityNames->isNotEmpty() ? $sectionTitle.' | SoilnWater' : $profile->displayName().' · '.$sectionTitle.' | SoilnWater')
 @section('meta_description', \Illuminate\Support\Str::limit(strip_tags($sectionLead), 160))
 
 @push('styles')

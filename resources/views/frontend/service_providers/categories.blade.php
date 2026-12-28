@@ -1,5 +1,8 @@
 @extends('frontend.layouts.app')
 
+@section('meta_title', 'Service Categories: Find Help by Service Type | SoilnWater')
+@section('meta_description', 'Browse every service category on SoilnWater and find a local provider for the job you need done.')
+
 @php
   use App\Support\VendorCategoryIcon;
 

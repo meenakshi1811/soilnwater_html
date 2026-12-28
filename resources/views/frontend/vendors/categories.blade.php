@@ -1,5 +1,8 @@
 @extends('frontend.layouts.app')
 
+@section('meta_title', 'Vendor Categories: Find Shops by Product Type | SoilnWater')
+@section('meta_description', 'Browse every vendor category on SoilnWater and go straight to the shops that sell what you need.')
+
 @php
   use App\Support\VendorCategoryIcon;
 

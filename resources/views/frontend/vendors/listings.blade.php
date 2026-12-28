@@ -1,5 +1,8 @@
 @extends('frontend.layouts.app')
 
+@section('meta_title', 'All Vendors: Browse Local Shops & Businesses | SoilnWater')
+@section('meta_description', 'The full list of vendors on SoilnWater. Filter local shops and businesses by category and location.')
+
 @php
   $listBusinessUrl = auth()->check() ? route('user.profile.edit') : route('login');
   $learnMoreUrl = route('frontend.premium.show', 'vendor');

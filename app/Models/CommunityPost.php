@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Support\CommunityContentTaxonomy;
 use App\Support\CommunityPostFileUploader;
+use App\Support\InlineImages;
 use App\Support\RichText;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -149,11 +150,12 @@ class CommunityPost extends Model
     ];
 
     /**
-     * Post HTML is sanitized on every write so script-capable markup is never stored.
+     * Post HTML is sanitized on every write so script-capable markup is never stored. Pictures pasted
+     * into the text are saved as files.
      */
     public function setBodyAttribute(?string $value): void
     {
-        $this->attributes['body'] = $value === null ? null : RichText::clean($value);
+        $this->attributes['body'] = $value === null ? null : RichText::clean(InlineImages::extract($value));
     }
 
     /**

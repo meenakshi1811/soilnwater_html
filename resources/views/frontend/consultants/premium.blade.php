@@ -1,5 +1,8 @@
 @extends('frontend.layouts.app')
 
+@section('meta_title', 'Premium Consultants & Featured Experts | SoilnWater')
+@section('meta_description', 'Browse the premium consultants on SoilnWater, with featured profiles and the services they offer.')
+
 @php
   $formatStat = function (int $count): string {
       if ($count >= 1000) {

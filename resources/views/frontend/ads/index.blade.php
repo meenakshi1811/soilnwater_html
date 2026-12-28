@@ -1,4 +1,7 @@
 @extends('frontend.layouts.app')
+
+@section('meta_title', 'Ads Market: Local Business Ads & Promotions | SoilnWater')
+@section('meta_description', 'See the latest ads and promotions from local businesses, schools and service providers on SoilnWater.')
    
 @section('content')
 @php

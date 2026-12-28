@@ -1,5 +1,8 @@
 @extends('frontend.layouts.app')
 
+@section('meta_title', 'Consultant Categories: Find Experts by Field | SoilnWater')
+@section('meta_description', 'Browse every consultant category on SoilnWater and find a professional in the field you need.')
+
 @php
   use App\Support\VendorCategoryIcon;
 

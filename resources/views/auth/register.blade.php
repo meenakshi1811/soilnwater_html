@@ -1,5 +1,8 @@
 @extends('frontend.layouts.app')
 
+@section('meta_title', 'Create Your Account | SoilnWater')
+@section('meta_description', 'Create a SoilnWater account as a user, vendor, consultant, service provider, teacher or institution.')
+
 @push('styles')
 <link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/style.css') }}">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">

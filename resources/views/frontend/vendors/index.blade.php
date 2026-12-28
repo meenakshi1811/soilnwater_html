@@ -1,5 +1,8 @@
 @extends('frontend.layouts.app')
 
+@section('meta_title', 'Find Trusted Local Vendors Near You | SoilnWater')
+@section('meta_description', 'Find products from local businesses near you. Browse vendors by category and location on SoilnWater.')
+
 @php
   use App\Support\VendorCategoryIcon;
 

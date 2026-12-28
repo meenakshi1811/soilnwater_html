@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
+use App\Database\RetryingMySqlConnector;
 use App\Support\AppDeviceToken;
 use App\Support\AuthActor;
 use App\Support\ManagedEducator;
@@ -23,7 +24,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // MySQL connections are tried again when the host refuses them for a moment
+        $this->app->bind('db.connector.mysql', RetryingMySqlConnector::class);
     }
 
     /**

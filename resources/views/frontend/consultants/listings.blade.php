@@ -1,5 +1,8 @@
 @extends('frontend.layouts.app')
 
+@section('meta_title', 'All Consultants: Browse Expert Profiles | SoilnWater')
+@section('meta_description', 'The full list of consultants on SoilnWater. Filter professionals by field of expertise and location.')
+
 @php
   $listBusinessUrl = auth()->check() ? route('user.profile.edit') : route('login');
   $learnMoreUrl = route('frontend.premium.show', 'consultant');

@@ -1,5 +1,8 @@
 @extends('frontend.layouts.app')
 
+@section('meta_title', 'SoilnWater: Vendors, Services, Education & Community Near You')
+@section('meta_description', 'Find local vendors, service providers, consultants, schools, offers and community stories near you on SoilnWater.')
+
 @section('content')
 @php
   $sectionToggles = data_get($homepageSetting ?? null, 'section_toggles', []);

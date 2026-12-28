@@ -1,5 +1,8 @@
 @extends('frontend.layouts.app')
 
+@section('meta_title', 'Offers, Coupons & Discounts Near You | SoilnWater')
+@section('meta_description', 'Current coupons, deals and discounts from businesses on SoilnWater. Filter offers by category and location.')
+
 @section('content')
 @php
   $marketBannerImage = data_get($homepageSetting ?? null, 'offers_market_banner_image');

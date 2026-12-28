@@ -1,5 +1,8 @@
 @extends('frontend.layouts.app')
 
+@section('meta_title', 'Sign In to Your Account | SoilnWater')
+@section('meta_description', 'Sign in to your SoilnWater account to manage your profile, listings, offers and community posts.')
+
 @push('styles')
 <link rel="stylesheet" href="{{ \App\Support\AssetVersion::url('assets/css/style.css') }}">
 @endpush

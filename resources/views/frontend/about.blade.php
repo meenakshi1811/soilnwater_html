@@ -1,5 +1,8 @@
 @extends('frontend.layouts.app')
 
+@section('meta_title', 'About Us: Who We Are and What We Do | SoilnWater')
+@section('meta_description', 'SoilnWater is a digital platform that connects people, businesses and opportunities across many industries.')
+
 
 @section('content')
 <div class="about-page">
