@@ -157,10 +157,28 @@ class VendorStoreController extends Controller
         return redirect()->route('store.products.index', ['slug' => $slug, 'category_id' => $subcategory->id]);
     }
 
-    public function productShow(string $slug, VendorProduct $product): View
+    /** Removed duplicate products => the one kept: their old addresses redirect there for good (301) */
+    private const REPLACED_PRODUCTS = [
+        73 => 75, // Looks Divine Saloon
+    ];
+
+    public function productShow(string $slug, string $product): View|RedirectResponse
     {
         $vendor = $this->resolveVendor($slug);
-        abort_unless($product->vendor_id === $vendor->id && $product->status === 'approved', 404);
+        $productId = ctype_digit($product) ? (int) $product : 0;
+        $findProduct = fn (?int $id): ?VendorProduct => $id ? VendorProduct::query()
+            ->where('vendor_id', $vendor->id)
+            ->where('status', 'approved')
+            ->find($id) : null;
+
+        $product = $findProduct($productId);
+
+        if (! $product) {
+            $kept = $findProduct(self::REPLACED_PRODUCTS[$productId] ?? null);
+            abort_unless($kept !== null, 404);
+
+            return redirect()->route('store.products.show', [$vendor->slug, $kept], 301);
+        }
 
         $otherProducts = fn () => VendorProduct::query()
             ->where('vendor_id', $vendor->id)

@@ -109,6 +109,28 @@ class BusinessProfilePage
     }
 
     /**
+     * The page's description for search results and shared links: always with the profile's name, then
+     * what the owner wrote about it, or what it is and where if they kept the editor's placeholder.
+     *
+     * @param  array<string, mixed>  $biz  from for()
+     */
+    public static function metaDescription(array $biz): string
+    {
+        $written = collect([$biz['aboutHtml'], $biz['taglineHtml']])
+            // (a space for each tag, so that a heading doesn't run into its text)
+            ->map(fn (string $html): string => Str::squish(html_entity_decode(strip_tags(str_replace('<', ' <', $html)), ENT_QUOTES | ENT_HTML5, 'UTF-8')))
+            ->first(fn (string $text): bool => $text !== '' && ! Str::startsWith(Str::lower($text), 'write your about us content here'));
+
+        if ($written === null) {
+            return Str::limit($biz['name'].' is a '.Str::lower($biz['typeLabel'])
+                .($biz['place'] !== '' ? ' in '.$biz['place'] : '')
+                .' on SoilnWater. See contact details, location and more.', 155);
+        }
+
+        return Str::limit(Str::contains($written, $biz['name'], true) ? $written : $biz['name'].': '.$written, 155);
+    }
+
+    /**
      * Whether the owner wrote this text (and did not just keep the page editor's placeholder).
      */
     private static function isWritten(?string $html): bool

@@ -23,7 +23,7 @@
   <meta property="og:type" content="@yield('meta_type', 'website')">
   <meta property="og:title" content="@yield('meta_title', 'SoilnWater – Local & National Marketplace'){{ $listingPage['suffix'] }}">
   <meta property="og:description" content="@yield('meta_description', 'Discover local and national deals on SoilnWater.')">
-  <meta property="og:url" content="@if($listingPage['suffix'] !== ''){{ $listingPage['canonical'] }}@else@yield('meta_url', url()->current())@endif">
+  <meta property="og:url" content="{!! $listingPage['suffix'] !== '' ? e($listingPage['canonical']) : $__env->yieldContent('meta_url', url()->current()) !!}">
   <meta property="og:image" content="@yield('meta_image', asset('assets/images/logo_soilnwater.webp'))">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="@yield('meta_title', 'SoilnWater – Local & National Marketplace')">

@@ -28,7 +28,7 @@
     $recentAds = collect($bizAds['recent'] ?? [])->values();
     $enquiryTarget = auth()->check() ? '#bizEnquiryModal' : '#bizLoginRequiredModal';
     $primaryPhone = $biz['phones'][0] ?? null;
-    $metaDescription = Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags($biz['aboutHtml'] ?: $biz['taglineHtml']))) ?: $biz['name'].' on SoilnWater', 155);
+    $metaDescription = BusinessProfilePage::metaDescription($biz);
 
     // The owner's own sections: those with something to show, named by their title
     $customSections = $bizSections->map(function ($section) {
