@@ -123,10 +123,17 @@ class ChildPortalController extends Controller
 
     private function childProfileFromStudentUser(User $user): ChildProfile
     {
+        // (their study details, which they add on their profile)
+        $study = $user->studentDetails();
+
         $profile = new ChildProfile([
             'child_user_id' => $user->id,
             'full_name' => $user->full_name ?: $user->name,
             'profile_image' => $user->profile_image,
+            'class_grade' => $study['class_grade'],
+            'board' => $study['board'],
+            'school_name' => $study['school_name'],
+            'subjects' => $study['subjects'] ?: null,
             'status' => 'approved',
         ]);
 

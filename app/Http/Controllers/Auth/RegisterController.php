@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Services\DiscussionGroupInvitationService;
 use App\Services\PortalNotificationService;
 use App\Mail\ConsultantStatusMail;
-use App\Mail\EducatorStatusMail;
 use App\Mail\ServiceProviderStatusMail;
 use App\Mail\OtpMail;
 use App\Mail\InstituteStatusMail;
@@ -222,47 +221,24 @@ class RegisterController extends Controller
                 'profile_image',
             ]));
             $user->forceFill(['profile_image' => $educator->profile_photo])->save();
-
-            Mail::to($user->email)->send(EducatorStatusMail::forEducator($educator, 'pending'));
-            PortalNotificationService::notifyAdminsOfApprovalRequest(
-                $educator->roleLabel().' account',
-                $educator->display_name,
-                route('admin.educators.show', $educator)
-            );
-
-            $otpPayload = $this->sendContactVerificationOtp($user);
-            $request->session()->put('contact_verification_user_id', $user->id);
-
-            $message = 'Registration successful. We sent separate 6-digit verification codes to your email and phone number. After verification, admin will review your Teacher / Tutor profile.';
-
-            if ($request->expectsJson()) {
-                return response()->json([
-                    'message' => $message,
-                    'redirect' => route('register.contact.verify.form'),
-                    'expires_at' => $otpPayload['expires_at'],
-                    'debug_otp' => $this->shouldRevealContactOtps() ? $otpPayload['debug'] : null,
-                ]);
-            }
-
-            return redirect()->route('register.contact.verify.form')->with('status', $message);
         }
 
-        if ($user->isGeneralUser() || $user->isStudent()) {
-            $otpPayload = $this->sendContactVerificationOtp($user);
-            $request->session()->put('contact_verification_user_id', $user->id);
+        // Students, teachers / tutors, schools, colleges and institutes: no admin approval. They
+        // verify their email and phone with the codes, and their account opens (on their dashboard).
+        if (\App\Support\EducationOnboarding::applies($user)) {
+            return $this->startContactVerification(
+                $request,
+                $user,
+                'Registration successful. We sent separate 6-digit verification codes to your email and phone number. Verify them to open your dashboard.'
+            );
+        }
 
-            $message = 'Registration successful. We sent separate 6-digit verification codes to your email and phone number.';
-
-            if ($request->expectsJson()) {
-                return response()->json([
-                    'message' => $message,
-                    'redirect' => route('register.contact.verify.form'),
-                    'expires_at' => $otpPayload['expires_at'],
-                    'debug_otp' => $this->shouldRevealContactOtps() ? $otpPayload['debug'] : null,
-                ]);
-            }
-
-            return redirect()->route('register.contact.verify.form')->with('status', $message);
+        if ($user->isGeneralUser()) {
+            return $this->startContactVerification(
+                $request,
+                $user,
+                'Registration successful. We sent separate 6-digit verification codes to your email and phone number.'
+            );
         }
 
         if ($vendor || $consultant || $serviceProvider || $institute) {
@@ -271,6 +247,7 @@ class RegisterController extends Controller
                 $message = 'Thank you for registering. Your vendor profile is under observation. Admin will check and approve it soon.';
                 PortalNotificationService::notifyAdminsOfApprovalRequest('Vendor account', $vendor->company_name, route('admin.vendors.show', $vendor));
             } elseif ($institute) {
+                // (a book seller: schools, colleges and institutes verify their contact above)
                 Mail::to($user->email)->send(InstituteStatusMail::forInstitute($institute, 'pending'));
                 $message = 'Thank you for registering. Your '.strtolower(\App\Support\SchoolInstituteHelper::label($user->role)).' profile is under observation. Admin will check and approve it soon.';
                 PortalNotificationService::notifyAdminsOfApprovalRequest(
@@ -375,6 +352,8 @@ class RegisterController extends Controller
 
         OtpGuard::reset($cacheKey);
 
+        $firstVerification = ! $user->hasVerifiedContact();
+
         $user->forceFill([
             'email_verified_at' => $user->email_verified_at ?? now(),
             'phone_verified_at' => now(),
@@ -385,9 +364,13 @@ class RegisterController extends Controller
         Cache::forget($cacheKey);
         $request->session()->forget('contact_verification_user_id');
 
-        $message = $user->isEducator()
-            ? 'Your email and phone number are verified successfully. Your Teacher / Tutor profile is under observation. Admin will approve it soon — then you can log in.'
-            : 'Your email and phone number are verified successfully. Please login to continue.';
+        // Students, teachers / tutors, schools, colleges and institutes: approved now, welcomed, and
+        // signed in on their dashboard (which asks them to complete their profile)
+        if (\App\Support\EducationOnboarding::applies($user) && ! $user->isBlocked() && ! \App\Support\EducationOnboarding::isRejected($user)) {
+            return $this->signInEducationUser($request, $user->fresh(), $firstVerification);
+        }
+
+        $message = 'Your email and phone number are verified successfully. Please login to continue.';
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -589,6 +572,56 @@ class RegisterController extends Controller
         return redirect()->route('login')->with('status', $message);
     }
 
+    /**
+     * A student, teacher / tutor or institution has verified their email and phone: approve their
+     * profile, welcome them (and tell the admin) the first time, sign them in and open their
+     * dashboard with the "complete your profile" popup.
+     */
+    private function signInEducationUser(Request $request, User $user, bool $firstVerification): RedirectResponse|JsonResponse
+    {
+        \App\Support\EducationOnboarding::activate($user);
+        $user->load(['educator', 'institute']);
+
+        if ($firstVerification) {
+            \App\Support\EducationOnboarding::welcome($user);
+        }
+
+        \Illuminate\Support\Facades\Auth::guard('employee')->logout();
+        \Illuminate\Support\Facades\Auth::login($user, true);
+        $request->session()->regenerate();
+        $request->session()->put(\App\Support\EducationOnboarding::WELCOME_SESSION_KEY, true);
+
+        $message = 'Your email and phone number are verified. Welcome to SoilnWater! Your account is ready.';
+        $dashboard = \App\Support\UserDashboard::url($user);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => $message,
+                'redirect' => $dashboard,
+            ]);
+        }
+
+        return redirect()->to($dashboard)->with('status', $message);
+    }
+
+    /** Send the email and phone codes and go to the page where they enter them */
+    private function startContactVerification(Request $request, User $user, string $message): RedirectResponse|JsonResponse
+    {
+        $otpPayload = $this->sendContactVerificationOtp($user);
+        $request->session()->put('contact_verification_user_id', $user->id);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => $message,
+                'redirect' => route('register.contact.verify.form'),
+                'expires_at' => $otpPayload['expires_at'],
+                'debug_otp' => $this->shouldRevealContactOtps() ? $otpPayload['debug'] : null,
+            ]);
+        }
+
+        return redirect()->route('register.contact.verify.form')->with('status', $message);
+    }
+
     private function sendContactVerificationOtp(User $user): array
     {
         $emailOtpCode = (string) random_int(100000, 999999);
@@ -609,7 +642,9 @@ class RegisterController extends Controller
             contextLine: 'Use the OTP below to complete your SoilNWater registration and verify your email address.',
         ));
 
-        $this->sendOtpToPhone($user->phone_number, $phoneOtpCode);
+        if (filled($user->phone_number)) {
+            $this->sendOtpToPhone((string) $user->phone_number, $phoneOtpCode);
+        }
 
         return [
             'expires_at' => $expiresAt->toIso8601String(),

@@ -98,9 +98,12 @@ class InstituteController extends Controller
             ->editColumn('created_at', fn (Institute $institute) => $institute->created_at?->timezone(config('app.timezone'))->format('d M Y, h:i A') ?? '')
             ->editColumn('last_viewed_at', fn (Institute $institute) => $institute->last_viewed_at?->timezone(config('app.timezone'))->format('d M Y, h:i A') ?? 'Not viewed yet')
             ->addColumn('actions', function (Institute $institute): string {
-                $approveBtn = $institute->status !== 'approved'
-                    ? '<button type="button" class="btn btn-sm btn-success js-approve-institute" data-id="'.$institute->id.'" title="Approve"><i class="fa-solid fa-check"></i></button>'
-                    : '';
+                // (approved automatically on sign-up, without the Verified badge: the admin can add it)
+                $approveBtn = match (true) {
+                    $institute->status !== 'approved' => '<button type="button" class="btn btn-sm btn-success js-approve-institute" data-id="'.$institute->id.'" title="Approve"><i class="fa-solid fa-check"></i></button>',
+                    ! $institute->is_verified => '<button type="button" class="btn btn-sm btn-outline-success js-approve-institute" data-id="'.$institute->id.'" title="Give the Verified badge"><i class="fa-solid fa-certificate"></i></button>',
+                    default => '',
+                };
                 $rejectBtn = $institute->status !== 'rejected'
                     ? '<button type="button" class="btn btn-sm btn-outline-warning js-reject-institute" data-id="'.$institute->id.'" title="Reject"><i class="fa-solid fa-ban"></i></button>'
                     : '';
@@ -232,6 +235,16 @@ class InstituteController extends Controller
     {
         $this->ensureOwnerRole($institute);
         $institute->loadMissing('user');
+
+        // Already approved (automatically, on sign-up): only the Verified badge is added
+        if ($institute->isApproved()) {
+            $institute->update([
+                'is_verified' => true,
+                'approved_by' => $institute->approved_by ?: AuthActor::usersTableId(),
+            ]);
+
+            return response()->json(['message' => 'Verified badge added. It now shows on the public profile.']);
+        }
 
         $institute->update([
             'status' => 'approved',

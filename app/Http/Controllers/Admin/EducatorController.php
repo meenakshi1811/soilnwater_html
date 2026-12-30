@@ -64,9 +64,12 @@ class EducatorController extends Controller
             })
             ->editColumn('created_at', fn (Educator $educator) => $educator->created_at?->format('Y-m-d') ?? '')
             ->addColumn('actions', function (Educator $educator): string {
-                $approveBtn = $educator->status !== 'approved'
-                    ? '<button type="button" class="btn btn-sm btn-success js-approve-educator" data-id="'.$educator->id.'" title="Approve"><i class="fa-solid fa-check"></i></button>'
-                    : '';
+                // (approved automatically on sign-up, without the Verified badge: the admin can add it)
+                $approveBtn = match (true) {
+                    $educator->status !== 'approved' => '<button type="button" class="btn btn-sm btn-success js-approve-educator" data-id="'.$educator->id.'" title="Approve"><i class="fa-solid fa-check"></i></button>',
+                    ! $educator->is_verified => '<button type="button" class="btn btn-sm btn-outline-success js-approve-educator" data-id="'.$educator->id.'" title="Give the Verified badge"><i class="fa-solid fa-certificate"></i></button>',
+                    default => '',
+                };
                 $rejectBtn = $educator->status !== 'rejected'
                     ? '<button type="button" class="btn btn-sm btn-outline-warning js-reject-educator" data-id="'.$educator->id.'" title="Reject"><i class="fa-solid fa-ban"></i></button>'
                     : '';
@@ -104,6 +107,16 @@ class EducatorController extends Controller
     public function approve(Request $request, Educator $educator): JsonResponse
     {
         $educator->loadMissing('user');
+
+        // Already approved (automatically, on sign-up): only the Verified badge is added
+        if ($educator->isApproved()) {
+            $educator->update([
+                'is_verified' => true,
+                'approved_by' => $educator->approved_by ?: AuthActor::usersTableId(),
+            ]);
+
+            return response()->json(['message' => 'Verified badge added. It now shows on the public profile.']);
+        }
 
         $educator->update([
             'status' => 'approved',

@@ -19,7 +19,7 @@ class EducatorDashboardController extends Controller
             'followers',
         ]);
 
-        $completeness = $this->profileCompleteness($educator);
+        $completeness = \App\Support\ProfileCompletion::educatorPercent($educator);
 
         return view('backend.educator.dashboard', [
             'educator' => $educator,
@@ -63,43 +63,5 @@ class EducatorDashboardController extends Controller
                 ],
             ],
         ]);
-    }
-
-    private function profileCompleteness($educator): int
-    {
-        $fields = [
-            $educator->display_name,
-            $educator->profile_photo,
-            $educator->professional_headline,
-            $educator->associated_institute,
-            $educator->city,
-            $educator->pincode,
-            $educator->residential_address,
-            $educator->about,
-            $educator->subjects,
-            $educator->classes,
-            $educator->qualifications,
-            $educator->experiences,
-            $educator->teaching_modes,
-            $educator->languages,
-            $educator->availability,
-            $educator->take_tuitions ? $educator->normalizedTuitionBatches() : null,
-            $educator->years_experience > 0,
-            $educator->phone,
-            $educator->email,
-        ];
-
-        $filled = collect($fields)->filter(function ($value) {
-            if (is_bool($value)) {
-                return $value;
-            }
-            if (is_array($value)) {
-                return count($value) > 0;
-            }
-
-            return filled($value);
-        })->count();
-
-        return (int) round(($filled / max(count($fields), 1)) * 100);
     }
 }

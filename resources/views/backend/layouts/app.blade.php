@@ -54,6 +54,7 @@
     @include('backend.partials.footer')
 
     @include('backend.partials.premium-upgrade-modal')
+    @include('backend.partials.profile-completion-modal')
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
     @if (session('premium_upgrade_prompt'))
@@ -72,6 +73,18 @@
             });
         </script>
     @endif
+    <script>
+        // "Complete your profile" (students, teachers, institutions: on their dashboard)
+        document.addEventListener('DOMContentLoaded', function () {
+            var modalElement = document.getElementById('profileCompletionModal');
+
+            if (!modalElement || typeof bootstrap === 'undefined') {
+                return;
+            }
+
+            bootstrap.Modal.getOrCreateInstance(modalElement).show();
+        });
+    </script>
     <script src="{{ \App\Support\AssetVersion::url('assets/js/google-places-autocomplete.js') }}"></script>
     <script src="{{ \App\Support\AssetVersion::url('assets/js/main.js') }}" defer></script>
     <script src="{{ \App\Support\AssetVersion::url('assets/js/mobile-table-cards.js') }}" defer></script>

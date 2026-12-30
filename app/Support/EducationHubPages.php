@@ -478,7 +478,7 @@ class EducationHubPages
                     $quick('FAQs', 'fa-circle-question', 'purple', 'faqs'),
                 ],
                 'faqs' => [
-                    ['q' => 'How do I register as a teacher or tutor?', 'a' => 'Tap "Register as a Teacher / Tutor", fill in your details and verify your email and mobile number. Your profile appears on SoilnWater once our team has approved it.'],
+                    ['q' => 'How do I register as a teacher or tutor?', 'a' => 'Tap "Register as a Teacher / Tutor", fill in your details and verify your email and mobile number. Your account opens right away on your dashboard, where you complete your public profile (photo, subjects, classes, qualifications) so students and parents can find you.'],
                     ['q' => 'What can I show on my profile?', 'a' => 'Your subjects and classes, qualifications and experience, and your tuition: home, online or at your centre, with fees and timings.'],
                     ['q' => 'How do I share notes and question papers?', 'a' => 'From your dashboard, open Study Materials and upload notes, worksheets, assignments, question papers or solved papers. They are checked before they appear in the library.'],
                     ['q' => 'How will students contact me?', 'a' => 'Students and parents can send an enquiry from your profile. You see and answer them in your dashboard.'],
@@ -547,7 +547,7 @@ class EducationHubPages
                 'faqs' => [
                     ['q' => 'Who can list on SoilnWater?', 'a' => 'Schools, colleges, coaching centres and educational institutes. Choose your type (school, college or institute) on the sign-up form.'],
                     ['q' => 'What can we show on our page?', 'a' => 'Notices, courses, facilities, faculty, a photo gallery, achievements, results, events, jobs and scholarships, with your contact details and location.'],
-                    ['q' => 'When does our page go live?', 'a' => 'After you sign up and fill in your details, our team reviews your institution. Your page appears once it is approved.'],
+                    ['q' => 'When does our page go live?', 'a' => 'As soon as you sign up and verify your email and mobile number. You land on your dashboard, where you complete your page: logo, about, board or university, classes and facilities.'],
                     ['q' => 'How do we share admission updates and notices?', 'a' => 'Post them from your dashboard. They appear on your page and in the Education Hub\'s notices.'],
                     ['q' => 'How does the Education Partnership Programme work?', 'a' => 'Tap "Explore Partnership Opportunities" or "Contact Us" and tell us what you have in mind. Our team will get back to you.'],
                 ],

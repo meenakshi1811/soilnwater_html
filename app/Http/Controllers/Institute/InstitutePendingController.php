@@ -16,6 +16,11 @@ class InstitutePendingController extends Controller
             return redirect()->route('login');
         }
 
+        // (no admin approval for the Education Hub's people: approved once their email and phone are verified)
+        if ($user->hasVerifiedContact() && \App\Support\EducationOnboarding::activate($user)) {
+            $user->load('institute');
+        }
+
         if ($user->institute?->isApproved()) {
             return redirect()->to($user->portalRoute('dashboard'));
         }

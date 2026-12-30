@@ -11,7 +11,6 @@ use App\Support\OtpGuard;
 use App\Support\UserDashboard;
 use App\Support\UserFileUploader;
 use App\Mail\ConsultantStatusMail;
-use App\Mail\EducatorStatusMail;
 use App\Mail\ServiceProviderStatusMail;
 use App\Mail\OtpMail;
 use App\Mail\VendorStatusMail;
@@ -613,21 +612,15 @@ class LoginController extends Controller
                     Mail::to($user->email)->send(ConsultantStatusMail::forConsultant($user->consultant, 'pending'));
                 } elseif ($user->isServiceProvider() && $user->serviceProvider) {
                     Mail::to($user->email)->send(ServiceProviderStatusMail::forServiceProvider($user->serviceProvider, 'pending'));
-                } elseif ($user->isSchoolOrInstitute() && $user->institute) {
+                } elseif ($user->isBookSeller() && $user->institute) {
                     Mail::to($user->email)->send(\App\Mail\InstituteStatusMail::forInstitute($user->institute, 'pending'));
                     PortalNotificationService::notifyAdminsOfApprovalRequest(
                         \App\Support\SchoolInstituteHelper::label($user?->role).' account',
                         $user->institute->institution_name,
                         \App\Support\SchoolInstituteHelper::adminShowRoute($user->institute)
                     );
-                } elseif ($user->isEducator() && $user->educator) {
-                    Mail::to($user->email)->send(EducatorStatusMail::forEducator($user->educator, 'pending'));
-                    PortalNotificationService::notifyAdminsOfApprovalRequest(
-                        $user->educator->roleLabel().' account',
-                        $user->educator->display_name,
-                        route('admin.educators.show', $user->educator)
-                    );
                 }
+                // (teachers, schools, colleges and institutes: no approval; welcomed once they verify)
             }
 
             $approvalResponse = $this->ensureApprovedMarketplaceAccount($request, $user, true);
@@ -738,6 +731,8 @@ class LoginController extends Controller
         }
 
         $registrationPayload = [
+            // (the phone number given before Google, which the verification code goes to)
+            'phone_number' => $pending['registration']['phone_number'] ?? null,
             'whatsapp_number' => $data['whatsapp_number'],
             'address' => $data['address'],
             'city' => $data['city'],
@@ -835,14 +830,11 @@ class LoginController extends Controller
                 'profile_image',
             ]));
             $user->forceFill(['profile_image' => $educator->profile_photo])->save();
+        }
 
-            Mail::to($user->email)->send(EducatorStatusMail::forEducator($educator, 'pending'));
-            PortalNotificationService::notifyAdminsOfApprovalRequest(
-                $educator->roleLabel().' account',
-                $educator->display_name,
-                route('admin.educators.show', $educator)
-            );
-
+        // Teachers / tutors, schools, colleges and institutes: no admin approval; they verify their
+        // email and phone, then their account opens on their dashboard
+        if (\App\Support\EducationOnboarding::applies($user) && filled($user->phone_number)) {
             return redirect()
                 ->route('register.contact.verify.start', ['email' => $user->email])
                 ->with('status', 'Registration successful. Please verify your email and phone number with the OTPs we sent.');
@@ -1119,6 +1111,17 @@ class LoginController extends Controller
         }
 
         $this->ensureMarketplaceProfile($user);
+
+        // Teachers / tutors, schools, colleges and institutes need no admin approval: once their
+        // email and phone are verified their profile is approved (also one still pending from before);
+        // not verified yet, the checks after this send them to verify. (One the admin rejected stays out.)
+        if (\App\Support\EducationOnboarding::applies($user) && ! \App\Support\EducationOnboarding::isRejected($user)) {
+            if ($user->hasVerifiedContact() && \App\Support\EducationOnboarding::activate($user)) {
+                $user->load(['educator', 'institute']);
+            }
+
+            return null;
+        }
 
         $message = null;
         if ($user->isVendor() && ! $user->vendor?->isApproved()) {

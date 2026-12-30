@@ -76,7 +76,30 @@ class User extends Authenticatable implements MustVerifyEmail
             'is_active' => 'boolean',
             'is_blocked' => 'boolean',
             'is_chat_blocked' => 'boolean',
+            'student_details' => 'array',
             'password' => 'hashed',
+        ];
+    }
+
+    /**
+     * A self-registered student's study details (their dashboard and the "complete your profile"
+     * popup use them): class / grade, board, school and subjects.
+     *
+     * @return array{class_grade: ?string, board: ?string, school_name: ?string, subjects: list<string>}
+     */
+    public function studentDetails(): array
+    {
+        $details = is_array($this->student_details) ? $this->student_details : [];
+        $text = fn (string $key): ?string => filled($details[$key] ?? null) ? trim((string) $details[$key]) : null;
+
+        return [
+            'class_grade' => $text('class_grade'),
+            'board' => $text('board'),
+            'school_name' => $text('school_name'),
+            'subjects' => array_values(array_filter(array_map(
+                fn ($subject) => trim((string) $subject),
+                is_array($details['subjects'] ?? null) ? $details['subjects'] : []
+            ), fn (string $subject) => $subject !== '')),
         ];
     }
 

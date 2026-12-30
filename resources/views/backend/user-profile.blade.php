@@ -76,6 +76,58 @@
                     'isStudentProfile' => $user->isStudent(),
                 ])
 
+                {{-- A student's study details: their dashboard and study suggestions use them --}}
+                @if($user->isSelfRegisteredStudent())
+                    @php($study = $user->studentDetails())
+                    <div class="col-12 pt-2" id="study-details">
+                        <h5 class="mb-1">Study details</h5>
+                        <p class="text-muted small mb-0">Your class, board, school and subjects, so we can show you the right notes, papers, courses and teachers.</p>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="student_class_grade" class="form-label">Class / grade</label>
+                        <input id="student_class_grade" name="student_class_grade" type="text" list="studentClassOptions" class="form-control @error('student_class_grade') is-invalid @enderror" value="{{ old('student_class_grade', $study['class_grade']) }}" maxlength="100" placeholder="e.g. Class 10">
+                        <datalist id="studentClassOptions">
+                            @foreach(['Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10', 'Class 11', 'Class 12', 'Undergraduate', 'Postgraduate', 'Competitive exams'] as $option)
+                                <option value="{{ $option }}"></option>
+                            @endforeach
+                        </datalist>
+                        @error('student_class_grade')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="student_board" class="form-label">Board / university</label>
+                        <input id="student_board" name="student_board" type="text" list="studentBoardOptions" class="form-control @error('student_board') is-invalid @enderror" value="{{ old('student_board', $study['board']) }}" maxlength="100" placeholder="e.g. CBSE">
+                        <datalist id="studentBoardOptions">
+                            @foreach(['CBSE', 'ICSE', 'State Board', 'IB', 'IGCSE', 'NIOS'] as $option)
+                                <option value="{{ $option }}"></option>
+                            @endforeach
+                        </datalist>
+                        @error('student_board')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="student_school_name" class="form-label">School / college</label>
+                        <input id="student_school_name" name="student_school_name" type="text" class="form-control @error('student_school_name') is-invalid @enderror" value="{{ old('student_school_name', $study['school_name']) }}" maxlength="255" placeholder="Your school or college">
+                        @error('student_school_name')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    <div class="col-12">
+                        <label for="student_subjects" class="form-label">Subjects you study</label>
+                        <input id="student_subjects" name="student_subjects" type="text" class="form-control @error('student_subjects') is-invalid @enderror" value="{{ old('student_subjects', implode(', ', $study['subjects'])) }}" maxlength="500" placeholder="e.g. Mathematics, Science, English">
+                        <small class="text-muted">Separate subjects with commas.</small>
+                        @error('student_subjects')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+                @endif
+
                 <div class="col-12 d-flex justify-content-end gap-2">
                     <a href="{{ $user->isStudent() ? route('child.dashboard') : route('user.dashboard') }}" class="btn btn-outline-secondary">Back</a>
                     <button id="userProfileSubmitBtn" type="submit" class="btn btn-primary">Save Changes</button>

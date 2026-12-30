@@ -80,7 +80,7 @@
             <div class="chart-card">
                 <h5 class="mb-3">Approval</h5>
                 <p class="mb-1 small">Approved at: {{ $educator->approved_at?->format('d M Y H:i') ?: '—' }}</p>
-                <p class="mb-0 small">Approved by: {{ $educator->approver?->name ?: '—' }}</p>
+                <p class="mb-0 small">Approved by: {{ $educator->approver?->name ?: ($educator->isApproved() && $educator->approved_at ? 'Automatically, on sign-up (email and phone verified)' : '—') }}</p>
             </div>
         </div>
     </div>

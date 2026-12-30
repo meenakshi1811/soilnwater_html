@@ -256,6 +256,16 @@ class UserDashboardController extends Controller
             $rules['date_of_birth'] = ['required', 'date', 'before_or_equal:'.now()->subYears(18)->toDateString()];
         }
 
+        // (a student's study details: class, board, school, subjects)
+        if ($user->isSelfRegisteredStudent()) {
+            $rules += [
+                'student_class_grade' => ['nullable', 'string', 'max:100'],
+                'student_board' => ['nullable', 'string', 'max:100'],
+                'student_school_name' => ['nullable', 'string', 'max:255'],
+                'student_subjects' => ['nullable', 'string', 'max:500'],
+            ];
+        }
+
         $validated = $request->validate($rules, array_merge([
             'whatsapp_number.regex' => 'WhatsApp number must contain only digits and be between 10 and 15 characters.',
             'pincode.regex' => 'Pincode must contain only digits and be between 4 and 10 characters.',
@@ -277,6 +287,18 @@ class UserDashboardController extends Controller
 
         if (! $user->isStudent()) {
             $user->date_of_birth = $validated['date_of_birth'];
+        }
+
+        if ($user->isSelfRegisteredStudent()) {
+            $user->student_details = [
+                'class_grade' => trim((string) ($validated['student_class_grade'] ?? '')) ?: null,
+                'board' => trim((string) ($validated['student_board'] ?? '')) ?: null,
+                'school_name' => trim((string) ($validated['student_school_name'] ?? '')) ?: null,
+                'subjects' => array_values(array_unique(array_filter(array_map(
+                    'trim',
+                    explode(',', (string) ($validated['student_subjects'] ?? ''))
+                ), fn (string $subject) => $subject !== ''))),
+            ];
         }
 
         if ($phoneChanged) {

@@ -14,7 +14,7 @@ class InstituteDashboardController extends Controller
         $institute = $user->institute;
         $institute->loadCount(['enquiries', 'notices', 'achievements', 'topPerformers', 'schoolClasses', 'books', 'followers', 'bookmarks']);
 
-        $completeness = $this->profileCompleteness($institute);
+        $completeness = \App\Support\ProfileCompletion::institutePercent($institute);
         $portalPrefix = $user->portalRoutePrefix();
 
         return view('backend.institute.dashboard', [
@@ -66,34 +66,5 @@ class InstituteDashboardController extends Controller
                 ],
             ],
         ]);
-    }
-
-    private function profileCompleteness($institute): int
-    {
-        $fields = [
-            $institute->institution_name,
-            $institute->logo,
-            $institute->institution_type,
-            // (the university counts for colleges and institutes; a school's board is optional)
-            ...($institute->usesUniversityAffiliation() ? [$institute->university_affiliation] : []),
-            $institute->city,
-            $institute->pincode,
-            $institute->address,
-            $institute->about,
-            $institute->grades_offered,
-            $institute->facilities,
-            $institute->phone,
-            $institute->email,
-        ];
-
-        $filled = collect($fields)->filter(function ($value) {
-            if (is_array($value)) {
-                return count($value) > 0;
-            }
-
-            return filled($value);
-        })->count();
-
-        return (int) round(($filled / max(count($fields), 1)) * 100);
     }
 }
