@@ -14,7 +14,7 @@
 
 @section('content')
 @php
-  $photo = $educator->photoUrl() ?: asset('assets/images/logo_soilnwater.webp');
+  $photo = $educator->avatarUrl();
   $modes = collect($educator->teaching_modes ?? []);
   $languages = collect($educator->languages ?? []);
   $subjects = collect(\App\Support\EducatorSubjects::forPublicDisplay($educator));
@@ -151,7 +151,7 @@
     </div>
 
     <div class="edu-profile-top">
-      <div class="edu-profile-banner" style="--edu-banner-image: url('{{ $photo }}');">
+      <div class="edu-profile-banner" style="--edu-banner-image: {{ $educator->photoUrl() ? "url('".$educator->photoUrl()."')" : 'none' }};">
         <div class="edu-profile-banner__overlay"></div>
       </div>
 

@@ -8,7 +8,7 @@
     <div class="col-lg-4">
       <label class="form-label" for="eduInlinePhoto">Profile photo</label>
       <div class="edu-inline-photo">
-        <img src="{{ $educator->photoUrl() ?: asset('assets/images/logo_soilnwater.webp') }}" alt="" class="edu-inline-photo__img js-edu-inline-photo-preview">
+        <img src="{{ $educator->avatarUrl() }}" alt="" class="edu-inline-photo__img js-edu-inline-photo-preview">
         <input type="file" id="eduInlinePhoto" name="profile_photo" class="form-control form-control-sm js-edu-inline-photo" accept="image/jpeg,image/png,image/webp">
         <p class="form-text mb-0">JPG, PNG or WebP, up to 2 MB. Leave empty to keep this one.</p>
       </div>

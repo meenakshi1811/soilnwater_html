@@ -583,7 +583,7 @@
                         <div class="sm-show-summary__uploader">
                             <span>Uploaded By</span>
                             <a href="{{ $material->educator->publicUrl() }}" class="sm-show-uploader">
-                                <img src="{{ $material->educator->photoUrl() ?: asset('assets/images/logo_soilnwater.webp') }}" alt="{{ $material->educator->display_name }}">
+                                <img src="{{ $material->educator->avatarUrl() }}" alt="{{ $material->educator->display_name }}">
                                 <span>
                                     <strong>
                                         {{ $material->educator->display_name }}

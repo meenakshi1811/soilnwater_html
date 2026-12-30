@@ -264,8 +264,16 @@
   }
 }
 
-/* Page links under a listing (partials/page-links) */
-.listing-page-links { margin: 1.25rem 0; }
-.listing-page-links .page-link { color: #1f7a3d; }
-.listing-page-links .page-item.active .page-link { background: #1f7a3d; border-color: #1f7a3d; color: #fff; }
-.listing-page-links .page-item.disabled .page-link { color: #6c757d; }
+/* Page links under a listing (partials/page-links): the cards load as the visitor scrolls, so the links
+   are not shown; they stay in the page for search engines (and screen readers), which follow links */
+.listing-page-links {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}

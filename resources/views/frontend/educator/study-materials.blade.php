@@ -31,7 +31,7 @@
 
     <header class="edu-courses-hero">
       <div class="edu-courses-hero__identity">
-        <img src="{{ $educator->photoUrl() ?: asset('assets/images/logo_soilnwater.webp') }}" alt="" class="edu-courses-hero__avatar">
+        <img src="{{ $educator->avatarUrl() }}" alt="" class="edu-courses-hero__avatar">
         <div>
           <p class="edu-courses-hero__eyebrow">{{ $educator->roleLabel() }}</p>
           <h1>Study Material by {{ $educator->display_name }}</h1>

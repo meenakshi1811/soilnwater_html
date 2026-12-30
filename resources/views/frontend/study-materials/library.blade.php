@@ -122,7 +122,7 @@
           @forelse($topContributors as $row)
             <div class="col-md-6">
               <a href="{{ $row->educator?->publicUrl() }}" class="sm-list-item">
-                <img class="sm-list-thumb" src="{{ $row->educator?->photoUrl() ?: asset('assets/images/logo_soilnwater.webp') }}" alt="">
+                <img class="sm-list-thumb" src="{{ $row->educator?->avatarUrl() ?: asset('assets/images/logo_soilnwater.webp') }}" alt="">
                 <div>
                   <strong>{{ $row->educator?->display_name ?: 'Educator' }}</strong>
                   <div class="sm-card__meta">{{ $row->materials_count }} materials · {{ number_format($row->downloads_sum) }} downloads</div>

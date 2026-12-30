@@ -53,7 +53,7 @@
     <div class="sm-note-card__author-col">
         <div class="sm-note-card__author">
             <a href="{{ $item->educator?->publicUrl() ?: '#' }}">
-                <img src="{{ $item->educator?->photoUrl() ?: asset('assets/images/logo_soilnwater.webp') }}" alt="{{ $item->educator?->display_name ?: 'Contributor' }}" class="sm-note-card__avatar">
+                <img src="{{ $item->educator?->avatarUrl() ?: asset('assets/images/logo_soilnwater.webp') }}" alt="{{ $item->educator?->display_name ?: 'Contributor' }}" class="sm-note-card__avatar">
             </a>
             <div>
                 <div class="sm-note-card__author-name">

@@ -575,7 +575,7 @@ class EducationHubController extends Controller
 
                 return [
                     'name' => $teacher->display_name ?: $teacher->roleLabel(),
-                    'photo' => $teacher->photoUrl() ?: asset('assets/images/logo_soilnwater.webp'),
+                    'photo' => $teacher->avatarUrl(),
                     'verified' => $teacher->isVerified(),
                     'subject' => $subject
                         ? $subject.($classRange ? ' ('.$classRange.')' : '')

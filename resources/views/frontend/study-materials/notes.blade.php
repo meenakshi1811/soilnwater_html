@@ -286,7 +286,7 @@
                     <div class="sm-contributor-list">
                         @forelse($topContributors as $row)
                             <div class="sm-contributor-item">
-                                <img src="{{ $row->educator?->photoUrl() ?: asset('assets/images/logo_soilnwater.webp') }}" alt="{{ $row->educator?->display_name }}" class="sm-contributor-item__avatar">
+                                <img src="{{ $row->educator?->avatarUrl() ?: asset('assets/images/logo_soilnwater.webp') }}" alt="{{ $row->educator?->display_name }}" class="sm-contributor-item__avatar">
                                 <div class="sm-contributor-item__body">
                                     <strong>{{ $row->educator?->display_name }}</strong>
                                     <span>{{ $row->educator?->professional_headline ?: $row->educator?->roleLabel() }}</span>

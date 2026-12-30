@@ -1,6 +1,6 @@
 @forelse ($educators as $educator)
   @php
-    $photo = $educator->photoUrl() ?: asset('assets/images/logo_soilnwater.webp');
+    $photo = $educator->avatarUrl();
     $subject = $educator->primarySubject() ?: $educator->roleLabel();
     $location = $educator->locationLabel() ?: 'India';
     // (the same experience figure as on the teacher's profile)
@@ -21,7 +21,7 @@
         alt="{{ $educator->display_name }}"
         class="vendors-compact-card__cover educators-card__photo"
         loading="lazy"
-        onerror="this.onerror=null;this.src='{{ asset('assets/images/logo_soilnwater.webp') }}';"
+        onerror="this.onerror=null;this.src='{{ $educator->initialsAvatarUrl() }}';"
       >
     </a>
     <div class="vendors-compact-card__body">

@@ -28,7 +28,7 @@
 
     <header class="edu-notices-page__hero">
       <div class="edu-notices-page__identity">
-        <img src="{{ $educator->photoUrl() ?: asset('assets/images/logo_soilnwater.webp') }}" alt="" class="edu-notices-page__avatar">
+        <img src="{{ $educator->avatarUrl() }}" alt="" class="edu-notices-page__avatar">
         <div>
           <p class="edu-notices-page__eyebrow">{{ $educator->roleLabel() }}</p>
           <h1>Notice Board</h1>

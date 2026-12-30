@@ -317,6 +317,18 @@ class Educator extends Model
         return filled($this->profile_photo) ? asset($this->profile_photo) : $this->user?->authorImageUrl();
     }
 
+    /** Their photo, or else their initials on a colour (never the SoilnWater logo) */
+    public function avatarUrl(): string
+    {
+        return $this->photoUrl() ?: $this->initialsAvatarUrl();
+    }
+
+    /** Their initials on a colour: for no photo, or a photo that does not load */
+    public function initialsAvatarUrl(): string
+    {
+        return \App\Support\InitialsAvatar::dataUri($this->display_name ?: $this->user?->name);
+    }
+
     public function publicUrl(): string
     {
         return route('educator.show', $this->slug);
