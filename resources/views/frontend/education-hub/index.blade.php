@@ -142,22 +142,6 @@
                 <p class="eh-hero__lead">A Unified Platform for Students, Educators and Educational Institutions</p>
                 <p class="eh-hero__text">Access study resources, showcase your expertise, promote your institution and be part of a growing education community with SoilnWater.</p>
 
-                {{-- Who are you? A card each for students, teachers and institutions, to their own page --}}
-                <nav class="eh-audience" aria-labelledby="ehAudienceTitle">
-                    <h2 class="eh-audience__title" id="ehAudienceTitle">{{ $audienceTitle }}</h2>
-                    <ul class="eh-audience__list">
-                        @foreach($audiences as $audience)
-                            <li>
-                                <a href="{{ $audience['url'] }}" class="eh-audience__card eh-audience__card--{{ $audience['tone'] }}">
-                                    <span class="eh-audience__icon" aria-hidden="true"><i class="fa-solid {{ $audience['icon'] }}"></i></span>
-                                    <strong class="eh-audience__name">{{ $audience['title'] }}</strong>
-                                    <span class="eh-audience__btn">{{ $audience['button'] }} <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></span>
-                                </a>
-                            </li>
-                        @endforeach
-                    </ul>
-                </nav>
-
                 <form class="eh-search" action="{{ route('education.search') }}" method="GET" role="search">
                     <i class="fa-solid fa-magnifying-glass eh-search__icon" aria-hidden="true"></i>
                     <label for="ehSearch" class="visually-hidden">Search the Education Hub</label>
@@ -183,6 +167,22 @@
     </section>
 
     <div class="eh-container">
+        {{-- Who are you? A card each for students, teachers and institutions, to their own page (just under the banner) --}}
+        <nav class="eh-section eh-audience" aria-labelledby="ehAudienceTitle">
+            <h2 class="eh-audience__title" id="ehAudienceTitle">{{ $audienceTitle }}</h2>
+            <ul class="eh-audience__list">
+                @foreach($audiences as $audience)
+                    <li>
+                        <a href="{{ $audience['url'] }}" class="eh-audience__card eh-audience__card--{{ $audience['tone'] }}">
+                            <span class="eh-audience__icon" aria-hidden="true"><i class="fa-solid {{ $audience['icon'] }}"></i></span>
+                            <strong class="eh-audience__name">{{ $audience['title'] }}</strong>
+                            <span class="eh-audience__btn">{{ $audience['button'] }} <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        </nav>
+
         {{-- Edu Exchange: the books & uniforms marketplace (its listings, posting, donating, wanted items) --}}
         @php
             $exchangeStats = $eduExchangeStats ?? ['listings' => 0, 'donations' => 0, 'wanted' => 0];
