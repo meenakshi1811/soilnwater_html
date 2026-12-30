@@ -41,25 +41,36 @@ class ProfileCompletion
     public const SHOWN_SESSION_KEY = 'profile_completion.shown';
 
     /**
-     * The "complete your profile" popup for the page being shown: only on the user's own dashboard;
-     * always right after signing up, else once a session while the main things are still missing.
+     * The "complete your profile" popup for the page being shown: on the first page they see after
+     * signing in (where the login takes them: the page they came from, the homepage, their
+     * dashboard), once a session while the main things are still missing; right after signing up,
+     * on their dashboard as a welcome. Never on the page where they complete it.
      *
      * @return array{percent: int, missing: list<string>, edit_url: string, public_url: ?string, role: string, welcome: bool, name: string}|null
      */
     public static function popup(?User $user): ?array
     {
-        if (! EducationOnboarding::applies($user) || ! self::isOwnDashboard($user)) {
+        if (! EducationOnboarding::applies($user) || ! request()->isMethod('GET') || request()->ajax()) {
             return null;
         }
 
-        $welcome = (bool) session()->pull(EducationOnboarding::WELCOME_SESSION_KEY, false);
+        $welcome = (bool) session()->get(EducationOnboarding::WELCOME_SESSION_KEY, false);
+        if (! $welcome && session()->has(self::SHOWN_SESSION_KEY)) {
+            return null;
+        }
+
         $completion = self::forUser($user);
-
-        if (! $completion || (! $welcome && ($completion['missing'] === [] || session()->has(self::SHOWN_SESSION_KEY)))) {
+        if (! $completion || self::isEditPage($completion['edit_url'])) {
             return null;
         }
 
+        session()->forget(EducationOnboarding::WELCOME_SESSION_KEY);
         session()->put(self::SHOWN_SESSION_KEY, true);
+
+        if (! $welcome && $completion['missing'] === []) {
+            return null;
+        }
+
         $name = trim(EducationOnboarding::displayName($user));
 
         return $completion + [
@@ -68,16 +79,9 @@ class ProfileCompletion
         ];
     }
 
-    private static function isOwnDashboard(User $user): bool
+    private static function isEditPage(string $editUrl): bool
     {
-        $route = request()->route()?->getName();
-        $dashboard = match (true) {
-            $user->isStudent() => 'child.dashboard',
-            $user->isEducator() => 'educator.dashboard',
-            default => $user->portalRoutePrefix().'.dashboard',
-        };
-
-        return $route === $dashboard || ($user->isEducationalInstitution() && $route === 'institute.dashboard');
+        return rtrim(strtok($editUrl, '?') ?: $editUrl, '/') === rtrim(request()->url(), '/');
     }
 
     /** Where they complete it */

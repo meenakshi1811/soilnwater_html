@@ -1,5 +1,6 @@
-{{-- "Complete your profile": on the dashboard of a student, teacher / tutor or institution; right after
-     they sign up, then once a session while the main parts of their profile are still missing --}}
+{{-- "Complete your profile" for a student, teacher / tutor or institution (on the backend and frontend
+     layouts): on their dashboard right after they sign up, then on the first page they see after
+     signing in, once a session, while the main parts of their profile are still missing --}}
 @php
     $profilePopup = \App\Support\ProfileCompletion::popup(auth()->user());
 @endphp
@@ -236,4 +237,16 @@
             }
         }
     </style>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var modalElement = document.getElementById('profileCompletionModal');
+
+            if (!modalElement || typeof bootstrap === 'undefined') {
+                return;
+            }
+
+            bootstrap.Modal.getOrCreateInstance(modalElement).show();
+        });
+    </script>
 @endif

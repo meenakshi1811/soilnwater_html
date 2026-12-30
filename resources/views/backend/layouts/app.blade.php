@@ -73,18 +73,6 @@
             });
         </script>
     @endif
-    <script>
-        // "Complete your profile" (students, teachers, institutions: on their dashboard)
-        document.addEventListener('DOMContentLoaded', function () {
-            var modalElement = document.getElementById('profileCompletionModal');
-
-            if (!modalElement || typeof bootstrap === 'undefined') {
-                return;
-            }
-
-            bootstrap.Modal.getOrCreateInstance(modalElement).show();
-        });
-    </script>
     <script src="{{ \App\Support\AssetVersion::url('assets/js/google-places-autocomplete.js') }}"></script>
     <script src="{{ \App\Support\AssetVersion::url('assets/js/main.js') }}" defer></script>
     <script src="{{ \App\Support\AssetVersion::url('assets/js/mobile-table-cards.js') }}" defer></script>
