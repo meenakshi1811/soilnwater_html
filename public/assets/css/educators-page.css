@@ -212,13 +212,18 @@
     gap: .6rem;
   }
 
+  /* (the photo fills most of the card's width; room above it for the badge) */
   .educators-page .educators-card__media {
-    min-height: 104px;
+    aspect-ratio: auto;
+    min-height: 0;
+    padding: 1.85rem .5rem .75rem;
   }
 
   .educators-page .educators-card__photo {
-    width: 68px !important;
-    height: 68px !important;
+    width: min(78%, 140px) !important;
+    height: auto !important;
+    aspect-ratio: 1 / 1;
+    margin: 0 auto;
   }
 
   .educators-page .educators-card__headline {
