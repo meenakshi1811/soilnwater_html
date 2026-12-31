@@ -20,6 +20,9 @@ final class PdfClassicRewriter
 
     private const DELIMITERS = "()<>[]{}/%";
 
+    /** Why the last rewrite() failed */
+    public static ?string $lastError = null;
+
     private string $data;
 
     /** @var array<int, array{0: int, 1: int, 2: int}> object number => [1, offset, generation] or [2, object stream number, index] */
@@ -59,14 +62,19 @@ final class PdfClassicRewriter
 
     public static function rewrite(string $source, string $destination): bool
     {
+        self::$lastError = null;
+
         try {
             $data = @file_get_contents($source);
             if ($data === false || ! str_starts_with(ltrim(substr($data, 0, 1024)), '%PDF')) {
+                self::$lastError = 'Not a PDF file.';
+
                 return false;
             }
 
             return (new self($data))->writeTo($destination);
-        } catch (Throwable) {
+        } catch (Throwable $exception) {
+            self::$lastError = $exception->getMessage();
             @unlink($destination);
 
             return false;
@@ -86,6 +94,8 @@ final class PdfClassicRewriter
             throw new RuntimeException('No document catalogue.');
         }
         if (isset($this->trailer['Encrypt'])) {
+            self::$lastError = 'The PDF is password-protected (encrypted).';
+
             return false;
         }
 

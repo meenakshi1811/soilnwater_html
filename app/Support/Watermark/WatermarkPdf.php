@@ -4,6 +4,12 @@ namespace App\Support\Watermark;
 
 use setasign\Fpdi\Fpdi;
 
+// FPDI extends the global \FPDF, which the fpdf/fpdf package only provides as Fpdf\Fpdf (Laravel
+// adds the alias from package discovery, which a server may not have run)
+if (! class_exists('FPDF')) {
+    class_alias(\Fpdf\Fpdf::class, 'FPDF');
+}
+
 /**
  * FPDI with two things FPDF lacks: see-through drawing (an ExtGState with an opacity) and
  * text at an angle. Used to lay the SoilnWater watermark over every page of a PDF.

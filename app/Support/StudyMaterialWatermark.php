@@ -32,6 +32,14 @@ final class StudyMaterialWatermark
     /** Degrees, anticlockwise */
     private const ANGLE = 35;
 
+    /** Why the last file could not be watermarked (for the artisan command) */
+    private static ?string $lastError = null;
+
+    public static function lastError(): ?string
+    {
+        return self::$lastError;
+    }
+
     public static function text(): string
     {
         $text = trim((string) config('app.study_material_watermark', 'SoilnWater'));
@@ -107,7 +115,10 @@ final class StudyMaterialWatermark
      */
     public static function watermarkedCopy(string $absolutePath): ?string
     {
+        self::$lastError = null;
         if (! is_file($absolutePath)) {
+            self::$lastError = 'File not found.';
+
             return null;
         }
 
@@ -123,6 +134,7 @@ final class StudyMaterialWatermark
                 default => null,
             };
         } catch (Throwable $exception) {
+            self::$lastError = get_class($exception).': '.$exception->getMessage();
             report($exception);
 
             return null;
@@ -205,6 +217,8 @@ final class StudyMaterialWatermark
                 // (a compressed PDF 1.5+ file: store it the old way, which FPDI can read)
                 $rewritten = self::tempPath('pdf');
                 if ($rewritten === null || ! PdfClassicRewriter::rewrite($source, $rewritten)) {
+                    self::$lastError = 'Could not read this PDF: '.(PdfClassicRewriter::$lastError ?? 'no temp file');
+
                     return null;
                 }
                 $pdf = new WatermarkPdf;

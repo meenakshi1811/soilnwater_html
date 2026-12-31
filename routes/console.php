@@ -305,6 +305,7 @@ Artisan::command('study-materials:watermark {--dry-run : Only count the files}',
                     } else {
                         $failed++;
                         $this->warn("Could not watermark #{$material->id} {$material->title}: {$path}");
+                        $this->line('  Why: '.(\App\Support\StudyMaterialWatermark::lastError() ?? 'the file could not be saved'));
                     }
                 }
             }
