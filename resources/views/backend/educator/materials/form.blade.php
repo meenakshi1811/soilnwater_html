@@ -559,6 +559,7 @@
             <p class="sm-upload-dropzone__hint js-file-hint">{{ $typeConfig['file_hint'] }}</p>
             <div class="sm-upload-dropzone__file-name">{{ $material->file_name }}</div>
           </div>
+          <small class="text-muted d-block mt-2"><i class="fa-solid fa-stamp me-1"></i>A light "SoilnWater" watermark is added to every page of PDF, Word (.docx), PowerPoint (.pptx) and image files.</small>
           </div>
 
           <div class="js-qp-board-solution-section sm-upload-field-group {{ $qpIsBoard ? '' : 'd-none' }}" data-types="question_papers">

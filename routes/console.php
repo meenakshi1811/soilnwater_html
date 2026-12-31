@@ -273,3 +273,43 @@ Artisan::command('db:connection-check', function () {
         }
     }
 })->purpose('Check the database connection and the connections the host refused (changes nothing)');
+
+// Puts the SoilnWater watermark on the study material files uploaded before it came in (new
+// uploads get it straight away). Each original is kept under storage/app/private/
+// study-material-originals. Run once after deploying; running it again skips the files done.
+//   php artisan study-materials:watermark --dry-run   (only counts)
+Artisan::command('study-materials:watermark {--dry-run : Only count the files}', function () {
+    $dryRun = (bool) $this->option('dry-run');
+    $done = $already = $unsupported = $failed = $missing = 0;
+
+    \App\Models\StudyMaterial::query()->select(['id', 'title', 'file_path', 'meta'])->orderBy('id')
+        ->chunkById(100, function ($materials) use ($dryRun, &$done, &$already, &$unsupported, &$failed, &$missing) {
+            foreach ($materials as $material) {
+                $paths = [
+                    $material->file_path,
+                    data_get($material->meta, 'solution_file_path'),
+                    data_get($material->meta, 'solved_worksheet_file_path'),
+                ];
+
+                foreach (array_filter($paths) as $path) {
+                    if (! is_file(public_path($path))) {
+                        $missing++;
+                    } elseif (\App\Support\StudyMaterialWatermark::isProtected($path)) {
+                        $already++;
+                    } elseif (! \App\Support\StudyMaterialWatermark::supports($path)) {
+                        $unsupported++;
+                    } elseif ($dryRun) {
+                        $done++;
+                    } elseif (\App\Support\StudyMaterialWatermark::protect($path)) {
+                        $done++;
+                    } else {
+                        $failed++;
+                        $this->warn("Could not watermark #{$material->id} {$material->title}: {$path}");
+                    }
+                }
+            }
+        });
+
+    $this->info(($dryRun ? 'Would watermark ' : 'Watermarked ')."{$done} files.");
+    $this->line("Already watermarked: {$already}. Kinds that can't take one (old .doc/.ppt, Excel, text, zip, video): {$unsupported}. Failed: {$failed}. File missing: {$missing}.");
+})->purpose('Put the SoilnWater watermark on study material files uploaded before it came in');

@@ -168,7 +168,7 @@ class StudyMaterialController extends Controller
             $data['file_name'] = $file->getClientOriginalName();
             $data['file_type'] = strtolower($file->getClientOriginalExtension() ?: 'bin');
             $data['file_size'] = $file->getSize();
-            $data['file_path'] = EducatorFileUploader::storeDocument($file, 'materials');
+            $data['file_path'] = EducatorFileUploader::storeStudyMaterial($file, 'materials');
         }
 
         if ($request->hasFile('thumbnail')) {
@@ -282,7 +282,7 @@ class StudyMaterialController extends Controller
             $data['file_name'] = $file->getClientOriginalName();
             $data['file_type'] = strtolower($file->getClientOriginalExtension() ?: 'bin');
             $data['file_size'] = $file->getSize();
-            $data['file_path'] = EducatorFileUploader::storeDocument($file, 'materials');
+            $data['file_path'] = EducatorFileUploader::storeStudyMaterial($file, 'materials');
         }
 
         if ($request->hasFile('thumbnail')) {
@@ -729,7 +729,7 @@ class StudyMaterialController extends Controller
             }
 
             $file = $request->file('solution_file');
-            $meta['solution_file_path'] = EducatorFileUploader::storeDocument($file, 'material-solutions');
+            $meta['solution_file_path'] = EducatorFileUploader::storeStudyMaterial($file, 'material-solutions');
             $meta['solution_file_name'] = $file->getClientOriginalName();
             $meta['solution_file_type'] = strtolower($file->getClientOriginalExtension() ?: 'bin');
             $meta['solution_file_size'] = $file->getSize();
@@ -825,7 +825,7 @@ class StudyMaterialController extends Controller
             }
 
             $file = $request->file('solved_worksheet_file');
-            $meta['solved_worksheet_file_path'] = EducatorFileUploader::storeDocument($file, 'material-solutions');
+            $meta['solved_worksheet_file_path'] = EducatorFileUploader::storeStudyMaterial($file, 'material-solutions');
             $meta['solved_worksheet_file_name'] = $file->getClientOriginalName();
             $meta['solved_worksheet_file_type'] = strtolower($file->getClientOriginalExtension() ?: 'bin');
             $meta['solved_worksheet_file_size'] = $file->getSize();
