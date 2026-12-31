@@ -32,6 +32,11 @@ final class StudyMaterialWatermark
     /** Degrees, anticlockwise */
     private const ANGLE = 35;
 
+    /** Gap between one "SoilnWater" and the next, as a multiple of the word's width */
+    private const STEP_ACROSS = 2.2;
+
+    private const STEP_DOWN = 1.0;
+
     /** Why the last file could not be watermarked (for the artisan command) */
     private static ?string $lastError = null;
 
@@ -83,6 +88,29 @@ final class StudyMaterialWatermark
             }
 
             return true;
+        } finally {
+            @unlink($copy);
+        }
+    }
+
+    /**
+     * Watermarks the file again from its kept original (after the look of the watermark changed).
+     * True when the file now carries the current watermark.
+     */
+    public static function refresh(?string $relativePath): bool
+    {
+        $relativePath = self::normalise($relativePath);
+        if ($relativePath === null || ! self::isProtected($relativePath)) {
+            return self::protect($relativePath);
+        }
+
+        $copy = self::watermarkedCopy(self::originalPath($relativePath));
+        if ($copy === null) {
+            return false;
+        }
+
+        try {
+            return @copy($copy, public_path($relativePath));
         } finally {
             @unlink($copy);
         }
@@ -264,8 +292,8 @@ final class StudyMaterialWatermark
         $pdf->setOpacity(self::OPACITY, 'Multiply');
 
         $textWidth = $pdf->GetStringWidth($text);
-        $stepX = $textWidth * 1.45;
-        $stepY = $textWidth * 0.62;
+        $stepX = $textWidth * self::STEP_ACROSS;
+        $stepY = $textWidth * self::STEP_DOWN;
         $row = 0;
 
         for ($y = $stepY * 0.55; $y < $height + $textWidth; $y += $stepY, $row++) {
@@ -335,8 +363,8 @@ final class StudyMaterialWatermark
         $font = self::fontPath();
 
         if ($font === null || ! function_exists('imagettftext')) {
-            $stepX = max(imagefontwidth(5) * strlen($text) + 60, (int) round($width * 0.22));
-            $stepY = max(imagefontheight(5) + 40, (int) round($height * 0.16));
+            $stepX = max(imagefontwidth(5) * strlen($text) + 60, (int) round($width * 0.33));
+            $stepY = max(imagefontheight(5) + 40, (int) round($height * 0.25));
             for ($y = 0, $row = 0; $y < $height; $y += $stepY, $row++) {
                 for ($x = $row % 2 ? -$stepX / 2 : 0; $x < $width; $x += $stepX) {
                     imagestring($image, 5, (int) $x, $y, $text, $colour);
@@ -350,8 +378,8 @@ final class StudyMaterialWatermark
         $fontSize = max(12.0, min($width, $height) * 0.045);
         $box = imagettfbbox($fontSize, 0, $font, $text);
         $textWidth = abs($box[2] - $box[0]);
-        $stepX = $textWidth * 1.45;
-        $stepY = $textWidth * 0.62;
+        $stepX = $textWidth * self::STEP_ACROSS;
+        $stepY = $textWidth * self::STEP_DOWN;
 
         for ($y = $stepY * 0.55, $row = 0; $y < $height + $textWidth; $y += $stepY, $row++) {
             $shift = $row % 2 === 0 ? 0.0 : $stepX / 2;
@@ -561,8 +589,8 @@ final class StudyMaterialWatermark
         $colour = vsprintf('#%02X%02X%02X', self::COLOUR);
         $shapeWidth = 150.0;
         $shapeHeight = 30.0;
-        $stepX = $shapeWidth * 1.3;
-        $stepY = $shapeWidth * 0.62;
+        $stepX = $shapeWidth * (self::STEP_ACROSS - 0.15);
+        $stepY = $shapeWidth * self::STEP_DOWN;
 
         $shapetype = '<v:shapetype id="_x0000_t136" coordsize="21600,21600" o:spt="136" adj="10800" path="m@7,l@8,m@5,21600l@6,21600e">'
             .'<v:formulas><v:f eqn="sum #0 0 10800"/><v:f eqn="prod #0 2 1"/><v:f eqn="sum 21600 0 @1"/><v:f eqn="sum 0 0 @2"/>'
@@ -670,8 +698,8 @@ final class StudyMaterialWatermark
         $fontSize = (int) round(2800 * max(0.5, min(2.0, $slideWidth / 12192000)));
         $boxWidth = (int) round(mb_strlen(self::text()) * 0.62 * $fontSize / 100 * $emuPerPoint);
         $boxHeight = (int) round($fontSize / 100 * 1.4 * $emuPerPoint);
-        $stepX = (int) round($boxWidth * 1.45);
-        $stepY = (int) round($boxWidth * 0.62);
+        $stepX = (int) round($boxWidth * self::STEP_ACROSS);
+        $stepY = (int) round($boxWidth * self::STEP_DOWN);
 
         $shapes = '';
         $id = $firstId;

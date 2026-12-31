@@ -278,12 +278,15 @@ Artisan::command('db:connection-check', function () {
 // uploads get it straight away). Each original is kept under storage/app/private/
 // study-material-originals. Run once after deploying; running it again skips the files done.
 //   php artisan study-materials:watermark --dry-run   (only counts)
-Artisan::command('study-materials:watermark {--dry-run : Only count the files}', function () {
+//   php artisan study-materials:watermark --again     (also redo files already watermarked, from their originals,
+//                                                      after the look of the watermark changed)
+Artisan::command('study-materials:watermark {--dry-run : Only count the files} {--again : Redo files already watermarked, with the current look}', function () {
     $dryRun = (bool) $this->option('dry-run');
+    $again = (bool) $this->option('again');
     $done = $already = $unsupported = $failed = $missing = 0;
 
     \App\Models\StudyMaterial::query()->select(['id', 'title', 'file_path', 'meta'])->orderBy('id')
-        ->chunkById(100, function ($materials) use ($dryRun, &$done, &$already, &$unsupported, &$failed, &$missing) {
+        ->chunkById(100, function ($materials) use ($dryRun, $again, &$done, &$already, &$unsupported, &$failed, &$missing) {
             foreach ($materials as $material) {
                 $paths = [
                     $material->file_path,
@@ -294,13 +297,13 @@ Artisan::command('study-materials:watermark {--dry-run : Only count the files}',
                 foreach (array_filter($paths) as $path) {
                     if (! is_file(public_path($path))) {
                         $missing++;
-                    } elseif (\App\Support\StudyMaterialWatermark::isProtected($path)) {
+                    } elseif (! $again && \App\Support\StudyMaterialWatermark::isProtected($path)) {
                         $already++;
                     } elseif (! \App\Support\StudyMaterialWatermark::supports($path)) {
                         $unsupported++;
                     } elseif ($dryRun) {
                         $done++;
-                    } elseif (\App\Support\StudyMaterialWatermark::protect($path)) {
+                    } elseif ($again ? \App\Support\StudyMaterialWatermark::refresh($path) : \App\Support\StudyMaterialWatermark::protect($path)) {
                         $done++;
                     } else {
                         $failed++;
