@@ -33,9 +33,9 @@ final class StudyMaterialWatermark
     private const ANGLE = 35;
 
     /** Gap between one "SoilnWater" and the next, as a multiple of the word's width */
-    private const STEP_ACROSS = 2.2;
+    private const STEP_ACROSS = 3.15;
 
-    private const STEP_DOWN = 1.0;
+    private const STEP_DOWN = 1.43;
 
     /** Why the last file could not be watermarked (for the artisan command) */
     private static ?string $lastError = null;
@@ -283,8 +283,8 @@ final class StudyMaterialWatermark
     /** "SoilnWater" in rows across the page (sizes in mm) */
     private static function drawPdfWatermark(WatermarkPdf $pdf, string $text, float $width, float $height): void
     {
-        // (26pt on A4, larger on large pages)
-        $fontSize = max(14.0, min(72.0, 26.0 * min($width, $height) / 210.0));
+        // (18pt on A4, larger on large pages)
+        $fontSize = max(10.0, min(50.0, 18.0 * min($width, $height) / 210.0));
 
         $pdf->saveState();
         $pdf->SetFont('Helvetica', 'B', $fontSize);
@@ -375,7 +375,7 @@ final class StudyMaterialWatermark
         }
 
         // (as large on the picture as on an A4 page)
-        $fontSize = max(12.0, min($width, $height) * 0.045);
+        $fontSize = max(9.0, min($width, $height) * 0.0315);
         $box = imagettfbbox($fontSize, 0, $font, $text);
         $textWidth = abs($box[2] - $box[0]);
         $stepX = $textWidth * self::STEP_ACROSS;
@@ -587,8 +587,8 @@ final class StudyMaterialWatermark
     {
         $text = htmlspecialchars(self::text(), ENT_XML1 | ENT_QUOTES);
         $colour = vsprintf('#%02X%02X%02X', self::COLOUR);
-        $shapeWidth = 150.0;
-        $shapeHeight = 30.0;
+        $shapeWidth = 105.0;
+        $shapeHeight = 21.0;
         $stepX = $shapeWidth * (self::STEP_ACROSS - 0.15);
         $stepY = $shapeWidth * self::STEP_DOWN;
 
@@ -694,8 +694,8 @@ final class StudyMaterialWatermark
         $emuPerPoint = 12700;
         $text = htmlspecialchars(self::text(), ENT_XML1 | ENT_QUOTES);
         $colour = vsprintf('%02X%02X%02X', self::COLOUR);
-        // (28pt on a 13.33in-wide slide)
-        $fontSize = (int) round(2800 * max(0.5, min(2.0, $slideWidth / 12192000)));
+        // (20pt on a 13.33in-wide slide)
+        $fontSize = (int) round(2000 * max(0.5, min(2.0, $slideWidth / 12192000)));
         $boxWidth = (int) round(mb_strlen(self::text()) * 0.62 * $fontSize / 100 * $emuPerPoint);
         $boxHeight = (int) round($fontSize / 100 * 1.4 * $emuPerPoint);
         $stepX = (int) round($boxWidth * self::STEP_ACROSS);
