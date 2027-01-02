@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Educator;
+use App\Models\Employee;
 use App\Models\Institute;
 use App\Models\User;
 
@@ -48,8 +49,13 @@ class ProfileCompletion
      *
      * @return array{percent: int, missing: list<string>, edit_url: string, public_url: ?string, role: string, welcome: bool, name: string}|null
      */
-    public static function popup(?User $user): ?array
+    public static function popup(User|Employee|null $user): ?array
     {
+        // Employees of the admin team have no public profile to complete
+        if ($user instanceof Employee) {
+            return null;
+        }
+
         if (! EducationOnboarding::applies($user) || ! request()->isMethod('GET') || request()->ajax()) {
             return null;
         }
