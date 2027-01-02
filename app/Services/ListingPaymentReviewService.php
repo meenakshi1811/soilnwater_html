@@ -3,14 +3,18 @@
 namespace App\Services;
 
 use App\Mail\ListingPaymentSubmittedMail;
+use App\Mail\StudyMaterialSaleMail;
 use App\Models\ListingPaymentSubmission;
 use App\Models\Offer;
 use App\Models\StudyMaterial;
 use App\Models\StudyMaterialPurchase;
+use App\Models\TeacherEarning;
 use App\Models\User;
 use App\Models\UserAd;
 use App\Services\OfferPriceService;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use InvalidArgumentException;
 
@@ -25,6 +29,34 @@ class ListingPaymentReviewService
         $listing = $submission->resolveListing();
         if (! $listing) {
             throw new InvalidArgumentException('The linked listing could not be found.');
+        }
+
+        $earning = DB::transaction(fn (): ?TeacherEarning => self::activate($submission, $listing, $admin, $adminNote));
+
+        PortalNotificationService::notifyUser(
+            $submission->user,
+            'Payment verified',
+            $submission->listing_type === ListingPaymentSubmission::TYPE_STUDY_MATERIAL
+                ? 'Your payment for the study material "'.$submission->listingDisplayName().'" has been verified. You can now read and download all of it.'
+                : 'Your payment for the '.strtolower($submission->listingTypeLabel()).' "'.$submission->listingDisplayName().'" has been verified. It is now active.',
+            self::ownerListingUrl($submission),
+            'reviewed'
+        );
+
+        if ($listing instanceof StudyMaterial) {
+            self::mailBuyer($submission, 'Your study material is ready', 'Your payment was verified. You can now read and download all of "'.$listing->title.'".', 'Open study material');
+        }
+        if ($earning) {
+            TeacherPayoutService::notifySale($earning);
+        }
+    }
+
+    /** Marks the payment verified and gives the user what they paid for; a teacher's sale is returned. */
+    private static function activate(ListingPaymentSubmission $submission, UserAd|Offer|StudyMaterial $listing, User $admin, ?string $adminNote): ?TeacherEarning
+    {
+        // (two admins at the same time: only the first one's review counts)
+        if (! ListingPaymentSubmission::query()->whereKey($submission->id)->lockForUpdate()->first()?->isPending()) {
+            throw new InvalidArgumentException('This payment submission has already been reviewed.');
         }
 
         $submission->update([
@@ -59,17 +91,11 @@ class ListingPaymentReviewService
                     'granted_at' => now(),
                 ]
             );
+
+            return TeacherPayoutService::recordSale($submission, $listing);
         }
 
-        PortalNotificationService::notifyUser(
-            $submission->user,
-            'Payment verified',
-            $submission->listing_type === ListingPaymentSubmission::TYPE_STUDY_MATERIAL
-                ? 'Your payment for the study note "'.$submission->listingDisplayName().'" has been verified. You can now access the full note.'
-                : 'Your payment for the '.strtolower($submission->listingTypeLabel()).' "'.$submission->listingDisplayName().'" has been verified. It is now active.',
-            self::ownerListingUrl($submission),
-            'reviewed'
-        );
+        return null;
     }
 
     public static function reject(ListingPaymentSubmission $submission, User $admin, ?string $adminNote = null): void
@@ -89,11 +115,47 @@ class ListingPaymentReviewService
             $submission->user,
             'Payment declined',
             $submission->listing_type === ListingPaymentSubmission::TYPE_STUDY_MATERIAL
-                ? 'Your payment proof for the study note "'.$submission->listingDisplayName().'" could not be verified. Please review the note and submit again if needed.'
+                ? 'Your payment proof for the study material "'.$submission->listingDisplayName().'" could not be verified.'.($adminNote ? ' Reason: '.$adminNote : '').' You can submit it again from the material\'s page.'
                 : 'Your payment proof for the '.strtolower($submission->listingTypeLabel()).' "'.$submission->listingDisplayName().'" could not be verified. Please review the note and submit again if needed.',
             self::ownerListingUrl($submission),
             'reviewed'
         );
+
+        if ($submission->listing_type === ListingPaymentSubmission::TYPE_STUDY_MATERIAL) {
+            self::mailBuyer(
+                $submission,
+                'Your payment could not be verified',
+                'We could not verify your payment proof for "'.$submission->listingDisplayName().'". You can submit it again from the material\'s page.',
+                'Submit again',
+                $adminNote ? ['Reason' => $adminNote] : []
+            );
+        }
+    }
+
+    /** Tells the buyer their proof was received, and how long it takes. */
+    public static function notifyBuyerOfSubmission(ListingPaymentSubmission $submission): void
+    {
+        $message = 'We received your payment proof for "'.$submission->listingDisplayName().'". It opens for you as soon as the admin verifies the payment.';
+
+        PortalNotificationService::notifyUser($submission->user, 'Payment proof received', $message, self::ownerListingUrl($submission), 'engagement');
+        self::mailBuyer($submission, 'We received your payment proof', $message, 'View study material');
+    }
+
+    /** @param  array<string, string>  $extra */
+    private static function mailBuyer(ListingPaymentSubmission $submission, string $subject, string $message, string $button, array $extra = []): void
+    {
+        TeacherPayoutService::mail($submission->user?->email, new StudyMaterialSaleMail(
+            $subject,
+            $submission->user?->full_name ?: $submission->user?->name,
+            $message,
+            array_filter([
+                'Study material' => $submission->listingDisplayName(),
+                'Amount' => TeacherPayoutService::money($submission->amount),
+                'Transaction reference' => $submission->transaction_reference,
+            ]) + $extra,
+            $button,
+            self::ownerListingUrl($submission)
+        ));
     }
 
     public static function notifyAdminsOfSubmission(ListingPaymentSubmission $submission): void
@@ -113,7 +175,12 @@ class ListingPaymentReviewService
         }
 
         if ($adminEmail) {
-            Mail::to($adminEmail)->send(new ListingPaymentSubmittedMail($submission->fresh(['user'])));
+            // (the proof is saved and the admins notified: a mail server error must not fail the buyer's form)
+            try {
+                Mail::to($adminEmail)->send(new ListingPaymentSubmittedMail($submission->fresh(['user'])));
+            } catch (\Throwable $exception) {
+                Log::error('Failed to send listing payment mail', ['submission' => $submission->id, 'error' => $exception->getMessage()]);
+            }
         }
     }
 
@@ -122,7 +189,9 @@ class ListingPaymentReviewService
         return match ($submission->listing_type) {
             ListingPaymentSubmission::TYPE_AD => route('ads.index'),
             ListingPaymentSubmission::TYPE_OFFER => route('offers.index'),
-            ListingPaymentSubmission::TYPE_STUDY_MATERIAL => route('study-materials.show', StudyMaterial::query()->find($submission->listing_id)?->slug ?: ''),
+            ListingPaymentSubmission::TYPE_STUDY_MATERIAL => ($slug = StudyMaterial::query()->whereKey($submission->listing_id)->value('slug'))
+                ? route('study-materials.show', $slug)
+                : route('study-materials.purchases'),
             default => route('home'),
         };
     }

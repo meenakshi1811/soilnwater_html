@@ -18,6 +18,9 @@ class PremiumPrice extends Model
         // of the original price a selling price may reach before it applies, in %; see EduListingFee)
         'edu_sell_markup' => 5.00,
         'edu_sell_markup_limit' => 60.00,
+        // (not a price either: SoilnWater's share of a teacher's study material sale, in %; see
+        // TeacherPayoutService)
+        'study_material_commission' => 10.00,
     ];
 
     /**

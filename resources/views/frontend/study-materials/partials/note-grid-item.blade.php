@@ -11,6 +11,7 @@
 @endphp
 
 <a href="{{ $item->publicUrl() }}" class="sm-grid-card">
+    @if($item->isPaidMaterial())<span class="sm-paid-badge">Paid · {{ $item->formattedPrice() }}</span>@endif
     @if($imageUrl)
         <div class="sm-grid-card__icon sm-grid-card__icon--image">
             <img src="{{ $imageUrl }}" alt="" loading="lazy" decoding="async">

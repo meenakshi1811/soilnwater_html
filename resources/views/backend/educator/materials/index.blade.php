@@ -124,13 +124,15 @@
           'X-Requested-With': 'XMLHttpRequest'
         }
       }).then(function (r) {
-        if (!r.ok) throw new Error();
-        return r.json().catch(function () { return {}; });
+        return r.json().catch(function () { return {}; }).then(function (data) {
+          if (!r.ok) throw new Error(data.message || '');
+          return data;
+        });
       }).then(function (data) {
         table.ajax.reload(null, false);
         notify('success', data.message || 'Study material deleted.');
-      }).catch(function () {
-        notify('error', 'Unable to delete study material.');
+      }).catch(function (error) {
+        notify('error', error.message || 'Unable to delete study material.');
       });
     });
   });

@@ -22,6 +22,7 @@
     <div class="sm-note-card__content">
         <h3 class="sm-note-card__title">
             <a href="{{ $item->publicUrl() }}">{{ $item->title }}</a>
+            @if($item->isPaidMaterial())<span class="sm-paid-badge sm-paid-badge--inline">Paid · {{ $item->formattedPrice() }}</span>@endif
         </h3>
         <div class="sm-note-card__crumbs">
             @if($item->class_course)
@@ -94,13 +95,14 @@
                     <i class="fa-regular fa-bookmark" aria-hidden="true"></i>
                 </a>
             @endauth
+            {{-- (a paid one opens its page: to buy it, or download it once bought) --}}
             <a
-                href="{{ auth()->check() ? route('study-materials.download', $item->slug) : route('login') }}"
+                href="{{ $item->isPaidMaterial() ? $item->publicUrl() : (auth()->check() ? route('study-materials.download', $item->slug) : route('login')) }}"
                 class="sm-note-card__action sm-note-card__download"
-                title="Download"
-                aria-label="Download note"
+                title="{{ $item->isPaidMaterial() ? 'View' : 'Download' }}"
+                aria-label="{{ $item->isPaidMaterial() ? 'View note' : 'Download note' }}"
             >
-                <i class="fa-solid fa-download" aria-hidden="true"></i>
+                <i class="fa-solid {{ $item->isPaidMaterial() ? 'fa-eye' : 'fa-download' }}" aria-hidden="true"></i>
             </a>
         </div>
     </div>

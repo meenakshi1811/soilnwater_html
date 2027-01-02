@@ -317,3 +317,26 @@ Artisan::command('study-materials:watermark {--dry-run : Only count the files} {
     $this->info(($dryRun ? 'Would watermark ' : 'Watermarked ')."{$done} files.");
     $this->line("Already watermarked: {$already}. Kinds that can't take one (old .doc/.ppt, Excel, text, zip, video): {$unsupported}. Failed: {$failed}. File missing: {$missing}.");
 })->purpose('Put the SoilnWater watermark on study material files uploaded before it came in');
+
+// Reminds the admins, on the 1st of each month, of the teachers still to be paid for their study
+// material sales (Admin > Teacher Payouts)
+Artisan::command('teacher-payouts:remind', function () {
+    $teachers = \App\Services\TeacherPayoutService::remindAdmins();
+    $this->info($teachers > 0 ? "Payouts due for {$teachers} teacher(s): admins notified." : 'No payouts due.');
+})->purpose('Remind the admins of teacher payouts due for earlier months');
+
+Schedule::command('teacher-payouts:remind')->monthlyOn(1, '09:00')->withoutOverlapping();
+
+// Paid study material uploaded before this came in: moves its files out of reach of their direct
+// address and makes its preview. Run once after deploying; running it again is harmless.
+Artisan::command('study-materials:protect-paid', function () {
+    $count = 0;
+    \App\Models\StudyMaterial::query()->where('is_free', false)->where('price', '>', 0)->orderBy('id')->chunkById(100, function ($materials) use (&$count) {
+        foreach ($materials as $material) {
+            \App\Support\StudyMaterialPaidFiles::sync($material);
+            \App\Support\StudyMaterialPreview::sync($material);
+            $count++;
+        }
+    });
+    $this->info("Protected {$count} paid study material(s).");
+})->purpose('Protect the files of paid study material and make its previews');

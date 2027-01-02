@@ -6,12 +6,16 @@ use App\Http\Controllers\Controller;
 use App\Models\Employee;
 use App\Models\StudyMaterial;
 use App\Services\PortalNotificationService;
+use App\Services\TeacherPayoutService;
 use App\Support\AuthActor;
 use App\Support\EducatorFileUploader;
+use App\Support\StudyMaterialPaidFiles;
+use App\Support\StudyMaterialPreview;
 use App\Support\StudyMaterialUploadConfig;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Yajra\DataTables\Facades\DataTables;
@@ -49,6 +53,8 @@ class StudyMaterialController extends Controller
                 'material_type',
                 'subject',
                 'class_course',
+                'is_free',
+                'price',
                 'status',
                 'downloads_count',
                 'last_viewed_at',
@@ -63,7 +69,8 @@ class StudyMaterialController extends Controller
 
         return DataTables::of($query)
             ->addColumn('title_display', function (StudyMaterial $material): string {
-                $subtitle = e($material->class_course ?: '—');
+                $subtitle = e($material->class_course ?: '—')
+                    .($material->isPaidMaterial() ? ' · <span class="text-warning-emphasis fw-semibold">Paid '.e($material->formattedPrice()).'</span>' : '');
 
                 return '<div class="fw-semibold">'.e($material->title).'</div><div class="small text-muted">'.$subtitle.'</div>';
             })
@@ -176,6 +183,7 @@ class StudyMaterialController extends Controller
         }
 
         $material = StudyMaterial::create($data);
+        $this->syncPaidContent($request, $material);
 
         if ($material->status === 'pending') {
             PortalNotificationService::notifyAdminsOfApprovalRequest(
@@ -291,6 +299,7 @@ class StudyMaterialController extends Controller
         }
 
         $material->update($data);
+        $this->syncPaidContent($request, $material);
         $material->refresh();
 
         if ($material->status === 'pending') {
@@ -321,6 +330,10 @@ class StudyMaterialController extends Controller
     public function destroy(StudyMaterial $material): JsonResponse
     {
         $this->authorizeOwner($material);
+        // People who paid for it keep it
+        if ($material->purchases()->exists()) {
+            return response()->json(['message' => 'People have bought this study material, so it can\'t be deleted. You can still edit it.'], 422);
+        }
         EducatorFileUploader::deleteIfExists($material->thumbnail);
         EducatorFileUploader::deleteIfExists($material->file_path);
         EducatorFileUploader::deleteIfExists(data_get($material->meta, 'solution_file_path'));
@@ -328,6 +341,21 @@ class StudyMaterialController extends Controller
         $material->delete();
 
         return response()->json(['ok' => true, 'message' => 'Study material deleted.']);
+    }
+
+    /** After saving: a paid material's preview, and its files out of reach of their direct address */
+    private function syncPaidContent(Request $request, StudyMaterial $material): void
+    {
+        StudyMaterialPaidFiles::sync($material);
+        StudyMaterialPreview::sync($material, $request->file('preview_file'), $request->boolean('remove_preview_file'));
+    }
+
+    /** Only teachers sell study material (they are paid for it, see TeacherPayoutService) */
+    private function canSell(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof \App\Models\User && $user->isTeacher() && $user->educator !== null;
     }
 
     private function authorizeOwner(StudyMaterial $material): void
@@ -453,13 +481,16 @@ class StudyMaterialController extends Controller
     }
 
     /**
-     * @return array{materialRoutePrefix: string, portalKicker: string}
+     * @return array<string, mixed>
      */
     private function viewContext(): array
     {
         return [
             'materialRoutePrefix' => $this->materialRoutePrefix(),
             'portalKicker' => $this->portalKicker(),
+            'canSell' => $this->canSell(),
+            'bankAccount' => $this->canSell() ? auth()->user()->educator->bankAccount : null,
+            'commissionPercent' => $this->canSell() ? TeacherPayoutService::commissionPercent() : null,
         ];
     }
 
@@ -473,6 +504,9 @@ class StudyMaterialController extends Controller
         $hasExternalLink = filled($request->input('meta.external_url'));
         $isCustomContent = in_array($materialType, self::CUSTOM_CONTENT_TYPES, true)
             && $request->input('meta.content_mode') === 'custom';
+
+        $isPersonalNote = $materialType === 'notes' && $request->input('meta.visibility') === 'personal';
+        $isPaid = $this->canSell() && ! $isPersonalNote && $request->boolean('is_paid');
 
         $fileRules = ['nullable', 'file', 'max:'.$maxFileKb];
 
@@ -499,10 +533,12 @@ class StudyMaterialController extends Controller
             'academic_year' => ['nullable', 'string', 'max:20'],
             'medium' => ['nullable', 'string', 'max:50'],
             'pages' => ['nullable', 'integer', 'min:1', 'max:10000'],
-            'price' => ['nullable', 'numeric', 'min:1', 'max:999999'],
-            'is_free' => ['nullable', 'boolean'],
+            'is_paid' => ['nullable', 'boolean'],
+            'price' => $isPaid ? ['required', 'numeric', 'min:1', 'max:999999'] : ['exclude'],
+            'preview_pages' => $isPaid ? ['nullable', 'integer', 'min:1', 'max:'.StudyMaterialPreview::MAX_PAGES] : ['exclude'],
+            'preview_percent' => $isPaid ? ['nullable', 'integer', Rule::in(StudyMaterialPreview::PERCENTS)] : ['exclude'],
+            'preview_file' => $isPaid ? ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:10240'] : ['exclude'],
             'meta.visibility' => ['nullable', 'string', 'in:public,personal'],
-            'meta.pricing_mode' => ['nullable', 'string', 'in:free,paid'],
             'tags' => ['nullable', 'string', 'max:500'],
             'contents' => ['nullable', 'array'],
             'contents.*' => ['nullable', 'string', 'max:255'],
@@ -560,6 +596,10 @@ class StudyMaterialController extends Controller
         ], [
             'terms_accepted.accepted' => 'You must agree to the Terms & Conditions before submitting.',
             'file.required' => 'Please upload a file or provide a valid link.',
+            'price.required' => 'Please enter the price of this paid study material.',
+            'price.min' => 'The price must be at least ₹1.',
+            'preview_file.mimes' => 'The sample must be a PDF or a picture (JPG, PNG, WebP).',
+            'preview_file.max' => 'The sample can be up to 10 MB.',
         ]);
 
         $validated['tags'] = collect(explode(',', (string) ($validated['tags'] ?? '')))
@@ -646,27 +686,16 @@ class StudyMaterialController extends Controller
                 ? ($meta['visibility'] ?? 'public')
                 : 'public';
             $meta['visibility'] = $visibility;
+        }
 
-            if ($visibility === 'personal') {
-                $validated['is_free'] = true;
-                $validated['price'] = null;
-                $meta['pricing_mode'] = 'free';
-            } else {
-                $pricingMode = ($meta['pricing_mode'] ?? 'free') === 'paid' ? 'paid' : 'free';
-                $meta['pricing_mode'] = $pricingMode;
-
-                if ($pricingMode === 'paid') {
-                    $price = (float) $request->input('price', 0);
-                    abort_unless($price > 0, 422, 'Please enter a valid price for paid notes.');
-                    $validated['is_free'] = false;
-                    $validated['price'] = round($price, 2);
-                } else {
-                    $validated['is_free'] = true;
-                    $validated['price'] = null;
-                }
-            }
-        } else {
-            $validated['is_free'] = $request->boolean('is_free', true);
+        if ($isPaid) {
+            $validated['is_free'] = false;
+            $validated['price'] = round((float) $validated['price'], 2);
+            $validated['preview_pages'] = (int) ($validated['preview_pages'] ?? StudyMaterialPreview::DEFAULT_PAGES);
+            $validated['preview_percent'] = (int) ($validated['preview_percent'] ?? StudyMaterialPreview::DEFAULT_PERCENT);
+        } elseif ($this->canSell() || $isPersonalNote || ! $material?->isPaidMaterial()) {
+            // (someone who can't sell, editing a material priced before only teachers could, leaves its price as it was)
+            $validated['is_free'] = true;
             $validated['price'] = null;
         }
 
@@ -685,7 +714,7 @@ class StudyMaterialController extends Controller
 
         $validated['meta'] = $meta ?: null;
 
-        unset($validated['file'], $validated['thumbnail'], $validated['solution_file'], $validated['solved_worksheet_file'], $validated['terms_accepted']);
+        unset($validated['is_paid'], $validated['preview_file'], $validated['file'], $validated['thumbnail'], $validated['solution_file'], $validated['solved_worksheet_file'], $validated['terms_accepted']);
 
         return $validated;
     }

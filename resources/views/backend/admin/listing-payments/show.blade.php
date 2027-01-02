@@ -39,6 +39,11 @@
                     <dt class="col-sm-4">Title</dt>
                     <dd class="col-sm-8">{{ $submission->listingDisplayName() }}</dd>
 
+                    @if(($studyMaterial = $submission->resolveListing()) instanceof \App\Models\StudyMaterial)
+                        <dt class="col-sm-4">Teacher</dt>
+                        <dd class="col-sm-8">{{ $studyMaterial->seller()?->display_name ?: 'None (no payout for this sale)' }}</dd>
+                    @endif
+
                     @if($submission->amount)
                         <dt class="col-sm-4">Amount</dt>
                         <dd class="col-sm-8">₹{{ number_format((float) $submission->amount, 2) }}</dd>
@@ -138,7 +143,7 @@
             const result = await Swal.fire({
                 title: action === 'approve' ? 'Verify payment and activate?' : 'Decline this payment proof?',
                 text: action === 'approve'
-                    ? 'This will activate the ad/offer immediately.'
+                    ? @json($submission->listing_type === 'study_material' ? 'The buyer gets the full study material, and the sale is added to the teacher\'s earnings.' : 'This will activate the ad/offer immediately.')
                     : 'The user can submit a new screenshot after declining.',
                 icon: 'question',
                 showCancelButton: true,

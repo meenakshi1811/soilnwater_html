@@ -662,6 +662,7 @@ class EducationHubController extends Controller
             'image' => $image ? ImageThumbnail::url($image) : null,
             'file' => $material->fileTypeMeta(),
             'title' => (string) $material->title,
+            'price' => $material->isPaidMaterial() ? $material->formattedPrice() : null,
             'meta' => collect([$source, $material->class_course])->filter()->values()->all() ?: [$material->materialTypeLabel()],
             'views' => StudyMaterial::formatCompactCount((int) $material->views_count),
             'downloads' => StudyMaterial::formatCompactCount((int) $material->downloads_count),

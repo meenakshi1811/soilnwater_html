@@ -18,7 +18,7 @@
       <p class="sch-note-card__meta mb-0">{{ $details }}</p>
     @endif
     <p class="sch-note-card__stats mb-0">
-      <span>{{ $note->materialTypeLabel() }}</span>
+      <span>{{ $note->materialTypeLabel() }}{{ $note->isPaidMaterial() ? ' · Paid '.$note->formattedPrice() : '' }}</span>
       <span title="Downloads"><i class="fa-solid fa-download" aria-hidden="true"></i> {{ \App\Models\StudyMaterial::formatCompactCount($note->downloads_count) }}</span>
     </p>
   </div>

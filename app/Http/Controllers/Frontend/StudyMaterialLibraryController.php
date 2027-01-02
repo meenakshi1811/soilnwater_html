@@ -5,12 +5,14 @@ namespace App\Http\Controllers\Frontend;
 use App\Http\Controllers\Controller;
 use App\Models\ListingPaymentSubmission;
 use App\Models\StudyMaterial;
+use App\Models\StudyMaterialPurchase;
 use App\Models\StudyMaterialReview;
 use App\Services\PortalNotificationService;
 use App\Support\StudyMaterialDownloadWatermark;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -175,7 +177,7 @@ class StudyMaterialLibraryController extends Controller
     public function show(string $slug): View
     {
         $material = StudyMaterial::query()
-            ->approved()
+            ->openTo(auth()->user())
             ->where('slug', $slug)
             ->with([
                 'educator:id,display_name,slug,profile_photo,is_verified,type,professional_headline,city',
@@ -224,13 +226,13 @@ class StudyMaterialLibraryController extends Controller
 
     public function download(string $slug): BinaryFileResponse|RedirectResponse
     {
-        $material = StudyMaterial::query()->approved()->where('slug', $slug)->firstOrFail();
+        $material = StudyMaterial::query()->openTo(auth()->user())->where('slug', $slug)->firstOrFail();
 
         if ($material->isPersonalNote() && ! $material->isOwnedBy(auth()->user())) {
             abort(403);
         }
 
-        abort_unless($material->canAccessContent(auth()->user()), 403, 'Please purchase this note to download it.');
+        abort_unless($material->canAccessContent(auth()->user()), 403, 'Please buy this study material to download it.');
 
         abort_unless(filled($material->file_path) && is_file(public_path($material->file_path)), 404);
 
@@ -244,7 +246,7 @@ class StudyMaterialLibraryController extends Controller
 
     public function downloadSolution(string $slug): BinaryFileResponse|RedirectResponse
     {
-        $material = StudyMaterial::query()->approved()->where('slug', $slug)->firstOrFail();
+        $material = StudyMaterial::query()->openTo(auth()->user())->where('slug', $slug)->firstOrFail();
 
         abort_unless($material->canAccessContent(auth()->user()), 403);
         abort_unless($material->hasBoardSolution(), 404);
@@ -260,7 +262,7 @@ class StudyMaterialLibraryController extends Controller
 
     public function downloadSolvedWorksheet(string $slug): BinaryFileResponse|RedirectResponse
     {
-        $material = StudyMaterial::query()->approved()->where('slug', $slug)->firstOrFail();
+        $material = StudyMaterial::query()->openTo(auth()->user())->where('slug', $slug)->firstOrFail();
 
         abort_unless($material->canAccessContent(auth()->user()), 403);
         abort_unless($material->hasSolvedWorksheet(), 404);
@@ -272,6 +274,52 @@ class StudyMaterialLibraryController extends Controller
             public_path($filePath),
             $material->solvedWorksheetFileName() ?: basename($filePath)
         );
+    }
+
+    /**
+     * A paid material's file shown in the page (StudyMaterial::fileUrl): for people who bought it, its
+     * owner, and the admin team, who review it.
+     */
+    public function file(string $slug, string $which): BinaryFileResponse
+    {
+        $material = StudyMaterial::query()->where('slug', $slug)->firstOrFail();
+        $user = Auth::guard('web')->user();
+        $employee = Auth::guard('employee')->user();
+
+        $allowed = $user?->isAdmin()
+            || $material->isOwnedBy($user)
+            || $material->isOwnedBy($employee)
+            || $employee?->canModule('study_materials', 'read')
+            || (in_array($material->status, ['approved', 'pending'], true) && $material->hasPurchasedBy($user));
+        abort_unless($allowed, 403);
+
+        $path = $material->contentFilePath($which);
+        abort_unless(filled($path) && is_file(public_path($path)), 404);
+
+        return response()->file(public_path($path), [
+            'Cache-Control' => 'private, no-store',
+            'X-Robots-Tag' => 'noindex',
+        ]);
+    }
+
+    /** The study materials this user bought, and their payments still waiting for the admin */
+    public function purchases(): View
+    {
+        $user = auth()->user();
+
+        return view('frontend.study-materials.purchases', [
+            'purchases' => StudyMaterialPurchase::query()
+                ->where('user_id', $user->id)
+                ->with(['studyMaterial.educator:id,display_name,slug', 'paymentSubmission'])
+                ->latest('granted_at')
+                ->paginate(20),
+            'pending' => ListingPaymentSubmission::query()
+                ->where('user_id', $user->id)
+                ->where('listing_type', ListingPaymentSubmission::TYPE_STUDY_MATERIAL)
+                ->where('status', ListingPaymentSubmission::STATUS_PENDING)
+                ->latest('submitted_at')
+                ->get(),
+        ]);
     }
 
     private function watermarkedFileDownload(string $absolutePath, string $downloadName): BinaryFileResponse

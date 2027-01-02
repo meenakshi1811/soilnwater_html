@@ -13,6 +13,15 @@
     $fileMeta = $material->fileTypeMeta();
     $contentPages = $material->contentPages();
     $totalPages = max((int) $material->pages, count($contentPages), 1);
+    // A paid material before buying: the free preview its teacher chose, and nothing of the rest
+    $isLocked = $material->isPaidMaterial() && ! ($canAccessContent ?? true);
+    $previewUrl = $isLocked ? $material->previewFileUrl() : null;
+    $previewHtml = $isLocked && ! $previewUrl ? $material->previewHtml() : null;
+    $previewLabel = $isLocked ? $material->previewLabel() : null;
+    $previewIsPdf = $previewUrl && $material->previewIsPdf();
+    $viewerPages = $isLocked ? max(1, (int) $material->previewPageCount()) : $totalPages;
+    $videoUrl = ($canAccessContent ?? true) ? data_get($material->meta, 'external_url') : null;
+    $videoUrl = preg_match('~^https?://~i', (string) $videoUrl) ? $videoUrl : null;
     $shareUrl = $material->publicUrl();
     $shareText = urlencode('Check out this study material: '.$shareUrl);
     $tags = collect($material->tags ?? [])->filter()->values();
@@ -45,9 +54,9 @@
     id="studyMaterialShowPage"
     data-bookmark-url="{{ route('study-materials.bookmark', $material->slug) }}"
     data-review-url="{{ route('study-materials.review', $material->slug) }}"
-    data-total-pages="{{ $totalPages }}"
-    data-can-preview="{{ $material->canPreviewInline() ? '1' : '0' }}"
-    data-file-url="{{ $material->fileUrl() ?: '' }}"
+    data-total-pages="{{ $viewerPages }}"
+    data-can-preview="{{ ($isLocked ? $previewUrl : $material->canPreviewInline()) ? '1' : '0' }}"
+    data-file-url="{{ ($isLocked ? $previewUrl : $material->fileUrl()) ?: '' }}"
     data-share-url="{{ $shareUrl }}"
 >
     <div class="container-fluid sm-show-container">
@@ -104,6 +113,8 @@
                     <a href="{{ $downloadUrl }}" class="sm-show-contents__download">
                         <i class="fa-solid fa-download" aria-hidden="true"></i> Download Full Notes
                     </a>
+                @elseif($isLocked)
+                    @include('frontend.study-materials.partials.buy-button', ['class' => 'w-100 mt-2'])
                 @elseif($material->isPaidMaterial() && ! $canAccessContent)
                     <button type="button" class="sm-show-contents__download sm-show-contents__download--buy" data-bs-toggle="modal" data-bs-target="#studyMaterialPaymentModal">
                         <i class="fa-solid fa-lock" aria-hidden="true"></i> Buy to unlock
@@ -198,8 +209,8 @@
                                 <div class="sm-show-paywall">
                                     <div class="sm-show-paywall__icon"><i class="fa-solid fa-lock"></i></div>
                                     <h3>Solution locked</h3>
-                                    <p>Please log in or purchase access to view the board paper solution.</p>
-                                    <a href="{{ route('login') }}" class="sm-btn sm-btn-primary">Login to view</a>
+                                    <p>Buy this study material to see the board paper solution.</p>
+                                    @include('frontend.study-materials.partials.buy-button')
                                 </div>
                             @elseif($material->isCustomBoardSolution())
                                 <article class="sm-show-custom-note ck-content">
@@ -244,8 +255,8 @@
                                 <div class="sm-show-paywall">
                                     <div class="sm-show-paywall__icon"><i class="fa-solid fa-lock"></i></div>
                                     <h3>Solved worksheet locked</h3>
-                                    <p>Please log in to view the solved worksheet.</p>
-                                    <a href="{{ route('login') }}" class="sm-btn sm-btn-primary">Login to view</a>
+                                    <p>Buy this study material to see the solved worksheet.</p>
+                                    @include('frontend.study-materials.partials.buy-button')
                                 </div>
                             @elseif($material->isCustomSolvedWorksheet())
                                 <article class="sm-show-custom-note ck-content">
@@ -379,7 +390,7 @@
                             <button type="button" class="sm-show-viewer-btn js-sm-viewer-zoom-out" title="Zoom out" aria-label="Zoom out">
                                 <i class="fa-solid fa-minus"></i>
                             </button>
-                            <span class="sm-show-viewer-page js-sm-viewer-page-label">1 / {{ $totalPages }}</span>
+                            <span class="sm-show-viewer-page js-sm-viewer-page-label">1 / {{ $viewerPages }}</span>
                             <button type="button" class="sm-show-viewer-btn js-sm-viewer-zoom-in" title="Zoom in" aria-label="Zoom in">
                                 <i class="fa-solid fa-plus"></i>
                             </button>
@@ -403,29 +414,21 @@
                         </button>
 
                         <div class="sm-show-viewer-canvas js-sm-viewer-canvas">
-                            @if(! $canAccessContent && $material->isPaidMaterial())
+                            @if($isLocked && ($previewUrl || $previewHtml))
+                                <div class="sm-show-viewer-content js-sm-viewer-content">
+                                    @if($previewHtml)
+                                        <article class="sm-show-custom-note sm-show-custom-note--preview ck-content">{!! $previewHtml !!}</article>
+                                    @elseif($previewIsPdf)
+                                        <iframe src="{{ $previewUrl }}#page=1&navpanes=0&view=FitH" title="Preview of {{ $material->title }}" class="sm-show-viewer-frame js-sm-viewer-frame"></iframe>
+                                    @else
+                                        <img src="{{ $previewUrl }}" alt="Preview of {{ $material->title }}" class="sm-show-viewer-image js-sm-viewer-image">
+                                    @endif
+                                </div>
+                            @elseif($isLocked)
                                 <div class="sm-show-paywall">
                                     <div class="sm-show-paywall__icon"><i class="fa-solid fa-lock"></i></div>
-                                    <h3>Paid note — purchase to unlock</h3>
-                                    <p>This note costs <strong>{{ $material->formattedPrice() }}</strong>. Pay via UPI, submit your payment proof, and access the full content after admin approval.</p>
-                                    @if(($paymentState['mode'] ?? '') === 'login_required')
-                                        <a href="{{ route('login') }}" class="sm-btn sm-btn-primary">Login to purchase</a>
-                                    @elseif(($paymentState['mode'] ?? '') === 'pending')
-                                        <div class="alert alert-warning mb-0">
-                                            <i class="fa-solid fa-clock me-1"></i>
-                                            Your payment proof is under review.
-                                            @if(!empty($paymentState['submitted_at']))
-                                                Submitted {{ $paymentState['submitted_at']->diffForHumans() }}.
-                                            @endif
-                                        </div>
-                                    @else
-                                        @if(!empty($paymentState['last_rejected_note']))
-                                            <div class="alert alert-danger">{{ $paymentState['last_rejected_note'] }}</div>
-                                        @endif
-                                        <button type="button" class="sm-btn sm-btn-primary" data-bs-toggle="modal" data-bs-target="#studyMaterialPaymentModal">
-                                            <i class="fa-solid fa-indian-rupee-sign me-1"></i> Buy for {{ $material->formattedPrice() }}
-                                        </button>
-                                    @endif
+                                    <h3>Paid study material</h3>
+                                    <p class="mb-0">This one has no preview. Buy it to read all of it.</p>
                                 </div>
                             @else
                             <div class="sm-show-viewer-content js-sm-viewer-content">
@@ -473,6 +476,23 @@
                             <i class="fa-solid fa-chevron-right"></i>
                         </button>
                     </div>
+
+                    @if($isLocked)
+                        <div class="sm-show-unlock" id="smUnlock">
+                            <div>
+                                <strong><i class="fa-solid fa-lock me-1" aria-hidden="true"></i> {{ $previewLabel ? 'Free preview: '.lcfirst($previewLabel) : 'Locked' }}</strong>
+                                @if(($paymentState['mode'] ?? '') === 'pending')
+                                    <p class="mb-0">We received your payment proof{{ ! empty($paymentState['submitted_at']) ? ' '.$paymentState['submitted_at']->diffForHumans() : '' }}. The full material opens as soon as the admin verifies it.</p>
+                                @else
+                                    <p class="mb-0">Pay {{ $material->formattedPrice() }} by UPI and upload the screenshot. The full material opens after the admin verifies your payment.</p>
+                                @endif
+                                @if(! empty($paymentState['last_rejected_note']))
+                                    <p class="text-danger mb-0">Your last payment was declined: {{ $paymentState['last_rejected_note'] }}</p>
+                                @endif
+                            </div>
+                            @include('frontend.study-materials.partials.buy-button')
+                        </div>
+                    @endif
                 </div>
             </div>
 
@@ -494,7 +514,10 @@
                     <div class="sm-show-summary__badges">
                         <span class="sm-show-badge sm-show-badge--type">{{ $material->materialTypeLabel() }}</span>
                         @if($material->isPaidMaterial())
-                            <span class="sm-show-badge sm-show-badge--paid">{{ $material->formattedPrice() }}</span>
+                            <span class="sm-show-badge sm-show-badge--paid">Paid · {{ $material->formattedPrice() }}</span>
+                            @if($paymentState['mode'] === 'purchased' && ! $material->isOwnedBy(auth()->user()))
+                                <span class="sm-show-badge sm-show-badge--free">Purchased</span>
+                            @endif
                         @elseif($material->is_free)
                             <span class="sm-show-badge sm-show-badge--free">Free</span>
                         @endif
@@ -543,16 +566,13 @@
                                     Read Online
                                 </a>
                             @endif
-                        @elseif($material->isPaidMaterial())
-                            @if(($paymentState['mode'] ?? '') === 'login_required')
-                                <a href="{{ route('login') }}" class="sm-btn sm-btn-primary w-100">Login to purchase</a>
-                            @elseif(($paymentState['mode'] ?? '') === 'pending')
-                                <button type="button" class="sm-btn sm-btn-outline w-100" disabled>Payment under review</button>
-                            @else
-                                <button type="button" class="sm-btn sm-btn-primary w-100" data-bs-toggle="modal" data-bs-target="#studyMaterialPaymentModal">
-                                    <i class="fa-solid fa-indian-rupee-sign me-1"></i> Buy for {{ $material->formattedPrice() }}
-                                </button>
-                            @endif
+                        @elseif($isLocked)
+                            @include('frontend.study-materials.partials.buy-button', ['class' => 'w-100'])
+                        @endif
+                        @if($videoUrl)
+                            <a href="{{ $videoUrl }}" target="_blank" rel="noopener nofollow" class="sm-btn sm-btn-outline w-100">
+                                <i class="fa-solid fa-circle-play me-1" aria-hidden="true"></i> Open lesson link
+                            </a>
                         @endif
                     </div>
 

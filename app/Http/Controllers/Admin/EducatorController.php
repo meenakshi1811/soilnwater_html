@@ -187,6 +187,7 @@ class EducatorController extends Controller
             foreach ($educator->studyMaterials as $material) {
                 EducatorFileUploader::deleteIfExists($material->thumbnail);
                 EducatorFileUploader::deleteIfExists($material->file_path);
+                EducatorFileUploader::deleteIfExists($material->preview_file_path);
             }
 
             $educator->delete();

@@ -306,6 +306,8 @@
             if (type !== 'videos') {
                 $('.js-file-dropzone').removeClass('d-none');
             }
+
+            syncNoteVisibilityPricing();
         }
 
         function applyMaterialType(type, cfg, isInitial) {
@@ -677,15 +679,16 @@
             if (stepId === 'upload') {
                 valid = validateUploadStep($step) && valid;
 
-                if (activeType === 'notes') {
-                    var visibility = $('#noteVisibilityInput').val() || 'public';
-                    var pricing = $('#notePricingModeInput').val() || 'free';
-                    if (visibility === 'public' && pricing === 'paid') {
-                        var $price = $('#notePriceInput');
-                        if (!$price.val() || Number($price.val()) <= 0) {
-                            valid = false;
-                            markInvalid($price, 'Please enter a valid price for paid notes.');
-                        }
+                if (isPaidMaterial()) {
+                    var $price = $('#materialPrice');
+                    if (!(Number($price.val()) >= 1)) {
+                        valid = false;
+                        markInvalid($price, 'Please enter a price of at least \u20B91.');
+                    }
+                    var $pages = $('#previewPages');
+                    if ($pages.is(':visible') && !(Number($pages.val()) >= 1 && Number($pages.val()) <= Number($pages.attr('max')))) {
+                        valid = false;
+                        markInvalid($pages, 'Enter a number of pages from 1 to ' + $pages.attr('max') + '.');
                     }
                 }
             }
@@ -944,20 +947,46 @@
             }
         }
 
+        // Free or paid (teachers): not for a personal note; the preview choice fits the content: pages
+        // of a PDF, a percentage of a written note or a picture, a sample file for anything else
         function syncNoteVisibilityPricing() {
-            var visibility = $('#noteVisibilityInput').val() || 'public';
-            var pricing = $('#notePricingModeInput').val() || 'free';
-
-            $('.js-note-pricing-section').toggleClass('d-none', visibility === 'personal');
-            $('.js-note-price-field').toggleClass('d-none', pricing !== 'paid');
-
-            if (visibility === 'personal') {
-                $('#notePricingModeInput').val('free');
-                $('#noteIsFreeInput').val('1');
-                $('.js-note-pricing').removeClass('is-active');
-                $('.js-note-pricing[data-note-pricing="free"]').addClass('is-active');
+            var $section = $('.js-paid-section');
+            if (!$section.length) {
+                return;
             }
+
+            var isPersonal = activeType === 'notes' && $('#noteVisibilityInput').val() === 'personal';
+            var input = document.getElementById('materialFileInput');
+            var chosen = input && input.files && input.files[0] ? input.files[0].name.split('.').pop() : '';
+            var fileType = String(chosen || $section.data('file-type') || '').toLowerCase();
+            var isWritten = isCustomContentMode();
+            var byPercent = isWritten || ['jpg', 'jpeg', 'png', 'webp'].indexOf(fileType) !== -1;
+            var byPages = !byPercent && (fileType === 'pdf' || (fileType === '' && activeType !== 'videos'));
+
+            $section.toggleClass('d-none', isPersonal);
+            $('.js-paid-fields').toggleClass('d-none', !isPaidMaterial());
+            $('.js-preview-percent').toggleClass('d-none', !byPercent);
+            $('.js-preview-pages').toggleClass('d-none', !byPages);
+            $('.js-preview-sample-hint').text(byPercent || byPages
+                ? 'Shown as the preview instead. PDF or picture, up to 10 MB.'
+                : 'This kind of file can\u2019t be shown in part: add a few pages of it as a PDF or a picture (up to 10 MB), or visitors see no preview.');
+
+            var commission = Number($section.data('commission')) || 0;
+            var price = Number($('#materialPrice').val()) || 0;
+            $('.js-paid-share').text('SoilnWater keeps ' + commission + '% of each sale. '
+                + (price > 0 ? 'You get \u20B9' + (price - Math.round(price * commission) / 100).toFixed(2) + ' per sale.' : 'The rest is yours.'));
         }
+
+        function isPaidMaterial() {
+            return $('#materialIsPaid').is(':checked')
+                && !(activeType === 'notes' && $('#noteVisibilityInput').val() === 'personal');
+        }
+
+        $('#materialIsPaid, #materialFileInput').on('change', syncNoteVisibilityPricing);
+        $('#materialPrice').on('input', syncNoteVisibilityPricing);
+        $('#materialPrice, #previewPages').on('input', function () {
+            $(this).removeClass('is-invalid').parent().find('.ajax-error').remove();
+        });
 
         $('.js-qp-is-board').on('change', syncQuestionPaperFields);
 
@@ -1012,16 +1041,6 @@
             syncNoteVisibilityPricing();
         });
 
-        $('.js-note-pricing').on('click', function () {
-            var pricing = $(this).data('note-pricing');
-            if (!pricing || $('#noteVisibilityInput').val() === 'personal') return;
-            $('#notePricingModeInput').val(pricing);
-            $('#noteIsFreeInput').val(pricing === 'free' ? '1' : '0');
-            $('.js-note-pricing').removeClass('is-active');
-            $(this).addClass('is-active');
-            syncNoteVisibilityPricing();
-        });
-
         $('.js-custom-content-mode').on('click', function () {
             var mode = $(this).data('content-mode');
             if (!mode || mode === noteContentMode) {
@@ -1033,6 +1052,7 @@
             $('.js-custom-content-mode').removeClass('is-active');
             $(this).addClass('is-active');
             syncCustomContentPanels();
+            syncNoteVisibilityPricing();
         });
 
         // Lesson upload/link tabs (videos) only: the other tab-style buttons (University / College /

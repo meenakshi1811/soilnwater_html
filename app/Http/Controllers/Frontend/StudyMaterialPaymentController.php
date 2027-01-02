@@ -28,8 +28,8 @@ class StudyMaterialPaymentController extends Controller
             ->findOrFail((int) $validated['study_material_id']);
 
         abort_unless($material->isPaidMaterial(), 422, 'This material is free and does not require payment.');
-        abort_if($material->isOwnedBy($user), 422, 'You already own this note.');
-        abort_if($material->hasPurchasedBy($user), 422, 'You already have access to this note.');
+        abort_if($material->isOwnedBy($user), 422, 'This is your own study material.');
+        abort_if($material->hasPurchasedBy($user), 422, 'You already bought this study material.');
 
         $hasPending = ListingPaymentSubmission::query()
             ->where('listing_type', ListingPaymentSubmission::TYPE_STUDY_MATERIAL)
@@ -40,7 +40,7 @@ class StudyMaterialPaymentController extends Controller
 
         if ($hasPending) {
             return response()->json([
-                'message' => 'You already have a pending payment confirmation for this note. Please wait for admin verification.',
+                'message' => 'You already have a pending payment confirmation for this study material. Please wait for admin verification.',
             ], 422);
         }
 
@@ -59,6 +59,7 @@ class StudyMaterialPaymentController extends Controller
         ]);
 
         ListingPaymentReviewService::notifyAdminsOfSubmission($submission);
+        ListingPaymentReviewService::notifyBuyerOfSubmission($submission);
 
         return response()->json([
             'message' => 'Payment proof submitted successfully. Admin will verify it shortly.',

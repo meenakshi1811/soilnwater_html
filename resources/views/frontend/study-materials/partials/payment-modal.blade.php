@@ -7,7 +7,7 @@
         <div>
           <h5 class="modal-title" id="studyMaterialPaymentModalLabel">
             <i class="fa-solid fa-indian-rupee-sign me-2 text-primary"></i>
-            Purchase Note
+            Purchase Study Material
           </h5>
           <p class="text-secondary small mb-0">Scan &amp; pay, then upload the screenshot for admin verification.</p>
         </div>
@@ -70,7 +70,7 @@
               <button type="submit" class="btn btn-primary w-100" id="studyMaterialPaymentSubmitBtn">
                 <i class="fa-solid fa-paper-plane me-1"></i> Submit Payment Proof
               </button>
-              <p class="small text-secondary mt-2 mb-0">You will get access to the full note after admin verifies your payment.</p>
+              <p class="small text-secondary mt-2 mb-0">You will get access to the full material after admin verifies your payment.</p>
             </form>
           </div>
         </div>

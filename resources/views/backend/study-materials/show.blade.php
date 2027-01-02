@@ -68,7 +68,16 @@
           <dt class="col-sm-4">Difficulty</dt><dd class="col-sm-8">{{ $material->difficulty ?: '—' }}</dd>
           <dt class="col-sm-4">Academic year</dt><dd class="col-sm-8">{{ $material->academic_year ?: '—' }}</dd>
           <dt class="col-sm-4">Pages</dt><dd class="col-sm-8">{{ $material->pages ?: '—' }}</dd>
-          <dt class="col-sm-4">Free download</dt><dd class="col-sm-8">{{ $material->is_free ? 'Yes' : 'No' }}</dd>
+          <dt class="col-sm-4">Price</dt><dd class="col-sm-8">{{ $material->isPaidMaterial() ? $material->formattedPrice() : 'Free' }}</dd>
+          @if($material->isPaidMaterial())
+            <dt class="col-sm-4">Free preview</dt>
+            <dd class="col-sm-8">
+              {{ $material->previewLabel() ?: 'None: visitors see nothing of it before they buy it' }}
+              @if($material->previewFileUrl())
+                · <a href="{{ $material->previewFileUrl() }}" target="_blank" rel="noopener">Open preview</a>
+              @endif
+            </dd>
+          @endif
           <dt class="col-sm-4">Last viewed</dt>
           <dd class="col-sm-8">{{ \App\Models\StudyMaterial::dashboardTime($material->last_viewed_at, 'Not viewed yet') }}</dd>
           <dt class="col-sm-4">Updated</dt>

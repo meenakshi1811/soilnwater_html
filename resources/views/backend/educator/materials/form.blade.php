@@ -21,8 +21,6 @@
   $customNoteHtml = old('meta.custom_note_html', data_get($meta, 'custom_note_html', ''));
   $noteEditorLanguage = old('meta.editor_language', data_get($meta, 'editor_language', 'en'));
   $noteVisibility = old('meta.visibility', data_get($meta, 'visibility', 'public'));
-  $notePricingMode = old('meta.pricing_mode', data_get($meta, 'pricing_mode', ($material->is_free ?? true) ? 'free' : 'paid'));
-  $notePrice = old('price', $material->price);
   $selectedOptions = collect(old('meta.options', data_get($meta, 'options', [])))->map(fn ($v) => (string) $v)->all();
   $tagsText = old('tags', is_array($material->tags) ? implode(', ', $material->tags) : '');
   $classes = ['Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10', 'Class 11', 'Class 12', 'Graduate', 'Postgraduate'];
@@ -729,37 +727,19 @@
           </div>
         </section>
 
-        <section class="sm-upload-section sm-upload-field-group js-note-pricing-section {{ $noteVisibility === 'personal' ? 'd-none' : '' }}" data-types="notes">
-          <div class="sm-upload-section__head">
-            <span class="sm-upload-section__num">6</span>
-            <h2 class="sm-upload-section__title">Pricing</h2>
-          </div>
-          <input type="hidden" name="meta[pricing_mode]" id="notePricingModeInput" value="{{ $notePricingMode }}">
-          <input type="hidden" name="is_free" id="noteIsFreeInput" value="{{ $notePricingMode === 'free' ? '1' : '0' }}">
-          <div class="sm-upload-link-tabs mb-3">
-            <button type="button" class="sm-upload-link-tab js-note-pricing {{ $notePricingMode === 'free' ? 'is-active' : '' }}" data-note-pricing="free">
-              <i class="fa-solid fa-gift me-1"></i> Free
-            </button>
-            <button type="button" class="sm-upload-link-tab js-note-pricing {{ $notePricingMode === 'paid' ? 'is-active' : '' }}" data-note-pricing="paid">
-              <i class="fa-solid fa-indian-rupee-sign me-1"></i> For Sale
-            </button>
-          </div>
-          <div class="js-note-price-field {{ $notePricingMode === 'paid' ? '' : 'd-none' }}">
-            <label class="form-label">Price (INR) <span class="text-danger">*</span></label>
-            <input type="number" name="price" id="notePriceInput" class="form-control" min="1" step="0.01" value="{{ $notePrice }}" placeholder="e.g. 99">
-            <small class="text-muted">Buyers pay via UPI QR code and submit proof. Admin verifies payment before access is granted.</small>
-          </div>
-        </section>
+        @if($canSell)
+          @include('backend.educator.materials.partials.paid-section')
+        @endif
 
         <section class="sm-upload-section">
           <div class="sm-upload-section__head">
-            <span class="sm-upload-section__num">7</span>
+            <span class="sm-upload-section__num">{{ $canSell ? 7 : 6 }}</span>
             <h2 class="sm-upload-section__title">Additional Options</h2>
           </div>
           <div class="sm-upload-options-grid" id="smUploadOptionsGrid">
             @foreach($filteredOptions as $optionKey => $optionLabel)
               <label class="sm-upload-option">
-                <input class="form-check-input" type="checkbox" name="meta[options][]" value="{{ $optionKey }}" @checked(in_array($optionKey, $selectedOptions, true) || ($optionKey === 'allow_download' && old('is_free', $material->is_free ?? true) && empty($selectedOptions)))>
+                <input class="form-check-input" type="checkbox" name="meta[options][]" value="{{ $optionKey }}" @checked(in_array($optionKey, $selectedOptions, true) || ($optionKey === 'allow_download' && ($material->is_free ?? true) && empty($selectedOptions)))>
                 <span>{{ $optionLabel }}</span>
               </label>
             @endforeach

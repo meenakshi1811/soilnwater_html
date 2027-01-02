@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 
 class Educator extends Model
@@ -133,6 +134,22 @@ class Educator extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** Where their study material earnings are transferred */
+    public function bankAccount(): HasOne
+    {
+        return $this->hasOne(EducatorBankAccount::class);
+    }
+
+    public function earnings(): HasMany
+    {
+        return $this->hasMany(TeacherEarning::class);
+    }
+
+    public function payouts(): HasMany
+    {
+        return $this->hasMany(TeacherPayout::class);
     }
 
     public function approver(): BelongsTo

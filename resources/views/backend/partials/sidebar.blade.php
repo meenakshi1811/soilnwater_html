@@ -38,7 +38,7 @@
     $vendorPagesMenuActive = request()->routeIs('vendor.public-page.*') || request()->routeIs('vendor.branches.*') || request()->routeIs('vendor.products.*') || request()->routeIs('vendor.inquiries.*');
     $consultantPagesMenuActive = request()->routeIs('consultant.public-page.*') || request()->routeIs('consultant.branches.*') || request()->routeIs('consultant.services.*') || request()->routeIs('consultant.inquiries.*');
     $serviceProviderPagesMenuActive = request()->routeIs('service_provider.public-page.*') || request()->routeIs('service_provider.branches.*') || request()->routeIs('service_provider.services.*') || request()->routeIs('service_provider.inquiries.*');
-    $educatorPagesMenuActive = request()->routeIs('educator.profile.*') || request()->routeIs('educator.tuition.*') || request()->routeIs('educator.notices.*') || request()->routeIs('educator.materials.*') || request()->routeIs('educator.enquiries.*');
+    $educatorPagesMenuActive = request()->routeIs('educator.profile.*') || request()->routeIs('educator.tuition.*') || request()->routeIs('educator.notices.*') || request()->routeIs('educator.materials.*') || request()->routeIs('educator.earnings.*') || request()->routeIs('educator.enquiries.*');
     $providerPagesMenuActive = $providerPortal !== null && collect(['profile', 'public-page', 'enquiries', 'jobs', 'engagement', 'diary', 'fee-structure'])
         ->contains(fn (string $page): bool => request()->routeIs($providerPortal.'.'.$page.'.*'));
     $premiumMenuActive = request()->routeIs('frontend.premium.show');
@@ -305,7 +305,13 @@
             <li>
                 <a class="{{ $listingPaymentsMenuActive ? 'active' : '' }}" href="{{ route('admin.listing-payments.index') }}">
                     <i class="fa-solid fa-receipt"></i>
-                    <span>Ad &amp; Offer Payments</span>
+                    <span>Ad, Offer &amp; Study Payments</span>
+                </a>
+            </li>
+            <li>
+                <a class="{{ request()->routeIs('admin.teacher-payouts.*') ? 'active' : '' }}" href="{{ route('admin.teacher-payouts.index') }}">
+                    <i class="fa-solid fa-hand-holding-dollar"></i>
+                    <span>Teacher Payouts</span>
                 </a>
             </li>
             <hr>
@@ -749,6 +755,12 @@
                             <a class="{{ request()->routeIs('educator.materials.*') ? 'active' : '' }}" href="{{ route('educator.materials.index') }}">
                                 <i class="fa-solid fa-book-open"></i>
                                 <span>Study Materials</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="{{ request()->routeIs('educator.earnings.*') ? 'active' : '' }}" href="{{ route('educator.earnings.index') }}">
+                                <i class="fa-solid fa-wallet"></i>
+                                <span>My Earnings</span>
                             </a>
                         </li>
                         <li>

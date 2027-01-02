@@ -72,6 +72,9 @@
       <a href="#edu-section-articles" class="edu-profile-nav__link"><i class="fa-solid fa-newspaper"></i> Articles</a>
       <a href="#edu-section-gallery" class="edu-profile-nav__link"><i class="fa-solid fa-images"></i> Gallery</a>
       <a href="#edu-section-socials" class="edu-profile-nav__link"><i class="fa-solid fa-share-nodes"></i> Socials</a>
+      @unless($managedEducator ?? null)
+        <a href="#edu-section-bank" class="edu-profile-nav__link"><i class="fa-solid fa-building-columns"></i> Bank details</a>
+      @endunless
     </nav>
 
     <div class="edu-profile-content">
@@ -521,6 +524,10 @@
           </div>
         </div>
       </form>
+
+      @unless($managedEducator ?? null)
+        @include('backend.educator.partials.bank-details', ['bankAccount' => $educator->bankAccount])
+      @endunless
     </div>
   </div>
 </div>

@@ -20,7 +20,7 @@
       @if($course->subject || $course->class_course)
         <p class="edu-course-card__subtitle">{{ collect([$course->class_course, $course->subject])->filter()->implode(' · ') }}</p>
       @endif
-      <div class="edu-course-card__price">{{ $course->is_free ? 'Free' : 'Premium' }}</div>
+      <div class="edu-course-card__price">{{ $course->isPaidMaterial() ? 'Paid · '.$course->formattedPrice() : 'Free' }}</div>
       <div class="edu-course-card__meta">
         @if((int) $course->reviews_count > 0)
           <span><i class="fa-solid fa-star" aria-hidden="true"></i> {{ number_format((float) $course->average_rating, 1) }} ({{ number_format((int) $course->reviews_count) }})</span>

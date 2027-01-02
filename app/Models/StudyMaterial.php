@@ -2,8 +2,11 @@
 
 namespace App\Models;
 
+use App\Support\EducatorFileUploader;
+use App\Support\HtmlExcerpt;
 use App\Support\RichText;
 use App\Support\StudyMaterialLocation;
+use App\Support\StudyMaterialPreview;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -55,6 +58,8 @@ class StudyMaterial extends Model
         'longitude',
         'is_free',
         'price',
+        'preview_pages',
+        'preview_percent',
         'is_trending',
         'is_verified',
         'tags',
@@ -78,6 +83,10 @@ class StudyMaterial extends Model
             'meta' => 'array',
             'is_free' => 'boolean',
             'price' => 'decimal:2',
+            'preview_pages' => 'integer',
+            'preview_percent' => 'integer',
+            'preview_is_sample' => 'boolean',
+            'preview_total_pages' => 'integer',
             'is_trending' => 'boolean',
             'is_verified' => 'boolean',
             'average_rating' => 'decimal:2',
@@ -92,6 +101,7 @@ class StudyMaterial extends Model
     {
         // School and city for the notes page counts and filters (see StudyMaterialLocation)
         static::saving(fn (StudyMaterial $material) => StudyMaterialLocation::fill($material));
+        static::deleted(fn (StudyMaterial $material) => EducatorFileUploader::deleteIfExists($material->preview_file_path));
     }
 
     /** "12 Nov 2026, 12:06 PM" (site time), or a dash */
@@ -145,7 +155,33 @@ class StudyMaterial extends Model
 
     public function fileUrl(): ?string
     {
-        return filled($this->file_path) ? asset($this->file_path) : null;
+        return $this->contentFileUrl('file', $this->file_path);
+    }
+
+    /**
+     * The address of one of its files: a paid material's opens only for people who bought it, so it
+     * goes through the site (StudyMaterialLibraryController::file) instead of straight to the file.
+     */
+    private function contentFileUrl(string $which, ?string $path): ?string
+    {
+        if (blank($path)) {
+            return null;
+        }
+
+        return $this->isPaidMaterial()
+            ? route('study-materials.file', ['slug' => $this->slug, 'which' => $which])
+            : asset($path);
+    }
+
+    /** The path of one of its files ("file", "solution" or "solved-worksheet") */
+    public function contentFilePath(string $which): ?string
+    {
+        return match ($which) {
+            'file' => $this->file_path,
+            'solution' => data_get($this->meta, 'solution_file_path'),
+            'solved-worksheet' => data_get($this->meta, 'solved_worksheet_file_path'),
+            default => null,
+        };
     }
 
     public function thumbnailUrl(): ?string
@@ -171,7 +207,7 @@ class StudyMaterial extends Model
     public function cardImageUrl(): ?string
     {
         return $this->coverImageUrl()
-            ?: ($this->fileTypeMeta()['tone'] === 'img' ? $this->fileUrl() : null);
+            ?: ($this->fileTypeMeta()['tone'] === 'img' && ! $this->isPaidMaterial() ? $this->fileUrl() : null);
     }
 
     public function publicUrl(): string
@@ -322,6 +358,58 @@ class StudyMaterial extends Model
     public function isPaidMaterial(): bool
     {
         return ! $this->is_free && (float) ($this->price ?? 0) > 0;
+    }
+
+    /** The teacher who is paid for its sales (only teachers sell study material) */
+    public function seller(): ?Educator
+    {
+        $educator = $this->educator;
+
+        return $educator && (int) $educator->user_id === (int) $this->user_id ? $educator : null;
+    }
+
+    public function previewFileUrl(): ?string
+    {
+        return $this->isPaidMaterial() && filled($this->preview_file_path) ? asset($this->preview_file_path) : null;
+    }
+
+    public function previewIsPdf(): bool
+    {
+        return str_ends_with(strtolower((string) $this->preview_file_path), '.pdf');
+    }
+
+    /** Pages in the PDF preview (not for a sample file, whose pages aren't counted) */
+    public function previewPageCount(): ?int
+    {
+        if ($this->preview_is_sample || ! $this->previewIsPdf() || ! $this->preview_total_pages) {
+            return null;
+        }
+
+        return min($this->preview_pages ?: StudyMaterialPreview::DEFAULT_PAGES, $this->preview_total_pages - 1);
+    }
+
+    /** The beginning of a paid written note, as much as its teacher shows before buying */
+    public function previewHtml(): ?string
+    {
+        if (! $this->isPaidMaterial() || ! $this->hasCustomWrittenContent()) {
+            return null;
+        }
+
+        return HtmlExcerpt::percent((string) $this->customNoteHtml(), $this->preview_percent ?: StudyMaterialPreview::DEFAULT_PERCENT) ?: null;
+    }
+
+    /** "2 of 20 pages", "The first 20%" or "A sample", for the preview's notice; null without a preview */
+    public function previewLabel(): ?string
+    {
+        if ($this->previewFileUrl()) {
+            return match (true) {
+                $this->preview_is_sample => 'A sample',
+                $this->previewPageCount() !== null => $this->previewPageCount().' of '.$this->preview_total_pages.' pages',
+                default => 'The first '.($this->preview_percent ?: StudyMaterialPreview::DEFAULT_PERCENT).'%',
+            };
+        }
+
+        return $this->previewHtml() !== null ? 'The first '.($this->preview_percent ?: StudyMaterialPreview::DEFAULT_PERCENT).'%' : null;
     }
 
     /** @deprecated Use isPaidMaterial() */
@@ -539,9 +627,7 @@ class StudyMaterial extends Model
 
     public function solutionFileUrl(): ?string
     {
-        $path = data_get($this->meta, 'solution_file_path');
-
-        return filled($path) ? asset((string) $path) : null;
+        return $this->contentFileUrl('solution', $this->contentFilePath('solution'));
     }
 
     public function solutionFileName(): ?string
@@ -614,9 +700,7 @@ class StudyMaterial extends Model
 
     public function solvedWorksheetFileUrl(): ?string
     {
-        $path = data_get($this->meta, 'solved_worksheet_file_path');
-
-        return filled($path) ? asset((string) $path) : null;
+        return $this->contentFileUrl('solved-worksheet', $this->contentFilePath('solved-worksheet'));
     }
 
     public function solvedWorksheetFileName(): ?string
@@ -744,6 +828,22 @@ class StudyMaterial extends Model
     public function scopeApproved(Builder $query): Builder
     {
         return $query->where('status', 'approved');
+    }
+
+    /**
+     * Published materials, and also the ones this user bought while an edit of them waits for approval
+     * again (buyers keep what they paid for).
+     */
+    public function scopeOpenTo(Builder $query, ?User $user): Builder
+    {
+        return $query->where(function (Builder $open) use ($user): void {
+            $open->where('status', 'approved');
+            if ($user) {
+                $open->orWhere(fn (Builder $waiting) => $waiting
+                    ->where('status', 'pending')
+                    ->whereHas('purchases', fn (Builder $purchase) => $purchase->where('user_id', $user->id)));
+            }
+        });
     }
 
     /** Question papers of a board exam (the upload form's default: is_board on, or not recorded) */

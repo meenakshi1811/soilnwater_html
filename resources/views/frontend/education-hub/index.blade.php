@@ -280,7 +280,7 @@
                                                 <strong class="eh-material__title">{{ $card['title'] }}</strong>
                                             </span>
                                             {{-- (no spaces between the parts: the • between them comes from the stylesheet) --}}
-                                            <span class="eh-material__meta">@foreach($card['meta'] as $part)<span>{{ $part }}</span>@endforeach</span>
+                                            <span class="eh-material__meta">@foreach(array_filter([($card['price'] ?? null) ? 'Paid '.$card['price'] : null, ...$card['meta']]) as $part)<span>{{ $part }}</span>@endforeach</span>
                                             <span class="eh-material__foot">
                                                 <span><i class="fa-regular fa-eye" aria-hidden="true"></i> {{ $card['views'] }} views</span>
                                                 <span><i class="fa-solid fa-download" aria-hidden="true"></i> {{ $card['downloads'] }}</span>

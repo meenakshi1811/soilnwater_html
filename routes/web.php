@@ -22,6 +22,7 @@ use App\Http\Controllers\Admin\EduDonationCampaignController as AdminEduDonation
 use App\Http\Controllers\Admin\EduListingReportController;
 use App\Http\Controllers\Admin\ParentProfileController as AdminParentProfileController;
 use App\Http\Controllers\Admin\StudyMaterialApprovalController;
+use App\Http\Controllers\Admin\TeacherPayoutController;
 use App\Http\Controllers\Admin\ContactSupportController;
 use App\Http\Controllers\Admin\EmployeeController;
 use App\Http\Controllers\Admin\FoulWordController;
@@ -404,7 +405,9 @@ Route::middleware('auth')->group(function () {
 
 Route::get('/study-materials', [StudyMaterialLibraryController::class, 'index'])->name('study-materials.library');
 Route::get('/study-materials/notes', [StudyMaterialLibraryController::class, 'notes'])->name('study-materials.notes');
+Route::get('/study-materials/my-purchases', [StudyMaterialLibraryController::class, 'purchases'])->middleware('auth')->name('study-materials.purchases');
 Route::get('/study-materials/{slug}', [StudyMaterialLibraryController::class, 'show'])->name('study-materials.show');
+Route::get('/study-materials/{slug}/file/{which}', [StudyMaterialLibraryController::class, 'file'])->whereIn('which', ['file', 'solution', 'solved-worksheet'])->name('study-materials.file');
 Route::get('/study-materials/{slug}/download', [StudyMaterialLibraryController::class, 'download'])->middleware('auth')->name('study-materials.download');
 Route::get('/study-materials/{slug}/solution-download', [StudyMaterialLibraryController::class, 'downloadSolution'])->middleware('auth')->name('study-materials.solution-download');
 Route::get('/study-materials/{slug}/solved-worksheet-download', [StudyMaterialLibraryController::class, 'downloadSolvedWorksheet'])->middleware('auth')->name('study-materials.solved-worksheet-download');
@@ -584,6 +587,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/dashboard', [EducatorDashboardController::class, 'dashboard'])->middleware('educator')->name('dashboard');
         Route::get('/profile', [EducatorProfileController::class, 'edit'])->middleware('educator')->name('profile.edit');
         Route::put('/profile', [EducatorProfileController::class, 'update'])->middleware('educator')->name('profile.update');
+        Route::put('/bank-details', [\App\Http\Controllers\Educator\EducatorBankAccountController::class, 'update'])->middleware('educator')->name('bank-details.update');
+        Route::get('/earnings', [\App\Http\Controllers\Educator\EducatorEarningsController::class, 'index'])->middleware('educator')->name('earnings.index');
         Route::get('/tuition', [EducatorTuitionController::class, 'edit'])->middleware('educator')->name('tuition.edit');
         Route::put('/tuition', [EducatorTuitionController::class, 'update'])->middleware('educator')->name('tuition.update');
         Route::get('/materials/data', [StudyMaterialController::class, 'data'])->middleware('educator')->name('materials.data');
@@ -766,6 +771,14 @@ Route::prefix('admin')->name('admin.')->middleware('admin.or.module')->group(fun
             Route::get('/{submission}', [ListingPaymentSubmissionController::class, 'show'])->name('show');
             Route::post('/{submission}/approve', [ListingPaymentSubmissionController::class, 'approve'])->name('approve');
             Route::post('/{submission}/reject', [ListingPaymentSubmissionController::class, 'reject'])->name('reject');
+        });
+
+        Route::prefix('teacher-payouts')->name('teacher-payouts.')->group(function () {
+            Route::get('/', [TeacherPayoutController::class, 'index'])->name('index');
+            Route::put('/commission', [TeacherPayoutController::class, 'updateCommission'])->name('commission');
+            Route::post('/records/{payout}/cancel', [TeacherPayoutController::class, 'cancel'])->name('cancel');
+            Route::get('/{educator}', [TeacherPayoutController::class, 'show'])->name('show');
+            Route::post('/{educator}', [TeacherPayoutController::class, 'store'])->name('store');
         });
 
         Route::prefix('community-posts')->name('community-posts.')->group(function () {

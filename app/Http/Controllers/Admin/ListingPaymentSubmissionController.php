@@ -100,7 +100,9 @@ class ListingPaymentSubmissionController extends Controller
             })
             ->filterColumn('listing_type_label', function ($query, $keyword): void {
                 $k = strtolower((string) $keyword);
-                if (str_contains($k, 'ad')) {
+                if (str_contains($k, 'study')) {
+                    $query->where('listing_type', ListingPaymentSubmission::TYPE_STUDY_MATERIAL);
+                } elseif (str_contains($k, 'ad')) {
                     $query->where('listing_type', ListingPaymentSubmission::TYPE_AD);
                 } elseif (str_contains($k, 'offer')) {
                     $query->where('listing_type', ListingPaymentSubmission::TYPE_OFFER);
@@ -135,7 +137,9 @@ class ListingPaymentSubmissionController extends Controller
         }
 
         return response()->json([
-            'message' => 'Payment verified and the '.strtolower($submission->listingTypeLabel()).' is now active.',
+            'message' => $submission->listing_type === ListingPaymentSubmission::TYPE_STUDY_MATERIAL
+                ? 'Payment verified. The buyer can now read the full study material.'
+                : 'Payment verified and the '.strtolower($submission->listingTypeLabel()).' is now active.',
         ]);
     }
 

@@ -22,6 +22,9 @@
     # Uploads are named by the app with safe extensions; anything else here is hostile.
     RewriteRule ^uploads/.*\.(?:php[0-9]?|phtml|phar|pht|phps|cgi|pl|py|asp|aspx|jsp|sh|shtml|s?html?|xhtml|svgz?|js|htaccess)(?:\.|$) - [F,NC]
 
+    # Paid study material: only through the site, for people who bought it (StudyMaterialPaidFiles)
+    RewriteRule ^uploads/educators/paid-materials/ - [F,NC]
+
     # One address per page on the live site: https://soilnwater.in/... (www., /public/..., /index.php/... and
     # /public/index.php/... redirect to it).
     # THE_REQUEST is the address the browser asked for; the project's root .htaccess adds /public to the

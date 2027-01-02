@@ -132,6 +132,22 @@ final class StudyMaterialWatermark
         }
     }
 
+    /** The file was moved (see StudyMaterialPaidFiles): its kept original follows it. */
+    public static function moveOriginal(string $from, string $to): void
+    {
+        $from = self::normalise($from);
+        $to = self::normalise($to);
+        if ($from === null || $to === null || ! is_file(self::originalPath($from))) {
+            return;
+        }
+
+        $target = self::originalPath($to);
+        if (! is_dir(dirname($target))) {
+            @mkdir(dirname($target), 0755, true);
+        }
+        @rename(self::originalPath($from), $target);
+    }
+
     public static function supports(string $path): bool
     {
         return self::kind($path) !== null;

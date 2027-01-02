@@ -1,6 +1,6 @@
 @extends('backend.layouts.app')
 
-@section('title', 'Ad & Offer Payments')
+@section('title', 'Ad, Offer & Study Payments')
 
 @push('styles')
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">
@@ -11,8 +11,8 @@
     <div class="ems-hero mb-4">
         <div>
             <p class="ems-kicker mb-1">Payments</p>
-            <h2 class="admin-title mb-1">Ad &amp; Offer Payments</h2>
-            <p class="mb-0 text-secondary">Review payment proofs submitted for paid ads, offers, and study notes, then verify to grant access.</p>
+            <h2 class="admin-title mb-1">Ad, Offer &amp; Study Payments</h2>
+            <p class="mb-0 text-secondary">Review payment proofs submitted for paid ads, offers, and study material, then verify to grant access.</p>
         </div>
     </div>
 

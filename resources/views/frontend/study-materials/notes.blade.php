@@ -75,6 +75,11 @@
                 <a href="{{ $uploadUrl }}" class="sm-btn sm-btn-outline sm-btn-upload sm-btn-lg">
                     <i class="fa-solid fa-cloud-arrow-up"></i> Upload Notes
                 </a>
+                @auth
+                    <a href="{{ route('study-materials.purchases') }}" class="sm-btn sm-btn-outline sm-btn-lg">
+                        <i class="fa-solid fa-bag-shopping"></i> My Purchases
+                    </a>
+                @endauth
                 <a href="{{ $myNotesUrl }}" class="sm-btn sm-btn-primary sm-btn-lg">
                     <i class="fa-solid fa-folder-open"></i> My Notes
                 </a>
